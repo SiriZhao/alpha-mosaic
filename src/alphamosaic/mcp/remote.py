@@ -1,5 +1,6 @@
 """Opt-in authenticated Streamable HTTP wrapper; no public deployment is performed."""
 
+import hmac
 import os
 import time
 from collections import defaultdict, deque
@@ -24,7 +25,7 @@ class SecurityMiddleware(BaseHTTPMiddleware):
         if request.url.path == "/health":
             return await call_next(request)
         supplied = request.headers.get("authorization", "")
-        if supplied != f"Bearer {self.token}":
+        if not hmac.compare_digest(supplied, f"Bearer {self.token}"):
             return JSONResponse({"status": "BLOCKED", "diagnostics": ["authentication required"]}, status_code=401)
         key = request.client.host if request.client else "unknown"
         now = time.monotonic()

@@ -1,0 +1,33 @@
+# Changelog
+
+## 0.2.0 Release Candidate - 2026-11-30
+
+- Repositioned the product as an Agent-native Quantitative Research Hub with Skills and unified MCP as the primary surface; retained existing research/replay capabilities and the optional local terminal.
+- Updated four Skills, bilingual READMEs, integration/architecture guidance, and a ChatGPT connection guide with explicit `NOT_VERIFIED` boundaries.
+- Added a validator that checks Skill tool references against the MCP server; switched the bundled example to local stdio.
+- Separated package-installed status from live provider calls and made the legacy TradingAgents adapter fail closed for incompatible upstream versions.
+- Retained the current Windows, Linux, and macOS core-platform CI matrix and the useful main-only brand asset.
+- Added an optional `run_backtest(compare_analytics=true)` path through ApplicationService and MCP; PaperReplay accounting is compared against QuantStats with independent Alpha Mosaic reference metrics.
+- Local acceptance: 478 tests passed with RuntimeWarnings treated as errors; core quantitative coverage is 90.7% (82.5% overall); Ruff and Pyright passed; local 32-tool MCP smoke passed; fresh 0.2.0 wheel install and doctor passed. Four third-party deprecation warnings remain. Hosted CI, ChatGPT remote connection, and live provider workflow are not verified.
+
+## Opt-in RAW weekly price features — 2026-10-26
+
+Added typed split-only completed-week price inputs, bounded dependencies, per-signal evidence and sealed schema4 CSV. Reports and terminal expose price-vs-portfolio accounting and readable share-unit/split tables. Default RAW refusal, passive benchmark truthfulness and legacy records remain. Eight reproducible service records retain failures;434 full tests, final independent12, clean base-wheel32MCP and actual browser gates passed locally. Full objective and real-data acceptance remain incomplete.
+
+## Explicit interrupted-plan reconciliation — 2026-10-26
+
+Added append-only dispatch fencing, separate original/recovered/unresolved attempt evidence, idempotent interrupted reconciliation and bounded late-response snapshots without replay or invented process exit. CLI, asynchronous MCP and nonblocking terminal actions share ApplicationService; corrupt computed reports preserve a truthful saved audit. Repaired three semantic evidence contradictions beyond hash integrity and verified real owned-parent termination/lease release. Current local397-test/package/browser evidence is source-specific; full Renaissance acceptance and real-data qualification remain incomplete.
+
+## Dividend accounting and frozen dispatch — 2026-10-25
+
+Ordinary dividends now freeze earned ex-date rights as non-spendable receivables and transfer them to cash under the explicit sourced post-pay-date simulation rule. Independent FIFO/claim/NAV reconciliation, schema3 exports, legacy preservation and model-aware comparisons are verified. Model/missing/mixed actions and unqualified dated signals cannot supply observed research values. Fixed research workers now require a unique pending canonical call under the global execution lease, refusing duplicates, terminal plans, unknown/unsealed artifacts and original-path redirects. Independent reviews and original failing counterexamples are retained. Explicit interrupted-plan reconciliation and full platform acceptance remain incomplete.
+
+## Continued Renaissance implementation — 2026-10-25
+
+Added actual complete-calendar-week strategies and separate52-period analysis, independently reconciled FIFO closed/open matches and additive asset P&L, bounded frozen-plan execution/audit/critic workflow, per-home OS experiment leases, bounded MCP jobs and real terminal plan/weekly actions. Fixed extreme finite moments/OLS/inverse volatility, split-derived input validation, missing-session holding periods, hidden weekly parameter overrides, late RAW action qualification, corrupt completion counters, writable-home module shadowing, junction redirection and installed-package Git identity. All prior finalized evidence remains preserved; the full platform goal is still active.
+
+## Renaissance research milestone — 2026-10-24
+
+Recovered prior isolated worktrees. Added immutable dataset snapshots and explicit quality policies, causal audited paper events/cash/positions/split revisions, execution costs and constraints, fixed baseline strategies, independent return analytics and chronological validation, holdout review audit, local experiment exports/fingerprints, deterministic critic and optional Streamlit/Plotly terminal. Added independent ledger reconstruction, generated weight checks, lifecycle/corruption/failed-run/UI regressions and local profiling tools.
+
+Fixed opening-gap buys, overlapping delayed sells, nested validation bypass, incomplete artifact verification, incompatible benchmark display, zero-variance analytics and Danelfin timeout resource cleanup. Updated vulnerable dependency floors after a real audit. All evidence grades and remaining gaps are recorded in ALPHA_MOSAIC_DELIVERY_REPORT.md; no validated alpha or full production acceptance is claimed.

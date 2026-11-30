@@ -1,6 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import exchange_calendars as xcals
 import pandas as pd
@@ -17,7 +17,12 @@ from alphamosaic.backtesting.strategies import StrategyRegistry
 from alphamosaic.core.contracts import CorporateAction, DataQuality, HistoricalBar, SecurityIdentity
 from alphamosaic.evaluation.quantstats_adapter import QuantStatsAdapter
 from alphamosaic.evaluation.registry import EvaluationEvidence, EvaluationRegistry
-from alphamosaic.evaluation.validation import experiment, summarize, walk_forward
+from alphamosaic.evaluation.validation import (
+    experiment,
+    parameter_sensitivity,
+    summarize,
+    walk_forward,
+)
 from alphamosaic.integrations.lean import LeanAdapter
 from alphamosaic.portfolio.forward import ForwardPaperStore
 
@@ -93,14 +98,23 @@ def test_fee_slippage_and_liquidity_change_actual_fills():
         assert all(p.nav == 100_000 for p in blocked.equity)
 
 
-def test_today_volume_does_not_size_orders():
-    d = dataset(90, volume=100)
-    altered = d.model_copy(deep=True)
-    altered.bars["AAA"][84] = altered.bars["AAA"][84].model_copy(update={"volume": 1_000_000_000})
-    a, b = replay(d), replay(altered)
-    assert [f for f in a.fills if f.session == d.bars["AAA"][84].session] == [
-        f for f in b.fills if f.session == d.bars["AAA"][84].session
-    ]
+@pytest.mark.parametrize("fill_day_volume", [100, 0, None])
+def test_completed_fill_day_volume_does_not_change_open_execution(fill_day_volume):
+    data = dataset(2, volume=1_000)
+    altered = data.model_copy(deep=True)
+    fill_bar = data.bars["AAA"][1]
+    altered.bars["AAA"][1] = fill_bar.model_copy(update={"volume": fill_day_volume})
+    config = dict(initial_cash=100_000, max_volume_fraction=0.1, fee_bps=0, slippage_bps=0)
+    baseline = replay(data, "buy_and_hold", **config)
+    candidate = replay(altered, "buy_and_hold", **config)
+
+    (fill,) = [row for row in baseline.fills if row.symbol == "AAA"]
+    assert (fill.symbol, fill.session, fill.quantity) == ("AAA", fill_bar.session, 100)
+    assert fill.filled_at == xcals.get_calendar("XNYS").session_open(fill_bar.session)
+    assert baseline.signals == candidate.signals
+    assert baseline.orders == candidate.orders
+    assert baseline.fills == candidate.fills
+    assert baseline.unfilled_orders == candidate.unfilled_orders
 
 
 @pytest.mark.parametrize(
@@ -218,6 +232,76 @@ def test_quantstats_is_actual_analytics_and_benchmark_alignment():
     assert bad["benchmark_status"]["SPY"] == "BLOCKED_UNALIGNED_HISTORY"
 
 
+def test_engine_comparison_uses_independent_analytics_on_identical_fixture_replay() -> None:
+    from alphamosaic.evaluation.engine_comparison import compare_engine_paths
+
+    result = compare_engine_paths(dataset(), "buy_and_hold")
+
+    assert result["status"] == "COMPUTED"
+    assert result["data_quality"] == ["FIXTURE"]
+    assert result["execution_engine"] == "alphamosaic-paper-replay"
+    assert result["analytics_engine"] == "quantstats-analytics"
+    assert result["independent_execution_engine"] is False
+    assert result["analytics_implementation_independent"] is True
+    assert result["same_strategy"] is True
+    assert result["same_cost_config"] is True
+    assert result["same_sessions"] is True
+    assert result["same_fills"] is True
+    assert result["nav_max_absolute_difference"] == pytest.approx(0)
+    assert result["metrics_execution"]["return"] == pytest.approx(
+        result["metrics_quantstats"]["return"], abs=1e-12
+    )
+    assert result["metrics_execution"]["max_drawdown"] == pytest.approx(
+        result["metrics_quantstats"]["max_drawdown"], abs=1e-12
+    )
+    assert result["validation"] == "NO_ALPHA_CERTIFICATION"
+
+
+def test_application_service_exposes_optional_analytics_comparison_through_backtest(
+    tmp_path: Path,
+) -> None:
+    from datetime import date
+    from typing import cast
+
+    from alphamosaic.core.contracts import DataBatch, Status
+    from alphamosaic.core.service import ApplicationService
+    from alphamosaic.providers.protocol import DataProvider
+
+    source = dataset()
+    identities = {
+        "AAA": source.identities["AAA"],
+        "SPY": source.identities["BBB"].model_copy(update={"symbol": "SPY", "security_type": "ETF"}),
+        "QQQM": source.identities["BBB"].model_copy(update={"symbol": "QQQM", "security_type": "ETF"}),
+    }
+    bars = {
+        "AAA": source.bars["AAA"],
+        "SPY": [bar.model_copy(update={"symbol": "SPY"}) for bar in source.bars["BBB"]],
+        "QQQM": [bar.model_copy(update={"symbol": "QQQM"}) for bar in source.bars["BBB"]],
+    }
+
+    class FixtureProvider:
+        def history(self, symbol: str, start: date, end: date) -> DataBatch:
+            return DataBatch(
+                identity=identities[symbol],
+                bars=bars[symbol],
+                evidence=[],
+                status=Status.OK,
+            )
+
+    service = ApplicationService(tmp_path, cast(DataProvider, FixtureProvider()))
+    result = service.run_backtest("AAA", "buy_and_hold", compare_analytics=True)
+
+    comparison = result["result"]["framework_comparison"]
+    assert result["status"] == "DEGRADED"
+    assert result["alpha_status"] == "NO_DEMONSTRATED_ALPHA"
+    assert comparison["status"] == "COMPUTED"
+    assert comparison["data_quality"] == ["FIXTURE"]
+    assert comparison["analytics_engine"] == "quantstats-analytics"
+    assert comparison["independent_execution_engine"] is False
+    assert comparison["analytics_implementation_independent"] is True
+    assert comparison["nav_max_absolute_difference"] == pytest.approx(0)
+
+
 def test_walk_forward_and_ablation_and_ai_blocker():
     d = dataset()
     result = experiment(d, {"SPY": d.bars["AAA"], "QQQM": d.bars["BBB"]}, ReplayConfig())
@@ -228,8 +312,40 @@ def test_walk_forward_and_ablation_and_ai_blocker():
     assert result["ablation"]["removed_signal"] == "trend"
     assert result["strategies"]["ai_rating"]["status"] == "BLOCKED"
     assert len(result["slippage_sensitivity"]) == 3
+    assert result["parameter_sensitivity"]["selection"] == "NONE"
+    assert [case["lookback"] for case in result["parameter_sensitivity"]["cases"]] == [42, 63, 126]
+    assert all(case["status"] == "COMPUTED" for case in result["parameter_sensitivity"]["cases"])
+    assert all(case["execution_status"] in {"FILLED", "FLAT_NAV", "NO_TRADES"} for case in result["parameter_sensitivity"]["cases"])
+    assert result["parameter_sensitivity"]["trial_count"] == 3
+    assert result["overfitting"]["trial_components"]["parameter_cases"] == 3
+    assert result["overfitting"]["trials_reported"] == sum(result["overfitting"]["trial_components"].values())
     assert result["alpha_status"] == "INSUFFICIENT_EVIDENCE_NO_DEMONSTRATED_ALPHA"
     assert walk_forward(dataset(90), ReplayConfig())["status"] == "BLOCKED"
+
+
+def test_parameter_sensitivity_rejects_undeclared_or_out_of_contract_grids():
+    with pytest.raises(ValueError, match="unique"):
+        parameter_sensitivity(dataset(90), ReplayConfig(), lookbacks=(42, 42))
+    with pytest.raises(ValueError, match="between 20 and 252"):
+        parameter_sensitivity(dataset(90), ReplayConfig(), lookbacks=(19,))
+    with pytest.raises(ValueError, match="integer"):
+        parameter_sensitivity(dataset(90), ReplayConfig(), lookbacks=cast(Any, (42.0,)))
+    with pytest.raises(ValueError, match="daily strategy"):
+        parameter_sensitivity(dataset(90), ReplayConfig(), strategy="weekly_momentum")
+    with pytest.raises(ValueError, match="default DAILY"):
+        parameter_sensitivity(dataset(90), ReplayConfig(decision_frequency="WEEKLY"))
+    no_trade = parameter_sensitivity(dataset(90, volume=0), ReplayConfig(), lookbacks=(42,))
+    assert no_trade["cases"][0]["execution_status"] == "NO_TRADES"
+    assert no_trade["cases"][0]["warnings"]
+
+
+def test_parameter_sensitivity_preserves_parent_evaluation_window():
+    data = dataset(180)
+    start = data.bars["AAA"][100].session
+    evidence = parameter_sensitivity(data, ReplayConfig(), lookbacks=(42,), start=start)
+    case = evidence["cases"][0]
+    assert case["period"]["start"] == start.isoformat()
+    assert case["observations"] < 180
 
 
 def test_pit_signal_cutoff_and_expiry():

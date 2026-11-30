@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "alphamosaic",
   "version": "0.2.0",
-  "description": "Evidence-first investment research through a read-only AlphaMosaic MCP server.",
+  "description": "Agent-native quantitative research through Alpha Mosaic Skills and MCP.",
   "author": {"name": "AlphaMosaic contributors"},
   "homepage": "https://github.com/SiriZhao/alpha-mosaic",
   "repository": "https://github.com/SiriZhao/alpha-mosaic",

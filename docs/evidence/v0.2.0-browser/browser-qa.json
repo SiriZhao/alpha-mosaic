@@ -1,0 +1,16 @@
+{
+  "browser": "Playwright Chromium 159.0.8154.6",
+  "base_url": "http://127.0.0.1:18765",
+  "result": "PASS",
+  "steps": [
+    "overview_loaded",
+    "experiment_submitted_from_strategy_lab",
+    "experiment_completed_and_visible",
+    "interactive_backtest_plot_and_parameter_evidence_rendered",
+    "risk_lab_loaded",
+    "ai_research_plan_controls_loaded"
+  ],
+  "page_errors": [],
+  "fixture_only": true,
+  "no_real_market_data": true
+}

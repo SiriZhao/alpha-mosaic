@@ -1,49 +1,51 @@
 # Integrations
 
-## OpenBB V5
+Alpha Mosaic combines provider data, specialist research software, and deterministic reference
+calculations behind shared evidence contracts. The current deliverable is an Agent-native hub:
+Skills and MCP are primary; the local terminal is optional for development and inspection.
 
-The pinned optional integration uses `openbb-core==2.0.1`, `openbb-nasdaq==2.0.0` and
-`openbb-sec==2.0.0`, corresponding to the OpenBB V5 foundation. OpenBB core is Apache-2.0;
-provider website terms still govern retrieved data. The Nasdaq adapter currently supports a
-current screener, historical OHLCV, profile and optional financial fields. It does not claim
-free real-time data, unlimited quotas, complete historical index membership, or redistribution
-rights.
+## Runtime integrations
 
-The first live acceptance request was an AAPL historical/profile/fundamental request on 2026-10-09
-UTC. It returned 132 historical rows and recorded request/completion timestamps, source URL,
-fields, `HISTORICAL` quality, unknown adjustment policy and reconstructed PIT status in the
-snapshot evidence. Provider health and signal validity remain separate.
-
-## Analytics
-
-`quantstats==0.0.86` is an optional adapter for finite return, volatility, drawdown, Sharpe and
-Sortino metrics. The diagnostic is historical or fixed chronological holdout only; it is not a
-claim of live performance or demonstrated alpha.
-
-## Current upstream registry
-
-The registry is executable (`alphamosaic integrations`) and separates software maturity from data entitlement and connection health.
-
-| Resource | Interface | State | Notes |
+| Integration | Role | Current boundary | State |
 |---|---|---|---|
-| OpenBB | Python adapter | ACTIVE when installed | Historical/profile/fundamental requests use configured OpenBB providers; provider terms apply. |
-| TradingAgents | Optional Python subprocess | READY_UNCONFIGURED | Targets the v0.6.0 release API and normalizes bounded research text; package and authorized model key required. |
-| Danelfin | Official remote MCP | READY_UNCONFIGURED | Uses the documented Bearer-key MCP endpoint only; no web scraping. |
-| AI Hedge Fund | Manual review | EXPERIMENTAL | No stable entitlement-safe production adapter enabled. |
-| FINVIZ | Manual/file import | LICENSE_BLOCKED | No scraping adapter. |
-| TradingView | Manual/file import | LICENSE_BLOCKED | No scraping adapter. |
-| TIKR | Manual/file import | LICENSE_BLOCKED | No scraping adapter. |
-| Seeking Alpha | Manual/file import | LICENSE_BLOCKED | No scraping adapter. |
+| OpenBB V5 / Nasdaq | Market data, universe, profile, and supported fundamentals | Isolated optional Python worker; provider data terms and quality remain separate | Installed; 2026-11-30 AAPL/SPY live history returned no bars and the official endpoint check returned HTTP 403. No cross-framework metric was produced. |
+| SEC EDGAR | Public company filing/XBRL evidence | Official SEC endpoints; request identification/rate limits apply | Optional configured path; retrieved historical facts are not automatically PIT-certified |
+| QuantStats | Return-series analytics | Optional Python API; consumes an explicitly supplied return series | Called by the deterministic diagnostic when installed; no price-data or strategy validation authority |
+| QuantConnect LEAN | Event-driven backtesting | Local CLI boundary only; no cloud, brokerage, or user-supplied path MCP tool | Requires operator-managed CLI, Docker, reviewed project, and licensed data; no computation claimed here |
+| TradingAgents | Multi-agent financial research | Existing worker targets legacy Python API v0.6.0 | Current upstream v1.0.1 interface is incompatible; adapter fails closed as `UNSUPPORTED` until ported |
+| Danelfin | AI scores/history via official remote MCP | Commercial service; never scraped or treated as an open-source framework | Adapter requires authorized credential and plan; absent a verified call, state remains `NOT_CONFIGURED` |
+| AI Hedge Fund | Multi-agent research example | No Alpha Mosaic adapter | `EXPERIMENTAL`; overlaps with TradingAgents and needs provider/model credentials |
 
-`READY_UNCONFIGURED` means the boundary is implemented but credentials or optional packages are absent; it is never treated as a successful data source.
+## Framework selection
 
-## Research and fusion boundary
+Alpha Mosaic does not add frameworks to the base dependency set just to increase integration count.
 
-`ResearchEngine` runs deterministic factors first, then bounded TradingAgents and Danelfin adapters for at most five candidates. `SignalFusionEngine` checks symbol identity, timestamps, duplicate evidence IDs, source dependency overlap and conflicts before producing `BULLISH`, `BEARISH`, `NEUTRAL`, `CONFLICTED`, or `INSUFFICIENT_EVIDENCE`. Confidence is research confidence only, not a return probability.
+- Use OpenBB only for supported, configured provider operations. Source terms, coverage, quota, adjustment, PIT, and data freshness are evaluated per response.
+- Use QuantStats for arithmetic on a supplied return series. Its output is not a strategy endorsement.
+- Use LEAN only in an explicitly configured local workspace. Data licensing and result validation remain operator responsibilities; no cloud service is started by Alpha Mosaic.
+- TradingAgents integration is paused at the old Python adapter boundary because current upstream is a different CLI/native runtime. It is not invoked through a guessed compatibility shim.
+- Keep Danelfin separate as a commercial capability. Do not represent configuration as a successful call or score validation.
 
-All provider outcomes remain attached to each decision. Missing credentials produce `NOT_CONFIGURED`; network or quota failures produce explicit degraded outcomes.
+Qlib, VectorBT, FinRL, PyPortfolioOpt, Riskfolio-Lib, and Alphalens are reviewed candidates, not delivered integrations. See [the dated project and license review](docs/INTEGRATION_LANDSCAPE_2026-11-30.md) for current upstream versions, selection reasons, and evidence links.
 
-## Official references
+## Status meanings
 
-- [TradingAgents v0.6.0 release](https://github.com/TauricResearch/TradingAgents/releases)
-- [Danelfin MCP documentation](https://mcp.danelfin.com/docs/en)
+`ADAPTER_PRESENT`, `INSTALLED`, `CONFIGURED`, `CALLED`, `COMPUTED`, and `VALIDATED` are distinct milestones. `NOT_INSTALLED`, `NOT_CONFIGURED`, `UNAVAILABLE`, `ADAPTER_STALE`, and `LICENSE_BLOCKED` are not success states. Installation and local fixture tests cannot promote an integration to a live-call state.
+
+## Research composition
+
+The implemented live-data comparison path is OpenBB historical bars -> Alpha Mosaic identity,
+chronology, and quality checks -> deterministic diagnostic -> QuantStats return metrics when the
+optional package is installed. Separately, an offline check compares the same canonical replay and
+cost assumptions using PaperReplay accounting, Alpha Mosaic reference analytics, and QuantStats on
+one FIXTURE return series. Equal outputs verify software-path parity only; they are not market
+evidence. The live data call attempted on 2026-11-30 returned no bars because the public endpoint
+returned HTTP 403; that live workflow did not execute, and no fixture was substituted. Even a
+successful sourced computation would not establish point-in-time history, survivorship-free
+coverage, complete corporate actions, or alpha.
+
+AI or commercial opinions may be attached only as separate, timestamped evidence and only after the actual adapter returns validated content. They cannot overwrite deterministic calculations or fill missing financial observations.
+
+## ChatGPT
+
+Local stdio and remote MCP are separate connection modes. ChatGPT requires its currently supported custom MCP setup and an authorized endpoint or tunnel. This repository has not been connected to a live ChatGPT workspace; status is `NOT_VERIFIED`. Follow [CHATGPT_CONNECTION.md](docs/CHATGPT_CONNECTION.md) and the [official OpenAI guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).

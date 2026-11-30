@@ -2,14 +2,14 @@
 
 ## v0.2.0 Agent-native release candidate status
 
-The candidate branch is `release/v0.2.0`, based on the `parameter-ui-20261106` line plus two November 30 replay fixes. The checkout is Windows / Python 3.12.10. The corrected product position is **Agent-native Quantitative Research Hub**: Skills and MCP are primary; CLI and Streamlit remain developer tools. Candidate edits are still under review and are not yet committed, pushed, or released.
+The candidate branch is `release/v0.2.0`, based on the `parameter-ui-20261106` line, including its three subsequently observed opening-evidence/cash-risk commits, plus two November 30 replay fixes. The checkout is Windows / Python 3.12.10. The corrected product position is **Agent-native Quantitative Research Hub**: Skills and MCP are primary; CLI and Streamlit remain developer tools. The implementation is committed locally (feature commit `9507e00`, consolidation merge `732bae0`); it is not yet pushed, tagged, or released.
 
-- Full regression: **462 passed**, zero failures, with four third-party NumPy `DeprecationWarning` messages. Ruff passed; Pyright reported 0 errors, 0 warnings, 0 information.
+- Full regression after historical-branch reconciliation: **476 passed**, zero failures, using repository-local pytest/TEMP paths; four third-party NumPy `DeprecationWarning` messages remain. Coverage: 82.2% overall; 90.7% across backtesting/factors/portfolio/evaluation, and 88.7% for service/contracts. MCP coverage is 66.1%, integrations 69.0%. Ruff passed; Pyright reported 0 errors, 0 warnings, 0 information.
 - Local MCP: initialize, list **32 tools**, invoke `get_system_status`; broker remains disabled. Skills validator confirms all four Skills refer to registered MCP tools.
-- Package: wheel and sdist built as `0.2.0`; wheel includes four Skill files and both plugin manifests, and sdist includes bilingual READMEs and integration docs. A fresh isolated Python 3.12 install completed; `doctor` reported research-only mode and no broker.
+- Package: wheel and sdist built as `0.2.0`; wheel includes four Skill files and both plugin manifests, and sdist includes bilingual READMEs and integration docs. A fresh isolated Python 3.12 wheel install and CLI/MCP smoke completed; `doctor` reported research-only mode and no broker.
 - External validation: OpenBB/Nasdaq real-history request returned no bars and the direct public endpoint returned HTTP 403; no fixture was substituted. No live cross-framework result was produced. TradingAgents is explicitly stale/incompatible; Danelfin has no authorized credentials; LEAN and other candidate frameworks were not run.
 - ChatGPT remote connection, hosted GitHub Actions, Linux/macOS execution, and release publication are **NOT_VERIFIED**. Existing browser captures are fixture-only local evidence.
-- Security: the post-sync dependency audit found no known vulnerabilities in its scanned environment. The final release environment audit and clean install are recorded separately; no security claim is inferred for unscanned platforms.
+- Security: `pip-audit` found no known vulnerabilities in the lock-exported dependency set or the clean wheel environment after updating its bootstrap pip to 26.3. The local Alpha Mosaic wheel is not published on PyPI and is excluded from that database lookup. This does not establish safety on unscanned platforms or future dependency states.
 
 The full historical project record follows; its dated statuses remain historical and must not be read as current CI or provider verification.
 

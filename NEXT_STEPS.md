@@ -2,14 +2,19 @@
 
 ## v0.2.0 release candidate gates
 
-1. Reconcile the three newer commits on `origin/codex/parameter-ui-20261106` (opening-evidence gate, post-fill cash-floor accounting, and qualified cash-buffer risk evidence) into the release branch after reviewing overlap and rerunning the affected tests.
-2. Finish clean wheel and sdist checks, write SHA256SUMS, verify the lock using the project-pinned `uv` executable, and audit the exact release candidate dependencies.
-3. Review the full candidate diff, update this state from completed evidence, then commit the reviewed release changes.
-4. Recheck remote PR and CI status. Push and open one integration PR only if authentication succeeds; preserve existing PRs and branches. Do not merge `main` or create a formal tag/release while any required gates remain open.
-5. Highest-value integration work: port TradingAgents through its current official runtime with an isolated, cost-bounded, no-trade interface; then implement one fully normalized cross-framework case using a reachable, licensed data source.
-6. Configure an authorized SEC contact identity for filing tests; separately validate OpenBB connectivity and source coverage. A 403/no-bars result remains a data-access blocker, not a reason to use fixtures.
-7. Obtain operator-managed HTTPS or a supported tunnel and eligible ChatGPT workspace permission before claiming remote connection; current state is `NOT_VERIFIED`.
-8. Hosted Windows/Linux/macOS CI and real/PIT, survivorship-free data qualification remain required before final release.
+- Reconciled the three newer `parameter-ui` commits (`589a844`, `fab427a`, `a6e0e3d`) into `release/v0.2.0`, preserving their reviewed opening-evidence and cash-risk behavior.
+- Local Windows verification: 476 tests passed with RuntimeWarnings treated as errors; Ruff, Pyright, `uv lock --check`, Skill/tool validation, secret scan, wheel/sdist build, and clean wheel CLI/MCP smoke passed. Coverage is 90.7% for core quantitative modules (82.2% overall).
+- OpenBB/Nasdaq live history returned no bars and the direct official endpoint check returned HTTP 403; no fixture replaced it. No live cross-framework workflow was completed.
+- ChatGPT remote connection, hosted CI for the candidate, Linux/macOS execution, and formal release remain unverified. Existing PRs the existing PRs #1 through #5 remain open and unchanged.
+
+Remaining release actions:
+
+1. Rebuild the final wheel after status documentation, verify the clean install, and create SHA256SUMS.
+2. Recheck local changes, then push `release/v0.2.0` and open one integration PR if authenticated access succeeds; verify the remote branch head and candidate-specific CI.
+3. Keep the release as a candidate until remote Windows/Linux/macOS CI is green and the major external research workflow is either genuinely validated or explicitly deferred with a version boundary.
+4. Port TradingAgents using its current official runtime, or leave `ADAPTER_STALE`; do not use the legacy v0.6.0 Python adapter against the newer upstream.
+5. Retry OpenBB only with a reachable authorized source; obtain licensed PIT actions, historical membership, and delisting evidence before real-performance qualification.
+6. Obtain operator-managed HTTPS/tunnel and eligible ChatGPT workspace permission before claiming remote connection; current state is `NOT_VERIFIED`.
 
 # Next steps
 

@@ -2,7 +2,7 @@
 
 ## v0.2.0 candidate status
 
-- Candidate branch: `release/v0.2.0`, current published head `02929c3a3da068834fee0771497e0de04cf61c16`. PR #6 is open and Draft. The 2026-11-30 hosted CI run `46457013445` passed on that head across Windows, Linux, macOS, and the full quality job.
+- Candidate branch: `release/v0.2.0`, pushed to origin. PR #6 is open and Draft. Hosted CI run `46459167989` passed on candidate source head `0d40f13`, including 478 tests, Windows, Linux, macOS, and the full quality job. Check the PR for the latest documentation-only head and checks.
 - Local verification on the candidate: 478 tests passed; Ruff, Pyright, lock check, Skills/tool validation, secret scan, wheel/sdist build, clean-wheel CLI and MCP smoke passed. Coverage is 82.54% overall and 90.7% across core quantitative modules. Fixture parity is software evidence only.
 - Historical PRs #1?#5 remain open and unchanged. The old root worktree and its dirty files remain preserved; only the reviewed, evolved capabilities shared with the candidate are counted as integrated.
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 Release Candidate ? 2026-11-30
+
+- Repositioned the product as an Agent-native Quantitative Research Hub with Skills and unified MCP as the primary surface; retained existing research/replay capabilities and the optional local terminal.
+- Updated four Skills, bilingual READMEs, integration/architecture guidance, and a ChatGPT connection guide with explicit `NOT_VERIFIED` boundaries.
+- Added a validator that checks Skill tool references against the MCP server; switched the bundled example to local stdio.
+- Separated package-installed status from live provider calls and made the legacy TradingAgents adapter fail closed for incompatible upstream versions.
+- Added Windows, Linux, and macOS core-platform CI jobs.
+- Local acceptance: 462 tests passed; Ruff and Pyright passed; local 32-tool MCP smoke passed; fresh 0.2.0 wheel install and doctor passed. Four third-party deprecation warnings remain. Hosted CI, ChatGPT remote connection, and live provider workflow are not verified.
+
 ## Opt-in RAW weekly price features — 2026-10-26
 
 Added typed split-only completed-week price inputs, bounded dependencies, per-signal evidence and sealed schema4 CSV. Reports and terminal expose price-vs-portfolio accounting and readable share-unit/split tables. Default RAW refusal, passive benchmark truthfulness and legacy records remain. Eight reproducible service records retain failures;434 full tests, final independent12, clean base-wheel32MCP and actual browser gates passed locally. Full objective and real-data acceptance remain incomplete.

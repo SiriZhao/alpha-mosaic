@@ -1,3 +1,18 @@
+# Current state (2026-11-30)
+
+## v0.2.0 Agent-native release candidate status
+
+The candidate branch is `release/v0.2.0`, based on the `parameter-ui-20261106` line plus two November 30 replay fixes. The checkout is Windows / Python 3.12.10. The corrected product position is **Agent-native Quantitative Research Hub**: Skills and MCP are primary; CLI and Streamlit remain developer tools. Candidate edits are still under review and are not yet committed, pushed, or released.
+
+- Full regression: **462 passed**, zero failures, with four third-party NumPy `DeprecationWarning` messages. Ruff passed; Pyright reported 0 errors, 0 warnings, 0 information.
+- Local MCP: initialize, list **32 tools**, invoke `get_system_status`; broker remains disabled. Skills validator confirms all four Skills refer to registered MCP tools.
+- Package: wheel and sdist built as `0.2.0`; wheel includes four Skill files and both plugin manifests, and sdist includes bilingual READMEs and integration docs. A fresh isolated Python 3.12 install completed; `doctor` reported research-only mode and no broker.
+- External validation: OpenBB/Nasdaq real-history request returned no bars and the direct public endpoint returned HTTP 403; no fixture was substituted. No live cross-framework result was produced. TradingAgents is explicitly stale/incompatible; Danelfin has no authorized credentials; LEAN and other candidate frameworks were not run.
+- ChatGPT remote connection, hosted GitHub Actions, Linux/macOS execution, and release publication are **NOT_VERIFIED**. Existing browser captures are fixture-only local evidence.
+- Security: the post-sync dependency audit found no known vulnerabilities in its scanned environment. The final release environment audit and clean install are recorded separately; no security claim is inferred for unscanned platforms.
+
+The full historical project record follows; its dated statuses remain historical and must not be read as current CI or provider verification.
+
 # Current state (2026-10-26)
 
 ## Delayed rebalance overlap — 2026-11-30

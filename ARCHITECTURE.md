@@ -1,72 +1,49 @@
 # Architecture
 
-Frozen research plans use typed requests, immutable configuration/source/data identities and an append-only hashed audit. A fixed worker must qualify its unique pending call under the same per-home OS lease as experiment creation. Explicit reconciliation holds plan then global leases, fences delayed dispatch and preserves original outcomes/artifacts. It separates matched sealed evidence from unresolved attempts and never invents process exit or retries a trial. Late bounded response observations cannot upgrade history. ApplicationService shares this operation across CLI, MCP jobs and the nonblocking terminal. See docs/RESEARCH_RECONCILIATION_ACCEPTANCE_20261026.md for exact verification and single-user limitations.
+Alpha Mosaic is an **Agent-native Quantitative Research Hub**. ChatGPT and compatible agents are the main user-facing clients. Portable Skills direct research requests to one MCP tool surface, which delegates to one `ApplicationService`.
 
-AlphaMosaic is a modular monolith with one authoritative `ApplicationService`. The CLI and
-MCP server call that service; they do not implement separate decision logic. Domain contracts
-in `core` are Pydantic models and contain provenance, timestamps, data-quality labels and
-point-in-time checks.
-
-`providers` implements the `DataProvider` protocol. The OpenBB V5 adapter starts a bounded
-worker process and exchanges JSON over stdin/stdout. The worker owns OpenBB configuration in a
-repository-local runtime directory and never reads ambient credentials. `screening`, `factors`,
-`portfolio`, `backtesting` and `evaluation` contain deterministic research logic. `reporting`
-stores unique, schema-validated JSON and Markdown run bundles.
-
-External research and backtest frameworks cross an explicit adapter boundary. The framework
-matrix records adapter presence, dependency installation, startup, computation and validation as
-separate facts. `PaperReplayEngine` is the local execution authority; QuantStats consumes its
-returns for independent statistics but does not create fills. LEAN remains an isolated CLI/process
-boundary until an operator supplies Docker, a pinned project and licensed data. Large ML/RL and
-license-sensitive packages are never imported into the core environment by default.
-
-`ForwardPaperStore` is an append-only paper-evidence boundary. Signal fields are source-hashed and
-immutable; T+5/T+20/T+60 outcomes use only bars after the frozen cutoff and frozen cost assumptions.
-Forward observations cannot mutate historical signals, create broker orders or be reported as
-real-account returns.
-
-No module can create broker orders. MCP exposes typed research tools and has no arbitrary file,
-shell, credential or order surface. AI-generated commentary is not accepted as a market
-observation.
-
-## Integrated release boundary
-
-```mermaid
-flowchart LR
-  P[Providers: OpenBB / SEC / optional Danelfin] --> V[Identity, freshness and PIT validation]
-  V --> F[Deterministic factors and archetype screening]
-  F --> R[Top-10 ranking and bounded Top-3 research]
-  R --> S[Signal fusion and risk checks]
-  S --> O[Immutable JSON/Markdown report]
-  O --> M[CLI and read-only MCP]
+```text
+ChatGPT / compatible agent
+          |
+   Alpha Mosaic Skills
+          |
+  Unified MCP server ---- CLI (same service boundary)
+          |
+   ApplicationService
+    /       |        \
+registry  providers  research orchestration
+           |          /      |       \
+        OpenBB     QuantStats  LEAN  optional adapters
+           |
+ shared contracts -> provenance checks -> validation -> reports
 ```
 
-The opportunity pipeline is an additive orchestration path under the existing
-`ApplicationService`. Optional model and commercial providers are isolated behind
-adapters, and unavailable evidence is represented explicitly rather than replaced by
-fixtures. The release remains research and paper-evaluation only.
+## Responsibilities
 
-## Data-quality contracts
+- `plugins/alphamosaic/skills`: task instructions, input requirements, tool order, and evidence rules. Skills orchestrate existing tools; they do not reimplement calculations.
+- `src/alphamosaic/mcp`: local stdio and authenticated Streamable HTTP transports. The MCP surface is narrow and read-only with respect to external accounts. It has no arbitrary file, shell, credential, broker-account, or order tools.
+- `src/alphamosaic/core/service.py`: the single application orchestration boundary shared by CLI and MCP.
+- `src/alphamosaic/core/contracts.py`: shared schemas for observations, provenance, quality, tasks, results, and integration state.
+- `src/alphamosaic/providers` and `src/alphamosaic/integrations`: provider and framework adapters. Optional packages and subprocess workers isolate incompatible dependencies and upstream APIs.
+- `src/alphamosaic/factors`, `backtesting`, `portfolio`, and `evaluation`: offline-capable reference computations and validation where an upstream adapter is absent, unavailable, or useful for independent comparison.
+- `src/alphamosaic/reporting`: unique structured research result bundles.
+- `src/alphamosaic/ui`: optional local development and inspection terminal. It is not the product's primary delivery target.
 
-ScanReport schema 2.0 stores raw adapter snapshots as audit inputs, distinct from
-validated factor evidence. Null-volume benchmarks use price-only validation; stock
-volume-dependent factors abstain. SPY/QQQM validation and NO_ACTION are independent
-of report-verification/software status. Immutable reports publish by staging and
-atomic rename; explicit-run derived bundles record input/source/generator hashes.
-Legacy report formats remain readable without fabricating a runtime source version.
+## Research evidence boundary
 
-## Renaissance local research boundary
+Financial values are sourced or null. Evidence keeps source, observation, publication/known time, as-of time, adjustment policy, license scope, and data-quality classification. Retrieved history is labeled reconstructed unless actual source evidence establishes point-in-time availability. Revised historical facts do not become PIT-qualified because the current response includes an old period.
 
-CLI / MCP / optional Streamlit all call ApplicationService. Its single bounded ExperimentRunner
-loads immutable DatasetStore snapshots, passes available observations to fixed StrategyRegistry
-rules, and delegates simulated execution/accounting to PaperReplayEngine. The engine emits linked
-signals/orders/fills/actions, append-only order adjustments, cash entries and valuation snapshots.
-Independent analytics consume those results without importing OpenBB, UI or MCP internals.
-Chronological scientific controls and holdout audit are separate from execution. Local experiment
-stores persist config, source/dependency/data fingerprints, full accounting exports and reports;
-failed/interrupted work stays visible. Deterministic critic consumes verified outputs only.
+Provider health is reported separately from research validity. Model output is `MODEL_INFERENCE`, never a market observation. Heuristic scores are not return probabilities. Fixture and mocked tests do not establish external calls or financial-data quality.
 
-Domain core runs without the optional OpenBB/QuantStats/terminal extras or a paid LLM. Dataset
-capture is opt-in and never falls back to synthetic data. Synthetic examples use explicit FIXTURE
-provenance. This remains a modular monolith; no database cluster, microservice mesh or broker
-integration is required. See DATA_MODEL.md and BACKTEST_ASSUMPTIONS.md for the enforced contracts.
+## External capability lifecycle
+
+The integration registry distinguishes adapter presence, installation, configuration, connection, computation, and result validation. A registry entry or successful MCP initialization is discovery evidence only. Each workflow records the framework and data source it actually used. The current TradingAgents upstream interface differs from the legacy Python adapter, so that adapter is disabled for incompatible versions. Optional commercial services remain separate from open-source projects.
+
+See [INTEGRATIONS.md](INTEGRATIONS.md) and the [2026-11-30 upstream landscape](docs/INTEGRATION_LANDSCAPE_2026-11-30.md) for decisions and observed states.
+
+## Connection modes
+
+- **Local stdio:** `alphamosaic mcp serve`; intended for a local MCP client.
+- **Remote Streamable HTTP:** explicit bearer authentication and operator-managed TLS are required. The application binds locally by default and must not be called ChatGPT-connected until an authorized live connection is tested.
+
+See [ChatGPT connection setup](docs/CHATGPT_CONNECTION.md). No broker connector or real trading route exists.

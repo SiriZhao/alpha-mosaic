@@ -1,4 +1,9 @@
-# Open-source component evaluation
+# Historical open-source component evaluation
+
+This is a preserved audit snapshot, not the current integration inventory. For the Agent-native
+v0.2.0 selection and upstream state checked on 2026-11-30, see
+[INTEGRATION_LANDSCAPE_2026-11-30.md](INTEGRATION_LANDSCAPE_2026-11-30.md). The source captures
+below remain useful for their dated license and compatibility evidence.
 
 Verified 2026-10-24 against primary PyPI metadata and repository license text. `framework-primary-sources-20261024.json` retains source URLs, capture time, status and license content hash. Several GitHub API requests returned 403; release/maintenance information that could not be refreshed is not asserted as current. Package metadata is not an installation or compatibility test. No evaluated engine source was copied.
 

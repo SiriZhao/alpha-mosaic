@@ -1,3 +1,16 @@
+# Next steps (2026-11-30)
+
+## v0.2.0 release candidate gates
+
+1. Reconcile the three newer commits on `origin/codex/parameter-ui-20261106` (opening-evidence gate, post-fill cash-floor accounting, and qualified cash-buffer risk evidence) into the release branch after reviewing overlap and rerunning the affected tests.
+2. Finish clean wheel and sdist checks, write SHA256SUMS, verify the lock using the project-pinned `uv` executable, and audit the exact release candidate dependencies.
+3. Review the full candidate diff, update this state from completed evidence, then commit the reviewed release changes.
+4. Recheck remote PR and CI status. Push and open one integration PR only if authentication succeeds; preserve existing PRs and branches. Do not merge `main` or create a formal tag/release while any required gates remain open.
+5. Highest-value integration work: port TradingAgents through its current official runtime with an isolated, cost-bounded, no-trade interface; then implement one fully normalized cross-framework case using a reachable, licensed data source.
+6. Configure an authorized SEC contact identity for filing tests; separately validate OpenBB connectivity and source coverage. A 403/no-bars result remains a data-access blocker, not a reason to use fixtures.
+7. Obtain operator-managed HTTPS or a supported tunnel and eligible ChatGPT workspace permission before claiming remote connection; current state is `NOT_VERIFIED`.
+8. Hosted Windows/Linux/macOS CI and real/PIT, survivorship-free data qualification remain required before final release.
+
 # Next steps
 
 ## Execution causality continuation — 2026-11-30

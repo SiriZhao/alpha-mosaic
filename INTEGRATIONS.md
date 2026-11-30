@@ -1,13 +1,48 @@
 # Integrations
 
-## Framework maturity (Batch 5)
+Alpha Mosaic combines provider data, specialist research software, and deterministic reference
+calculations behind shared evidence contracts. The current deliverable is an Agent-native hub:
+Skills and MCP are primary; the local terminal is optional for development and inspection.
 
-`alphamosaic frameworks` runs a local, non-installing audit of QuantConnect LEAN, QuantStats, VectorBT, AI Hedge Fund, FinRL-X, FinRL and Backtrader. The result separates `adapter_present`, `dependency_installed`, `engine_started`, `computation_succeeded` and `validation_passed`; an importable package cannot promote a strategy.
+## Runtime integrations
 
-The local execution path is the deterministic AlphaMosaic PaperReplay engine. QuantStats 0.0.86 is an analytics-only boundary over the resulting return series. LEAN has a local CLI adapter but remains `NOT_CONFIGURED` until an operator supplies Docker/CLI, a pinned project and licensed data. VectorBT, FinRL, FinRL-X and AI Hedge Fund remain isolated/experimental; Backtrader remains license-blocked by GPL-3.0.
+| Integration | Role | Current boundary | State |
+|---|---|---|---|
+| OpenBB V5 / Nasdaq | Market data, universe, profile, and supported fundamentals | Isolated optional Python worker; provider data terms and quality remain separate | Installed; 2026-11-30 AAPL/SPY live history returned no bars and the official endpoint check returned HTTP 403. No cross-framework metric was produced. |
+| SEC EDGAR | Public company filing/XBRL evidence | Official SEC endpoints; request identification/rate limits apply | Optional configured path; retrieved historical facts are not automatically PIT-certified |
+| QuantStats | Return-series analytics | Optional Python API; consumes an explicitly supplied return series | Called by the deterministic diagnostic when installed; no price-data or strategy validation authority |
+| QuantConnect LEAN | Event-driven backtesting | Local CLI boundary only; no cloud, brokerage, or user-supplied path MCP tool | Requires operator-managed CLI, Docker, reviewed project, and licensed data; no computation claimed here |
+| TradingAgents | Multi-agent financial research | Existing worker targets legacy Python API v0.6.0 | Current upstream v1.0.1 interface is incompatible; adapter fails closed as `UNSUPPORTED` until ported |
+| Danelfin | AI scores/history via official remote MCP | Commercial service; never scraped or treated as an open-source framework | Adapter requires authorized credential and plan; absent a verified call, state remains `NOT_CONFIGURED` |
+| AI Hedge Fund | Multi-agent research example | No Alpha Mosaic adapter | `EXPERIMENTAL`; overlaps with TradingAgents and needs provider/model credentials |
 
-## Forward evidence
+## Framework selection
 
-`ForwardPaperStore` freezes source-hashed signals and evaluates only predeclared T+5/T+20/T+60 horizons with the frozen reference price, transaction-cost assumptions and benchmark. Repeated signal IDs must be byte-identical. Outcomes are paper research states (`NOT_TRIGGERED`, `HOLDING`, `AT_HORIZON`, `INSUFFICIENT_DATA`) and cannot be represented as real-account returns.
+Alpha Mosaic does not add frameworks to the base dependency set just to increase integration count.
 
-See [BATCH5_FRAMEWORK_AND_ALPHA_VALIDATION.md](BATCH5_FRAMEWORK_AND_ALPHA_VALIDATION.md) for the dated upstream audit, live OpenBB evidence, comparison result and exact blockers.
+- Use OpenBB only for supported, configured provider operations. Source terms, coverage, quota, adjustment, PIT, and data freshness are evaluated per response.
+- Use QuantStats for arithmetic on a supplied return series. Its output is not a strategy endorsement.
+- Use LEAN only in an explicitly configured local workspace. Data licensing and result validation remain operator responsibilities; no cloud service is started by Alpha Mosaic.
+- TradingAgents integration is paused at the old Python adapter boundary because current upstream is a different CLI/native runtime. It is not invoked through a guessed compatibility shim.
+- Keep Danelfin separate as a commercial capability. Do not represent configuration as a successful call or score validation.
+
+Qlib, VectorBT, FinRL, PyPortfolioOpt, Riskfolio-Lib, and Alphalens are reviewed candidates, not delivered integrations. See [the dated project and license review](docs/INTEGRATION_LANDSCAPE_2026-11-30.md) for current upstream versions, selection reasons, and evidence links.
+
+## Status meanings
+
+`ADAPTER_PRESENT`, `INSTALLED`, `CONFIGURED`, `CALLED`, `COMPUTED`, and `VALIDATED` are distinct milestones. `NOT_INSTALLED`, `NOT_CONFIGURED`, `UNAVAILABLE`, `ADAPTER_STALE`, and `LICENSE_BLOCKED` are not success states. Installation and local fixture tests cannot promote an integration to a live-call state.
+
+## Research composition
+
+The implemented local comparison path is OpenBB historical bars -> Alpha Mosaic identity,
+chronology, and quality checks -> deterministic diagnostic -> QuantStats return metrics when the
+optional package is installed. The live data call attempted on 2026-11-30 returned no bars because
+the public endpoint returned HTTP 403; that workflow did not execute and no substitute data was
+used. Even a successful computation would not establish point-in-time history, survivorship-free
+coverage, correct corporate actions, or alpha.
+
+AI or commercial opinions may be attached only as separate, timestamped evidence and only after the actual adapter returns validated content. They cannot overwrite deterministic calculations or fill missing financial observations.
+
+## ChatGPT
+
+Local stdio and remote MCP are separate connection modes. ChatGPT requires its currently supported custom MCP setup and an authorized endpoint or tunnel. This repository has not been connected to a live ChatGPT workspace; status is `NOT_VERIFIED`. Follow [CHATGPT_CONNECTION.md](docs/CHATGPT_CONNECTION.md) and the [official OpenAI guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).

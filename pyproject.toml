@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "alphamosaic"
-version = "0.1.0"
-description = "Unified AI Investment Intelligence Platform: evidence-first research, no broker execution"
+version = "0.2.0"
+description = "Agent-native quantitative research hub with Skills, MCP, and evidence-first integrations"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
@@ -31,9 +31,10 @@ alphamosaic = "alphamosaic.cli.app:app"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/alphamosaic"]
+force-include = { "plugins/alphamosaic" = "alphamosaic/agent_package" }
 
 [tool.hatch.build.targets.sdist]
-only-include = ["src", "tests", "scripts", "docs", ".github", ".streamlit", "pyproject.toml", "uv.lock", "README.md", "LICENSE", "AGENTS.md", "ARCHITECTURE.md", "CURRENT_STATE.md", "NEXT_STEPS.md", "CURRENT_STATE_AUDIT.md", "ALPHA_MOSAIC_DELIVERY_REPORT.md", "DATA_MODEL.md", "BACKTEST_ASSUMPTIONS.md", "STRATEGY_GUIDE.md", "RISK_ANALYTICS.md", "REPRODUCIBILITY.md", "RESEARCH_METHODOLOGY.md", "SECURITY.md", "CONTRIBUTING.md", "TESTING.md", "ROADMAP.md", "CHANGELOG.md"]
+only-include = ["src", "tests", "scripts", "docs", "plugins", ".github", ".streamlit", "pyproject.toml", "uv.lock", "README.md", "README.zh-CN.md", "INTEGRATIONS.md", "LICENSE", "AGENTS.md", "ARCHITECTURE.md", "CURRENT_STATE.md", "NEXT_STEPS.md", "CURRENT_STATE_AUDIT.md", "ALPHA_MOSAIC_DELIVERY_REPORT.md", "DATA_MODEL.md", "BACKTEST_ASSUMPTIONS.md", "STRATEGY_GUIDE.md", "RISK_ANALYTICS.md", "REPRODUCIBILITY.md", "RESEARCH_METHODOLOGY.md", "SECURITY.md", "CONTRIBUTING.md", "TESTING.md", "ROADMAP.md", "CHANGELOG.md"]
 exclude = ["**/__pycache__", "**/*.pyc"]
 
 [tool.ruff]

@@ -37,6 +37,23 @@ def test_optional_integrations_fail_closed_without_credentials() -> None:
     assert result["status"] == Status.NOT_CONFIGURED.value
     records = {item.name: item for item in IntegrationRegistry().records()}
     assert records["Danelfin"].status.value == "READY_UNCONFIGURED"
+    assert records["TradingAgents"].test_status == "ADAPTER_STALE"
+
+
+def test_tradingagents_adapter_refuses_an_incompatible_upstream_version() -> None:
+    outcome = TradingAgentsAdapter(Path("runtime"), package_version="1.0.1").research("AAPL")
+    assert outcome.status == Status.UNSUPPORTED
+    assert outcome.verdict is None
+    assert "no model call made" in outcome.diagnostics[0]
+
+
+def test_openbb_package_install_does_not_claim_a_live_provider_call(monkeypatch) -> None:
+    import alphamosaic.integrations.registry as registry
+
+    monkeypatch.setattr(registry, "version", lambda _: "2.0.1")
+    records = {record.name: record for record in IntegrationRegistry().records()}
+    assert records["OpenBB"].connection_status == Status.PARTIAL
+    assert records["OpenBB"].test_status == "INSTALLATION_ONLY"
 
 
 def test_fusion_detects_conflict_and_duplicate_evidence() -> None:

@@ -1,5 +1,6 @@
 """Explicit inventory of upstream and commercial research resources."""
 
+import os
 from importlib.metadata import PackageNotFoundError, version
 
 from alphamosaic.core.contracts import IntegrationRecord, IntegrationStatus, Status
@@ -15,8 +16,7 @@ def _installed(name: str) -> str | None:
 class IntegrationRegistry:
     def records(self) -> list[IntegrationRecord]:
         openbb = _installed("openbb-core")
-        agents = _installed("tradingagents")
-        danelfin_configured = bool(__import__("os").environ.get("DANELFIN_API_KEY"))
+        danelfin_configured = bool(os.environ.get("DANELFIN_API_KEY"))
         return [
             IntegrationRecord(
                 name="OpenBB",
@@ -29,24 +29,31 @@ class IntegrationRegistry:
                 data_limits="Website terms, quota and adjustment/PIT limits",
                 capabilities=["US_UNIVERSE", "HISTORICAL_OHLCV", "PROFILE", "FUNDAMENTALS"],
                 status=IntegrationStatus.ACTIVE if openbb else IntegrationStatus.READY_UNCONFIGURED,
-                connection_status=Status.OK if openbb else Status.NOT_INSTALLED,
-                test_status="LIVE_AAPL_ACCEPTED" if openbb else "NOT_RUN",
-                diagnostics=["Provider health is separate from signal validity"],
+                connection_status=Status.PARTIAL if openbb else Status.NOT_INSTALLED,
+                test_status="INSTALLATION_ONLY" if openbb else "NOT_INSTALLED",
+                diagnostics=[
+                    "Package installation does not establish provider connectivity or valid data",
+                    "Provider health and each returned dataset are checked separately",
+                ],
             ),
             IntegrationRecord(
                 name="TradingAgents",
                 official_url="https://github.com/TauricResearch/TradingAgents",
-                version=agents or "0.6.0 (optional pin)",
-                license="Upstream repository license; review before redistribution",
-                interface="Official Python API in isolated worker",
-                authentication="LLM and data-provider keys via environment variables",
-                runtime_cost="FAST/BALANCED/DEEP bounded model calls",
-                data_limits="Provider quotas, model context and upstream source terms",
+                version="v1.0.1 upstream; legacy Alpha Mosaic adapter targets v0.6.0",
+                license="Apache-2.0",
+                interface="Current upstream CLI / native runtime; legacy Python adapter is incompatible",
+                authentication="Upstream model and data-provider credentials",
+                runtime_cost="External model/data provider costs may apply",
+                data_limits="Upstream provider quotas, model context and source terms",
                 capabilities=["FUNDAMENTAL", "TECHNICAL", "NEWS", "SENTIMENT", "DEBATE", "RISK"],
-                status=IntegrationStatus.ACTIVE if agents else IntegrationStatus.READY_UNCONFIGURED,
-                connection_status=Status.OK if agents else Status.NOT_CONFIGURED,
-                test_status="NOT_RUN_NO_MODEL_AUTH" if not agents else "INSTALLATION_ONLY",
-                diagnostics=["No order or ledger authority is exposed"],
+                status=IntegrationStatus.EXPERIMENTAL,
+                connection_status=Status.UNSUPPORTED,
+                test_status="ADAPTER_STALE",
+                diagnostics=[
+                    "The upstream v1.0.1 runtime no longer matches the legacy v0.6.0 Python API adapter",
+                    "No current upstream call is made; adapter port and validation are pending",
+                    "No order or ledger authority is exposed",
+                ],
             ),
             IntegrationRecord(
                 name="Danelfin",
@@ -66,9 +73,9 @@ class IntegrationRegistry:
             IntegrationRecord(
                 name="AI Hedge Fund",
                 official_url="https://github.com/virattt/ai-hedge-fund",
-                version=None,
-                license="Upstream repository terms; not connected",
-                interface="Repository / CLI",
+                version="v2.7.2 upstream",
+                license="MIT",
+                interface="Upstream agent application",
                 authentication="Provider-specific",
                 runtime_cost="Model and data-provider dependent",
                 data_limits="No stable AlphaMosaic adapter verified",

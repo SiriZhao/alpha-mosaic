@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 from datetime import UTC, datetime
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any, Literal, cast
 
@@ -17,6 +18,7 @@ PROFILES: dict[str, dict[str, int]] = {
 }
 Profile = Literal["FAST", "BALANCED", "DEEP"]
 Verdict = Literal["BULLISH", "BEARISH", "NEUTRAL", "CONFLICTED", "INSUFFICIENT_EVIDENCE"]
+SUPPORTED_UPSTREAM_VERSION = "0.6.0"
 
 
 def _structured_verdict(payload: Any) -> tuple[Verdict, list[str]] | None:
@@ -38,33 +40,58 @@ def _structured_verdict(payload: Any) -> tuple[Verdict, list[str]] | None:
 class TradingAgentsAdapter:
     name = "TradingAgents"
 
-    def __init__(self, home: Path, package_available: bool | None = None):
+    def __init__(
+        self,
+        home: Path,
+        package_available: bool | None = None,
+        package_version: str | None = None,
+    ):
         self.home = home.resolve()
         self.package_available = package_available
+        self.package_version = package_version
 
-    def _available(self) -> bool:
-        if self.package_available is not None:
-            return self.package_available
+    def _installed_version(self) -> str | None:
+        if self.package_available is False:
+            return None
+        if self.package_version is not None:
+            return self.package_version
         try:
-            __import__("importlib.metadata").metadata.version("tradingagents")
-            return True
-        except Exception:
-            return False
+            return version("tradingagents")
+        except PackageNotFoundError:
+            return "UNKNOWN" if self.package_available else None
 
     def research(self, symbol: str, profile: Profile = "FAST", as_of: datetime | None = None) -> ResearchOutcome:
         if profile not in PROFILES:
             raise ValueError("profile must be FAST, BALANCED or DEEP")
         requested = datetime.now(UTC)
-        if not self._available():
+        installed_version = self._installed_version()
+        if installed_version is None:
             return ResearchOutcome(
                 symbol=symbol,
                 status=Status.NOT_CONFIGURED,
-                source="TradingAgents v0.6.0",
+                source=f"TradingAgents adapter v{SUPPORTED_UPSTREAM_VERSION}",
                 cost_profile=profile,
                 diagnostics=["optional tradingagents package is not installed; no model call made"],
                 requested_at=requested,
                 completed_at=datetime.now(UTC),
-                execution={"profile": profile, "upstream_version": "0.6.0"},
+                execution={"profile": profile, "supported_upstream_version": SUPPORTED_UPSTREAM_VERSION},
+            )
+        if installed_version != SUPPORTED_UPSTREAM_VERSION:
+            return ResearchOutcome(
+                symbol=symbol,
+                status=Status.UNSUPPORTED,
+                source=f"TradingAgents adapter v{SUPPORTED_UPSTREAM_VERSION}",
+                cost_profile=profile,
+                diagnostics=[
+                    f"installed TradingAgents version {installed_version} is incompatible; no model call made"
+                ],
+                requested_at=requested,
+                completed_at=datetime.now(UTC),
+                execution={
+                    "profile": profile,
+                    "installed_upstream_version": installed_version,
+                    "supported_upstream_version": SUPPORTED_UPSTREAM_VERSION,
+                },
             )
         if not any(os.environ.get(key) for key in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KEY")):
             return ResearchOutcome(

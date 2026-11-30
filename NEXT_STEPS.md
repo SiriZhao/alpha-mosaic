@@ -1,5 +1,9 @@
 # Next steps
 
+## Execution causality continuation — 2026-11-30
+
+The overlapping-delay bug is fixed in software: a delayed flat target sizes its sell from the actual earlier fill, including partial fills and splits. Next P0: qualify independently timestamped opening-price/tradability inputs and specify what strict replay must reject when opening evidence is absent. Separately, license and qualify point-in-time raw prices, corporate actions, historical membership and delisting outcomes before strict real research.
+
 ## Parameter robustness continuation — 2026-11-01
 
 Predeclared parameter sensitivity is implemented for bounded DAILY diagnostics. It reports every lookback case, partial/failed status, trial counts and no-trade/flat-NAV warnings without ranking. Focused tests and static checks passed locally; publish through a clean clone and observe source-specific CI. Next highest value remains interactive cost/parameter scenario presentation, then licensed PIT actions/universe/delisting evidence. Do not interpret fixture sensitivity as prospective stability or alpha.

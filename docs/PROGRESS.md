@@ -1,5 +1,20 @@
 # Recoverable progress
 
+## Overlapping delayed targets — 2026-11-30
+
+- **Goal/dependencies:** preserve a rebalance's eligible open and frozen target while sizing its order against actual earlier fills. Reuse the signal-volume proxy, corporate action amendments, and cash/share ledger.
+- **Acceptance/evidence:** four FIXTURE cases reproduced a lost exit or repeated entry before the fix. Five focused tests now check overlapping targets, partial fills with splits on either eligible open, FIFO reconciliation, and refusal when a delayed close signal crosses into the next market phase. An independent oracle passed three additional combinations of zero, partial, and full earlier fills with forward and reverse splits.
+- **Local checks:** the regression run passed 459 tests before the additional late-signal test was added; the final five focused tests passed. Ruff, Pyright, wheel/sdist build, exact-repeat FIXTURE benchmark and 32-tool MCP smoke passed.
+- **Dependency gate:** hosted run `46426495599` for the previous commit failed on four newly reported advisories. Updated only `opentelemetry-api` to 1.45.2 and `soupsieve` to 4.0. The updated lock check and local audit of exported locked requirements passed with no known vulnerabilities reported on 2026-11-30.
+- **Limits/next step:** share targets still use the decision close and NAV, so opening gaps and execution constraints can prevent attainment. Opening tradability is unverified, and exceptional actions and licensed real/PIT research remain open.
+
+## Opening execution causality — 2026-11-30
+
+- **Goal/dependencies:** eliminate full-day volume look-ahead from daily and weekly next-open paper fills, using the existing signal-session data and pending-order split adjustments.
+- **Acceptance/evidence:** three FIXTURE regressions went red when altering only completed fill-day volume; with the fix a 100-share simulated fill stays at 100 shares in all cases. Missing, zero or insufficient signal-session volume still prevents fills. The focused suite passed 47 tests, and independent hand checks passed eight scenarios spanning split and reverse split, fill-day volume perturbations, order linkage, cash and NAV.
+- **Status/limit:** local Python 3.12 passed all 456 tests (four dependency deprecation warnings), Ruff, Pyright, the lock check, wheel/sdist build, clean base-wheel smoke, and the 32-tool MCP handshake with broker disabled. The 100-session, three-asset FIXTURE performance smoke matched its repeat exactly (12 fills; first replay 0.045 s, no speedup claimed). The base-wheel smoke resolves dependencies independently, as in CI. Capacity remains a proxy; daily bars do not certify an actionable opening quote or halt status. Earlier artifacts retain their original diagnostics. Full real/PIT qualification remains open.
+- **Next:** handle overlapping delayed targets, then strengthen open-event/exceptional-action data contracts. See `NEXT_STEPS.md` for the overlap reproducer.
+
 ## Parameter robustness continuation — 2026-11-01
 
 Added a bounded, predeclared `parameter_sensitivity` diagnostic to the validation layer. It reconstructs each daily config through Pydantic validation, preserves all case outcomes, counts trials by source, and labels no-trade/flat-NAV results. Focused backtest tests passed 2 cases with RuntimeWarnings treated as errors; Ruff and Pyright passed. This is deterministic fixture research evidence, not a strategy promotion or real-data qualification.

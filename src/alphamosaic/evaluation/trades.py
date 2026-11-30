@@ -16,6 +16,7 @@ from typing import Any
 import exchange_calendars as xcals
 
 from alphamosaic.backtesting.models import Fill, ReplayDataset, ReplayResult
+from alphamosaic.backtesting.opening import require_opening_evidence
 from alphamosaic.core.contracts import DataQuality
 
 _NULL_METRICS = {
@@ -89,8 +90,12 @@ def _analyze(result: ReplayResult, dataset: ReplayDataset | None) -> dict[str, A
         expected_class = "FIXTURE" if qualities == {DataQuality.FIXTURE} else "REAL_PIT" if dataset.mode == "STRICT_PIT" else "REAL_RECONSTRUCTED"
         if DataQuality.FIXTURE in qualities and qualities != {DataQuality.FIXTURE} or result.acceptance != expected_class:
             raise ValueError("dataset and result evidence class mismatch")
+        opening = require_opening_evidence(dataset)
     else:
+        if result.acceptance == "REAL_PIT":
+            raise ValueError("strict real fill audit requires opening evidence from its dataset")
         marks = {}
+        opening = {}
     if result.applied_actions and dataset is None:
         raise ValueError("dataset actions required for applied corporate-action references")
     if len(set(result.applied_actions)) != len(result.applied_actions):
@@ -122,6 +127,18 @@ def _analyze(result: ReplayResult, dataset: ReplayDataset | None) -> dict[str, A
             raise ValueError("fill must trace to matching order and signal")
         if not signal.generated_at <= order.submitted_at < fill.filled_at or order.eligible_at > fill.filled_at:
             raise ValueError("noncausal execution trace")
+        if opening:
+            evidence = opening.get((fill.symbol, fill.session))
+            if evidence is None or evidence.raw_price is None or evidence.known_at != fill.filled_at:
+                raise ValueError("fill lacks matching opening price and time evidence")
+            spread = evidence.raw_price * result.config.spread_bps / 20_000
+            slippage = evidence.raw_price * result.config.slippage_bps / 10_000
+            shares = abs(fill.quantity)
+            price = evidence.raw_price + math.copysign(spread + slippage, fill.quantity)
+            _equal(fill.price, price, "opening fill price")
+            _equal(fill.spread_cost, shares * spread, "opening spread cost")
+            _equal(fill.slippage_cost, shares * slippage, "opening slippage cost")
+            _equal(fill.fee, shares * price * result.config.fee_bps / 10_000, "opening fee")
     for key in ("fee", "slippage_cost", "spread_cost"):
         expected = result.fees if key == "fee" else getattr(result, key)
         _equal(math.fsum(getattr(fill, key) for fill in result.fills), expected, f"aggregate {key}")

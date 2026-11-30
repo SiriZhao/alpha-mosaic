@@ -14,6 +14,7 @@ from alphamosaic.backtesting.models import (
 from alphamosaic.backtesting.replay import PaperReplayEngine
 from alphamosaic.backtesting.strategies import StrategyRegistry
 from alphamosaic.core.contracts import CorporateAction, DataQuality
+from alphamosaic.evaluation.trades import analyze_trades
 from alphamosaic.portfolio.construction import constrain_weights
 
 
@@ -25,6 +26,46 @@ def flat_dataset(count=8):
             for b in bars
         ]
     return data
+
+
+def test_cash_floor_uses_post_fill_nav_and_allows_the_largest_valid_lot():
+    data = flat_dataset(2)
+
+    class HalfCash:
+        def allocation(self, history, signals, at, config):
+            return TargetAllocation(decision_at=at, weights={"AAA": 0.5})
+
+    result = PaperReplayEngine().run(
+        data, HalfCash(), "half_cash",
+        ReplayConfig(initial_cash=100_000, min_cash_buffer=0.5, fee_bps=1000,
+                     slippage_bps=0, lot_size=2, rebalance_sessions=1),
+    )
+    (fill,) = result.fills
+    # 476 shares cost $52,360 and leave $47,640 / $95,240 in cash.
+    # The next two-share lot would leave $47,420 / $95,220, below 50%.
+    assert fill.quantity == 476
+    assert result.equity[-1].cash == 47_640
+    assert result.equity[-1].nav == 95_240
+    assert analyze_trades(result, data)["reconciliation"]["status"] == "PASSED"
+
+
+def test_cash_floor_reports_passive_price_drift_without_forced_trades():
+    data = flat_dataset(3)
+    bar = data.bars["AAA"][-1]
+    data.bars["AAA"][-1] = bar.model_copy(update={"close": 200.0, "high": 200.0})
+
+    class HalfCash:
+        def allocation(self, history, signals, at, config):
+            return TargetAllocation(decision_at=at, weights={"AAA": 0.5})
+
+    result = PaperReplayEngine().run(
+        data, HalfCash(), "half_cash",
+        ReplayConfig(min_cash_buffer=0.5, fee_bps=0, slippage_bps=0, rebalance_sessions=1),
+    )
+    assert len(result.fills) == 1
+    assert result.equity[-1].cash == 50_000
+    assert result.equity[-1].nav == 150_000
+    assert "CASH_BUFFER_DRIFT_BETWEEN_REBALANCES" in result.diagnostics
 
 
 def test_strategy_cannot_observe_future_signals():
@@ -50,16 +91,18 @@ def test_strategy_cannot_observe_future_signals():
     PaperReplayEngine().run(data, Spy(), "spy", ReplayConfig(rebalance_sessions=1))
 
 
-@pytest.mark.parametrize("volume", [None, 1])
-def test_actual_liquidity_limits_simulated_fills(volume):
-    data = flat_dataset()
+@pytest.mark.parametrize("volume", [None, 0, 1])
+def test_insufficient_capacity_at_submission_blocks_the_open_fill(volume):
+    data = flat_dataset(2)
     for symbol in data.bars:
-        data.bars[symbol][1] = data.bars[symbol][1].model_copy(update={"volume": volume})
+        data.bars[symbol][0] = data.bars[symbol][0].model_copy(update={"volume": volume})
     result = PaperReplayEngine().run(
         data, StrategyRegistry().get("buy_and_hold"), "buy_and_hold", ReplayConfig()
     )
     first_day = data.bars["AAA"][1].session
+    assert result.orders
     assert not [f for f in result.fills if f.session == first_day]
+    assert {entry["reason"] for entry in result.unfilled_orders} == {"NO_SIGNAL_VOLUME_CAPACITY"}
 
 
 def test_ledger_trace_and_next_open_are_reconstructible():
@@ -257,7 +300,7 @@ def test_all_baselines_produce_constrained_allocations():
     assert constrain_weights({"AAA": 0.8, "BBB": 0.2}, config)[1]
 
 
-def test_delayed_overlapping_sells_cannot_short_and_record_position_rejections():
+def test_delayed_overlapping_targets_do_not_repeat_buys_or_sells():
     data = flat_dataset(12)
 
     class Liquidate:
@@ -277,10 +320,64 @@ def test_delayed_overlapping_sells_cannot_short_and_record_position_rejections()
             slippage_bps=0,
         ),
     )
-    assert any(o["reason"] == "POSITION_CONSTRAINT" for o in result.unfilled_orders)
+    assert [(f.session, f.quantity) for f in result.fills] == [
+        (data.bars["AAA"][3].session, 500),
+        (data.bars["AAA"][7].session, -500),
+    ]
+    assert not result.unfilled_orders
     assert all(q >= 0 for point in result.equity for q in point.positions.values())
     assert result.equity[-1].positions == {}
     assert all(point.nav == 100_000 for point in result.equity)
+
+
+@pytest.mark.parametrize("split_on", [None, 2, 3])
+def test_delayed_flat_target_sells_the_actual_partial_fill(split_on):
+    data = flat_dataset(4)
+    rows = data.bars["AAA"]
+    rows[0] = rows[0].model_copy(update={"volume": 400})
+    if split_on is not None:
+        for i in range(split_on, len(rows)):
+            rows[i] = rows[i].model_copy(update={"open": 50.0, "close": 50.0, "high": 51.0, "low": 49.0})
+        evidence = rows[0].model_dump(exclude={"session", "open", "close", "high", "low", "volume"})
+        data = data.model_copy(update={"actions": [
+            CorporateAction(**evidence, effective_date=rows[split_on].session, action="SPLIT", ratio=2)
+        ]})
+
+    class EnterThenExit:
+        def allocation(self, history, signals, at, config):
+            return TargetAllocation(decision_at=at, weights={"AAA": 1.0} if len(history["AAA"]) == 1 else {})
+
+    result = PaperReplayEngine().run(
+        data, EnterThenExit(), "enter_then_exit",
+        ReplayConfig(initial_cash=10_000, order_delay_sessions=2, rebalance_sessions=1,
+                     fee_bps=0, slippage_bps=0, max_volume_fraction=0.1),
+    )
+    assert [(f.session, f.quantity) for f in result.fills] == [
+        (rows[2].session, 80 if split_on == 2 else 40),
+        (rows[3].session, -80 if split_on is not None else -40),
+    ]
+    buy, sell = result.orders
+    assert [order.signal_id for order in (buy, sell)] == [signal.signal_id for signal in result.signals]
+    assert sell.quantity == (-80 if split_on == 2 else -40)
+    assert result.signals[1].generated_at < sell.submitted_at < sell.eligible_at
+    assert result.equity[-1].positions == {}
+    assert result.equity[-1].cash == 10_000
+    assert all(point.nav == 10_000 for point in result.equity)
+    assert analyze_trades(result, data)["reconciliation"]["status"] == "PASSED"
+
+
+def test_delayed_decision_cannot_cross_into_the_next_open_phase():
+    data = flat_dataset(4)
+    bar = data.bars["AAA"][0]
+    from exchange_calendars import get_calendar
+
+    next_open = get_calendar("XNYS").session_open(data.bars["AAA"][1].session).to_pydatetime()
+    data.bars["AAA"][0] = bar.model_copy(update={"known_at": next_open, "as_of": next_open})
+    with pytest.raises(ValueError, match="history not available before next open"):
+        PaperReplayEngine().run(
+            data, StrategyRegistry().get("buy_and_hold"), "buy_and_hold",
+            ReplayConfig(order_delay_sessions=2),
+        )
 
 
 def test_raw_ex_dividend_drop_conserves_equity_and_cash_is_credited_once():

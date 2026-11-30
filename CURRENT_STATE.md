@@ -1,8 +1,32 @@
 # Current state (2026-10-26)
 
+## Cash buffer risk evidence
+
+New experiments persist cash buffer shortfalls by session and summarize evaluated, unavailable and below-floor sessions. Risk Lab plots the configured floor against reconciled cash ratios, and Markdown/HTML reports include the summary. Earlier artifacts without this evidence display an explicit absence.
+
+## Post-fill cash buffer — 2026-11-30
+
+Purchase caps now use spendable cash and post-cost NAV at opening marks, including earlier fills at the same open. Unpaid dividends remain non-spendable. Close marks below the configured cash buffer produce a diagnostic.
+
+## Strict opening evidence — 2026-11-30
+
+Reviewable source-event, license and timing fields are now required for strict non-fixture opening fills. The sidecar survives content-addressed storage and symbol selection; missing or unsupported open observations fail closed. Tests use synthetic protocol doubles. No licensed opening data or real strategy results were qualified.
+
+## Delayed rebalance overlap — 2026-11-30
+
+An overlapping target now preserves its eligible open, target shares and volume basis, then submits only the difference from earlier realized paper positions. Focused and independent FIXTURE cases verify partial fills and splits with a reconciled ledger. See `BACKTEST_ASSUMPTIONS.md` for the pre-open timestamp convention and fail-closed next-open availability rule.
+
+## Opening execution causality — 2026-11-30
+
+Resumed from the exact draft PR #5 head `24a2360bfb33e510782bd80f89ee8bbfa7906da6` in a new isolated worktree. New replays size opening fills with the volume known at signal submission, adjusted for splits, without consulting the fill day's completed volume. The change does not certify opening execution or market capacity. The focused financial/backtest suite passed 47 tests, and independent verification passed eight split/reverse-split synthetic scenarios. Strict real/PIT acceptance remains blocked by the lack of qualified data; the full project objective remains active.
+
 ## Parameter robustness continuation — 2026-11-01
 
-The deterministic validation layer now records a predeclared momentum lookback grid (42/63/126 sessions) without selecting or promoting a best case. Each case rebuilds a validated DAILY ReplayConfig, records metrics, fills, turnover, costs, execution status and warnings, and the experiment overfitting record counts strategy, cost, parameter, ablation, reference and walk-forward trials separately. Grid size, integer lookbacks, weekly configurations and zero-trade/flat-NAV interpretation are fail-closed. Focused tests passed 2 cases; project Ruff and Pyright passed. Hosted CI is pending this source commit; real/PIT qualification remains blocked and the full goal is ACTIVE.
+The deterministic validation layer now records a predeclared momentum lookback grid (42/63/126 sessions) without selecting or promoting a best case. Each case rebuilds a validated DAILY ReplayConfig, records metrics, fills, turnover, costs, execution status and warnings, and the experiment overfitting record counts strategy, cost, parameter, ablation, reference and walk-forward trials separately. Grid size, integer lookbacks, weekly configurations and zero-trade/flat-NAV interpretation are fail-closed. Focused tests passed 2 cases; project Ruff and Pyright passed. The latest source-specific hosted CI is recorded below; real/PIT qualification remains blocked and the full goal is ACTIVE.
+
+The latest continuation wires that diagnostic into persisted `ExperimentRunner` results for daily `momentum` experiments and adds a Backtest Results terminal tab showing every case, execution status, costs, metrics and warnings. Other strategies, including `trend`, and weekly experiments receive an explicit `NOT_APPLICABLE` record rather than an invented sensitivity result; this keeps bounded worker trials from silently multiplying. A 140-session FIXTURE smoke completed with `COMPUTED`, `NONE` selection and lookbacks `[42, 63, 126]`; local Ruff and compile checks passed. The first hosted CI exposed a clean-wheel payment-case regression from the broader integration; after this bound, hosted CI run 42212663325 passed the full test, build, clean-wheel, dependency and secret gates. This remains fixture engineering evidence only; real/PIT/action/universe qualification is unchanged.
+
+Independent review then reproduced a date-window leak in nested sensitivity cases. The follow-up carries the parent experiment `start/end` into every case, records each case period, creates a fresh strategy instance per replay, counts the nested cases in persisted overfitting trial components, propagates case warnings, includes `benchmark_return_basis` in comparison signatures, and routes experiment paths through junction-aware `contained_child`. A windowed FIXTURE smoke produced 60 observations from the declared start and `trials_reported=4`. Hosted CI run 42222551023 passed the full test, build, clean-wheel, dependency and secret gates; a second independent review of this final head remains pending.
 
 ## Typed benchmark integration — 2026-10-27
 

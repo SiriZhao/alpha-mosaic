@@ -1,6 +1,26 @@
 # AlphaMosaic Renaissance — current delivery report
 
-Updated 2026-10-26, Asia/Shanghai. Full objective: **ACTIVE, incomplete**. This report describes current source-specific verification; timestamped checkpoint evidence remains immutable. No production-grade research acceptance, real historical strategy performance or demonstrated alpha is claimed.
+Updated 2026-11-30, Asia/Shanghai. Full objective: **ACTIVE, incomplete**. This report describes current source-specific verification; timestamped checkpoint evidence remains immutable. No production-grade research acceptance, real historical strategy performance or demonstrated alpha is claimed.
+
+## 2026-11-30 continuation — strict opening evidence
+
+Strict non-fixture replays require separately documented prices and trading state at the modeled opening timestamp. The experiment snapshot preserves that evidence; FIFO audit checks fill timing, price and costs against it. Eligibility tests are synthetic contract examples, and no provider dataset has passed real opening evidence or full licensed PIT qualification. See `BACKTEST_ASSUMPTIONS.md` and `docs/PROGRESS.md`.
+
+## 2026-11-30 continuation — overlapping delayed targets
+
+The replay now retains each overlapping target and its scheduled session. On that session, it submits the delta between the frozen share target and the holdings resulting from earlier simulated fills. In a four-session FIXTURE, a delayed buy that filled only 40 shares is followed by the later flat target selling those 40 shares and reconciling back to $10,000 cash. Split cases, FIFO reconciliation and the next-open availability guard are tested. Price gaps and trading constraints still affect achievable weights.
+
+## 2026-11-30 continuation — opening fill causality
+
+The previous simulation used full-day volume from the fill session to cap a fill timestamped at its open. A FIXTURE regression held the open and the order constant and changed only completed volume from 1,000 to 100; the old replay filled 10 instead of 100 shares. New replays use the completed signal-session volume captured at submission and adjusted for intervening splits. With the same inputs they fill 100 shares regardless of the fill day's completed volume. The daily open remains an assumed execution reference; there is no independently verified opening print or executable liquidity evidence. See `BACKTEST_ASSUMPTIONS.md` and `docs/PROGRESS.md` for validation and remaining limits.
+
+## 2026-11-06 continuation — parameter robustness and storage-boundary review
+
+The draft [PR #5](https://github.com/SiriZhao/alpha-mosaic/pull/5) now carries the bounded parameter-robustness diagnostic into persisted daily `momentum` experiments and the Backtest Results terminal. The declared lookbacks `[42, 63, 126]` remain visible with no selection or promotion. Each nested replay inherits the parent `start/end` window, records its actual period, creates a fresh strategy instance, and contributes to explicit nested trial accounting. Failed cases and no-trade/flat-NAV warnings are promoted to experiment analysis warnings. `trend`, weekly and other strategies are explicitly `NOT_APPLICABLE` so fixed workers do not multiply trials.
+
+Independent review reproduced and then verified closure of four correctness gaps: evaluation-window leakage, omitted `benchmark_return_basis` comparison identity, incomplete nested trial/warning evidence, and experiment-store junction/reparse redirection. A new experiment-store junction regression test runs on Windows junctions and POSIX symlink equivalents. A windowed 140-session FIXTURE smoke produced 60 observations from the declared start and `trials_reported=4`; market-performance inference remains prohibited.
+
+Final delivered test head is `4fe9bb18cc14080574e4e4e4d537fa3fc4d5d47b`. Hosted CI [42227903670](https://github.com/SiriZhao/alpha-mosaic/actions/runs/42227903670) passed the full test, Ruff, Pyright, build, clean-wheel, dependency, secret-scan and MCP gates. This continuation does not qualify real/PIT data, special distributions, cash-in-lieu, delisting economics, full covariance construction, DSR/PBO/Reality Check, PDF/Parquet export or complete scenario interaction coverage. PR #5 remains draft and unmerged pending human review.
 
 ## 1. Verified release identity
 
@@ -129,7 +149,7 @@ Choose a unique home for a new case suite. Use an actual generated ID with alpha
 - **Planned:** controlled quarantine of unsealed artifacts, cash-in-lieu/special/delisting economics, dividend-inclusive signal indices, covariance/sector optimization, selection-adjusted statistics, richer scenario controls and PDF/Parquet export.
 - **Blocked:** strictly qualified licensed real historical three-asset/PIT/actions/universe/delisting research. No FIXTURE result, heuristic rank or descriptive alpha bypasses this gate.
 
-Production-grade research-prototype acceptance is incomplete. Highest-value next work remains licensed qualified raw-plus-actions historical evidence and source-qualified corporate-action/RAW-weekly boundaries; benchmark/portfolio/scientific capabilities follow the task graph. Opt-in RAW split-price weekly features are integrated and locally verified within their explicit price-only boundary; they do not relax real-data gates. Broader cash/equal-weight benchmark choices and compatible scenario controls are next implementable research work. Preserve financial correctness, failed experiments and immutable forward evidence rather than optimize attractive curves.
+Production-grade research-prototype acceptance is incomplete. The current requirement-by-requirement matrix is [REQUIREMENT_AUDIT_20261106.md](docs/REQUIREMENT_AUDIT_20261106.md). Highest-value next work remains licensed qualified raw-plus-actions historical evidence and source-qualified corporate-action/RAW-weekly boundaries; benchmark/portfolio/scientific capabilities follow the task graph. Opt-in RAW split-price weekly features are integrated and locally verified within their explicit price-only boundary; they do not relax real-data gates. Broader cash/equal-weight benchmark choices and compatible scenario controls are next implementable research work. Preserve financial correctness, failed experiments and immutable forward evidence rather than optimize attractive curves.
 
 ## 12. Commits and immutable checkpoint index
 
@@ -147,3 +167,9 @@ Important integrated milestones: a6dd38e initial research prototype; a583a1e wee
 - [Implementation dependencies](docs/IMPLEMENTATION_PLAN.md), [recoverable progress](docs/PROGRESS.md), [next steps](NEXT_STEPS.md) and [draft PR #4](https://github.com/SiriZhao/alpha-mosaic/pull/4).
 
 Older report versions remain in Git history; their measurements belong to their named commits, not automatically to the current tree.
+
+## Cash-buffer close reconciliation follow-up - 2026-11-30
+
+This worktree adds persisted daily floor/shortfall evidence, a summary in generated research reports, and a Risk Lab floor visualization that leaves unreconciled closes as gaps. An independent check covered three reconciled closes and one unavailable close at a 40% configured floor: one breach, with a worst shortfall of five percentage points. Legacy-schema rows containing an unexpected nonzero receivable are unavailable for this calculation.
+
+The focused analytics, report and Streamlit suite passed 39 tests (four exchange-calendar deprecation warnings). Ruff, locked dependency resolution, source/wheel build, offline MCP handshake and secret scanning passed. Full regression timed out after reaching 60%; Pyright did not run successfully in this worktree because its configured virtual environment is absent. Neither is claimed as passing. Draft PR #5 parent commit `fab427a` has hosted CI success; these uncommitted edits have no hosted validation yet. Close ratios diagnose drift and do not prove opening-time constraint violations. Licensed PIT data, full corporate-action handling, historical membership and delisting outcomes remain open.

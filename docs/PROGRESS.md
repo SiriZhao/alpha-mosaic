@@ -1,8 +1,38 @@
 # Recoverable progress
 
+## Post-fill cash buffer — 2026-11-30
+
+The former formula reserved cash against the start-of-open NAV even after costs reduced it. In the hand-checkable regression, it bought 454 shares; the corrected formula buys 476, leaving $47,640 cash and $95,240 NAV. Another two-share lot would breach the 50% floor. The close drift regression confirms marked prices can move the ratio below the floor without adding fills. All 471 local tests passed; Ruff, Pyright, wheel/sdist build and the exact-repeat fixture benchmark also passed. Independent calculations verified sequential same-open fills and an unpaid $400 dividend receivable, including the maximum permissible purchase and FIFO reconciliation. Previous commit `589a844` passed hosted PR CI `46430097387`.
+
+## Scheduled opening evidence — 2026-11-30
+
+- **Gate:** strict non-fixture replay now requires complete, reviewed RAW opening price and trading-state records at the modeled XNYS open. Unsupported state, stale or late timing, conflicts, duplicate keys and missing coverage fail before strategy execution. Provider acquisition still cannot certify those fields.
+- **Storage and review:** the optional sidecar participates in the snapshot hash and survives symbol selection. Empty sidecars preserve legacy hashes. Independent review confirmed storage compatibility and reproduced a mismatch in which a $100 fill could reconcile against an otherwise matching $120 open. The new FIFO audit binds strict fills to the opening timestamp, price, spread, slippage and fees; the mismatch now blocks.
+- **Local evidence:** 469 tests passed on frozen source. Ruff, Pyright, build and clean-wheel smoke passed. The initial run exposed a diagnostic precedence regression, fixed without relaxing the existing dividend assertion, and a worker correctly refused source edits made during its run. Both reruns passed. Previous commit `1e19ced` passed hosted PR CI `46428135126`.
+- **Limit:** the conformance tests use synthetic protocol doubles. This model refuses halts and delayed openings rather than inventing a later open or a stale mark, and `AVAILABLE` in the registry describes snapshot integrity only. No qualified real feed or opening size is established.
+
+## Overlapping delayed targets — 2026-11-30
+
+- **Goal/dependencies:** preserve a rebalance's eligible open and frozen target while sizing its order against actual earlier fills. Reuse the signal-volume proxy, corporate action amendments, and cash/share ledger.
+- **Acceptance/evidence:** four FIXTURE cases reproduced a lost exit or repeated entry before the fix. Five focused tests now check overlapping targets, partial fills with splits on either eligible open, FIFO reconciliation, and refusal when a delayed close signal crosses into the next market phase. An independent oracle passed three additional combinations of zero, partial, and full earlier fills with forward and reverse splits.
+- **Local checks:** the regression run passed 459 tests before the additional late-signal test was added; the final five focused tests passed. Ruff, Pyright, wheel/sdist build, exact-repeat FIXTURE benchmark and 32-tool MCP smoke passed.
+- **Dependency gate:** hosted run `46426495599` for the previous commit failed on four newly reported advisories. Updated only `opentelemetry-api` to 1.45.2 and `soupsieve` to 4.0. The updated lock check and local audit of exported locked requirements passed with no known vulnerabilities reported on 2026-11-30.
+- **Limits/next step:** share targets still use the decision close and NAV, so opening gaps and execution constraints can prevent attainment. Opening tradability is unverified, and exceptional actions and licensed real/PIT research remain open.
+
+## Opening execution causality — 2026-11-30
+
+- **Goal/dependencies:** eliminate full-day volume look-ahead from daily and weekly next-open paper fills, using the existing signal-session data and pending-order split adjustments.
+- **Acceptance/evidence:** three FIXTURE regressions went red when altering only completed fill-day volume; with the fix a 100-share simulated fill stays at 100 shares in all cases. Missing, zero or insufficient signal-session volume still prevents fills. The focused suite passed 47 tests, and independent hand checks passed eight scenarios spanning split and reverse split, fill-day volume perturbations, order linkage, cash and NAV.
+- **Status/limit:** local Python 3.12 passed all 456 tests (four dependency deprecation warnings), Ruff, Pyright, the lock check, wheel/sdist build, clean base-wheel smoke, and the 32-tool MCP handshake with broker disabled. The 100-session, three-asset FIXTURE performance smoke matched its repeat exactly (12 fills; first replay 0.045 s, no speedup claimed). The base-wheel smoke resolves dependencies independently, as in CI. Capacity remains a proxy; daily bars do not certify an actionable opening quote or halt status. Earlier artifacts retain their original diagnostics. Full real/PIT qualification remains open.
+- **Next:** handle overlapping delayed targets, then strengthen open-event/exceptional-action data contracts. See `NEXT_STEPS.md` for the overlap reproducer.
+
 ## Parameter robustness continuation — 2026-11-01
 
 Added a bounded, predeclared `parameter_sensitivity` diagnostic to the validation layer. It reconstructs each daily config through Pydantic validation, preserves all case outcomes, counts trials by source, and labels no-trade/flat-NAV results. Focused backtest tests passed 2 cases with RuntimeWarnings treated as errors; Ruff and Pyright passed. This is deterministic fixture research evidence, not a strategy promotion or real-data qualification.
+
+Continuation: integrated the diagnostic into the persisted experiment result for daily `momentum` runs and exposed a Backtest Results tab with per-lookback metrics, costs, fills, execution status and warnings. `trend`, weekly and other strategies receive an explicit `NOT_APPLICABLE` record so fixed workers do not incur unbounded extra replays. A direct 140-session FIXTURE run completed with `[42, 63, 126]`, `COMPUTED`, and `selection=NONE`; source compile and Ruff passed. The first hosted CI found a clean-wheel payment-case regression caused by the broader integration; after the bound, hosted CI run 42212663325 passed all quality, build, clean-wheel, dependency and secret gates.
+
+Independent review reproduced a concrete evaluation-window leak in nested sensitivity cases and identified comparison-basis, trial-accounting, warning-propagation and junction-boundary gaps. The follow-up patch passes the parent `start/end`, records case periods, refreshes strategy instances, records nested trial counts/warnings, compares benchmark return basis, and uses junction-aware experiment paths. A windowed FIXTURE smoke produced 60 observations from the declared start with four recorded trials; hosted CI run 42222551023 passed all quality, build, clean-wheel, dependency and secret gates. A second independent review of the final head remains pending.
 
 ## Typed benchmark integration — 2026-10-27
 
@@ -85,3 +115,11 @@ Resume date: 2026-10-24. Working branch: codex/renaissance-20261024. Base: ccd36
 Final commands, counts, artifact locations, CI/publication status and blockers are maintained in ../ALPHA_MOSAIC_DELIVERY_REPORT.md. Resume from that report rather than rerunning old branches or assuming this roadmap is complete.
 
 Publication checkpoint2026-10-25: integration commit a6dd38e pushed and remote verified; draft PR #4 stacked on #3; implementation CI40135345657 passed. A clean committed eight-case rerun matched exact accounting/analytics. Its anomalous elapsed interval is explicitly unusable for performance comparison. Full production acceptance remains incomplete because strict real data and documented research capabilities remain blocked/planned.
+
+## Cash buffer evidence follow-up - 2026-11-30
+
+- **Changes:** cash-floor breaches are counted only for reconciled close balance sheets. Legacy-schema rows with unexpected nonzero dividend receivables are now unavailable. Risk Lab masks unreconciled cash observations while retaining a visible floor reference; reports include the qualified daily summary.
+- **Verification:** 39 focused analytics, report and Streamlit tests passed (four existing exchange-calendar deprecation warnings); Ruff, `uv lock --check`, sdist/wheel build, 32-tool MCP handshake, and credential scan passed. Independent arithmetic checked three qualified closes and one missing close at a 40% floor: one breach with five percentage points worst shortfall.
+- **Full-suite status:** the full pytest run was interrupted after progress reached 60% because the command exceeded the environment execution window; no final test count or result is claimed. Pyright is also not established: the root workspace has no `.venv`, and pointing the analysis at the separate worktree environment produced missing-import noise and unrelated pre-existing diagnostics. Do not interpret either as a code pass.
+- **External status:** prior parent commit `fab427a` has successful hosted CI on draft PR #5. This worktree is ahead of the remote and the new changes have not been pushed or independently CI-verified.
+- **Research limits:** close drift is not proof of an opening purchase-rule violation. Licensed point-in-time prices/actions, historical universe membership and delisting outcomes remain unqualified.

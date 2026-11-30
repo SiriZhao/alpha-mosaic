@@ -5,7 +5,7 @@
 - Reconciled both unique `main` commits (preserving the CI workflow and brand SVG while applying the corrected bilingual README) and the three newer `parameter-ui` commits (`589a844`, `fab427a`, `a6e0e3d`) into `release/v0.2.0`, preserving their reviewed opening-evidence and cash-risk behavior.
 - Local Windows verification: 478 tests passed with RuntimeWarnings treated as errors; Ruff, Pyright, `uv lock --check`, Skill/tool validation, secret scan, wheel/sdist build, and clean wheel CLI/MCP smoke passed. Coverage is 90.7% for core quantitative modules (82.5% overall). The optional `compare_analytics` path now exposes independent QuantStats parity through the shared backtest/MCP service; its 140-session acceptance is FIXTURE-only.
 - OpenBB/Nasdaq live history returned no bars and the direct official endpoint check returned HTTP 403; no fixture replaced it. No live-data cross-framework workflow was completed.
-- ChatGPT remote connection, hosted CI for the latest candidate code, Linux/macOS execution for the latest code, and formal release remain unverified. Existing PRs #1 through #5 remain open and unchanged.
+- Candidate CI run [46456348136](https://github.com/SiriZhao/alpha-mosaic/actions/runs/46456348136) passed the latest code on Windows, Linux, and macOS, including the quality, full test, build, dependency, and secret gates. ChatGPT remote connection and formal release remain unverified. Existing PRs #1 through #5 remain open and unchanged.
 
 Remaining release actions:
 

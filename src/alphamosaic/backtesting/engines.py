@@ -11,6 +11,7 @@ from alphamosaic.backtesting.adapters import EngineHealth, EngineRun
 from alphamosaic.backtesting.models import ReplayConfig, ReplayDataset
 from alphamosaic.backtesting.replay import PaperReplayEngine
 from alphamosaic.backtesting.strategies import Strategy
+from alphamosaic.evaluation.analytics import returns_metrics
 from alphamosaic.evaluation.quantstats_adapter import QuantStatsAdapter
 from alphamosaic.evaluation.validation import returns_of
 
@@ -46,7 +47,7 @@ class PaperReplayAdapter:
     ) -> EngineRun:
         try:
             result = PaperReplayEngine().run(data, strategy, strategy_name, config, start, end)
-            metrics = QuantStatsAdapter().metrics(returns_of(result))
+            metrics = returns_metrics(returns_of(result).to_numpy(dtype=float))
             self._last = EngineHealth(
                 self.name,
                 True,

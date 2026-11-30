@@ -7,7 +7,7 @@ Use when asked to inspect or evaluate a strategy using historical or forward pap
 
 Sequence:
 1. Call `framework_matrix` and inspect the declared engine status. Discovery does not invoke an engine.
-2. Call `run_backtest` or `evaluate_strategy` with an exposed strategy and explicit costs. These tools use Alpha Mosaic's declared research path; do not describe the run as LEAN or another external engine unless the result names that engine and records a successful call.
+2. Call `run_backtest` or `evaluate_strategy` with an exposed strategy and explicit costs. Set `compare_analytics=true` when an independent analytics check is requested; this compares Alpha Mosaic's reference metrics with QuantStats on the same canonical replay, not a second execution engine. Do not describe the run as LEAN or another external engine unless the result names that engine and records a successful call.
 3. Report metrics, observations, fees, benchmark, data quality, parameters, sample period, and warnings. QuantStats is analytics only; it does not source price data or validate a strategy.
 4. Keep any in-sample selection separate from the final holdout. Do not tune against an out-of-sample result and then present it as untouched.
 5. For prospective evidence, call `get_signal_history` and `get_forward_performance`; report pending and mature sample counts separately. Never infer forward performance from a backtest.

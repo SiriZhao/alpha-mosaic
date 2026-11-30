@@ -43,11 +43,14 @@ or mocked response upgrades an upstream integration to `CALLED`, `COMPUTED`, or 
 
 ## Workflows that can currently be composed
 
-1. **Data plus deterministic performance analytics:** the code path composes the optional OpenBB
-   provider, Alpha Mosaic validation, and QuantStats return-series metrics. The live OpenBB request
-   attempted on 2026-11-30 was blocked (HTTP 403 / no bars), so the cross-framework computation
-   did not run in this audit. No fixture was substituted. This path is not proof of PIT history,
-   complete corporate actions, survivorship-free results, or alpha even when it runs.
+1. **Replay plus independent analytics:** a 140-session offline software check ran the same
+   deterministic replay and cost assumptions through Alpha Mosaic paper accounting, its independent
+   reference analytics, and QuantStats. Both paths used the same FIXTURE dataset fingerprint;
+   fill/session/config identity held, NAV difference was zero, and common metric differences were at
+   floating-point precision. This verifies software-path parity only. The separate live OpenBB
+   request attempted on 2026-11-30 returned no bars and the official endpoint check returned HTTP
+   403, so this does not establish a live-data cross-framework workflow, PIT history, complete
+   corporate actions, survivorship-free results, or alpha.
 2. **Data plus multi-agent opinion:** OpenBB observations may be compared with TradingAgents and
    Danelfin outcomes only when the respective current adapters are configured and return validated
    evidence. As of this audit, TradingAgents is `ADAPTER_STALE` and Danelfin is
@@ -59,6 +62,10 @@ or mocked response upgrades an upstream integration to `CALLED`, `COMPUTED`, or 
 Qlib, VectorBT, FinRL, PyPortfolioOpt, and Riskfolio-Lib are candidates for later adapters, not
 integrations already delivered. Choosing one requires an interface contract, pinned optional
 environment, real upstream invocation, normalization tests, and separate data/license review.
+
+The machine-readable acceptance record is archived at
+[`docs/evidence/v0.2.0-cross-framework/cross-framework-quantstats.json`](evidence/v0.2.0-cross-framework/cross-framework-quantstats.json).
+It records a fixture-only, offline software comparison and does not represent market research.
 
 ## Official ChatGPT connection boundary
 

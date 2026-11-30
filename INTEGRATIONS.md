@@ -34,12 +34,15 @@ Qlib, VectorBT, FinRL, PyPortfolioOpt, Riskfolio-Lib, and Alphalens are reviewed
 
 ## Research composition
 
-The implemented local comparison path is OpenBB historical bars -> Alpha Mosaic identity,
+The implemented live-data comparison path is OpenBB historical bars -> Alpha Mosaic identity,
 chronology, and quality checks -> deterministic diagnostic -> QuantStats return metrics when the
-optional package is installed. The live data call attempted on 2026-11-30 returned no bars because
-the public endpoint returned HTTP 403; that workflow did not execute and no substitute data was
-used. Even a successful computation would not establish point-in-time history, survivorship-free
-coverage, correct corporate actions, or alpha.
+optional package is installed. Separately, an offline check compares the same canonical replay and
+cost assumptions using PaperReplay accounting, Alpha Mosaic reference analytics, and QuantStats on
+one FIXTURE return series. Equal outputs verify software-path parity only; they are not market
+evidence. The live data call attempted on 2026-11-30 returned no bars because the public endpoint
+returned HTTP 403; that live workflow did not execute, and no fixture was substituted. Even a
+successful sourced computation would not establish point-in-time history, survivorship-free
+coverage, complete corporate actions, or alpha.
 
 AI or commercial opinions may be attached only as separate, timestamped evidence and only after the actual adapter returns validated content. They cannot overwrite deterministic calculations or fill missing financial observations.
 

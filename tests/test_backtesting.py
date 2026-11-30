@@ -232,6 +232,76 @@ def test_quantstats_is_actual_analytics_and_benchmark_alignment():
     assert bad["benchmark_status"]["SPY"] == "BLOCKED_UNALIGNED_HISTORY"
 
 
+def test_engine_comparison_uses_independent_analytics_on_identical_fixture_replay() -> None:
+    from alphamosaic.evaluation.engine_comparison import compare_engine_paths
+
+    result = compare_engine_paths(dataset(), "buy_and_hold")
+
+    assert result["status"] == "COMPUTED"
+    assert result["data_quality"] == ["FIXTURE"]
+    assert result["execution_engine"] == "alphamosaic-paper-replay"
+    assert result["analytics_engine"] == "quantstats-analytics"
+    assert result["independent_execution_engine"] is False
+    assert result["analytics_implementation_independent"] is True
+    assert result["same_strategy"] is True
+    assert result["same_cost_config"] is True
+    assert result["same_sessions"] is True
+    assert result["same_fills"] is True
+    assert result["nav_max_absolute_difference"] == pytest.approx(0)
+    assert result["metrics_execution"]["return"] == pytest.approx(
+        result["metrics_quantstats"]["return"], abs=1e-12
+    )
+    assert result["metrics_execution"]["max_drawdown"] == pytest.approx(
+        result["metrics_quantstats"]["max_drawdown"], abs=1e-12
+    )
+    assert result["validation"] == "NO_ALPHA_CERTIFICATION"
+
+
+def test_application_service_exposes_optional_analytics_comparison_through_backtest(
+    tmp_path: Path,
+) -> None:
+    from datetime import date
+    from typing import cast
+
+    from alphamosaic.core.contracts import DataBatch, Status
+    from alphamosaic.core.service import ApplicationService
+    from alphamosaic.providers.protocol import DataProvider
+
+    source = dataset()
+    identities = {
+        "AAA": source.identities["AAA"],
+        "SPY": source.identities["BBB"].model_copy(update={"symbol": "SPY", "security_type": "ETF"}),
+        "QQQM": source.identities["BBB"].model_copy(update={"symbol": "QQQM", "security_type": "ETF"}),
+    }
+    bars = {
+        "AAA": source.bars["AAA"],
+        "SPY": [bar.model_copy(update={"symbol": "SPY"}) for bar in source.bars["BBB"]],
+        "QQQM": [bar.model_copy(update={"symbol": "QQQM"}) for bar in source.bars["BBB"]],
+    }
+
+    class FixtureProvider:
+        def history(self, symbol: str, start: date, end: date) -> DataBatch:
+            return DataBatch(
+                identity=identities[symbol],
+                bars=bars[symbol],
+                evidence=[],
+                status=Status.OK,
+            )
+
+    service = ApplicationService(tmp_path, cast(DataProvider, FixtureProvider()))
+    result = service.run_backtest("AAA", "buy_and_hold", compare_analytics=True)
+
+    comparison = result["result"]["framework_comparison"]
+    assert result["status"] == "DEGRADED"
+    assert result["alpha_status"] == "NO_DEMONSTRATED_ALPHA"
+    assert comparison["status"] == "COMPUTED"
+    assert comparison["data_quality"] == ["FIXTURE"]
+    assert comparison["analytics_engine"] == "quantstats-analytics"
+    assert comparison["independent_execution_engine"] is False
+    assert comparison["analytics_implementation_independent"] is True
+    assert comparison["nav_max_absolute_difference"] == pytest.approx(0)
+
+
 def test_walk_forward_and_ablation_and_ai_blocker():
     d = dataset()
     result = experiment(d, {"SPY": d.bars["AAA"], "QQQM": d.bars["BBB"]}, ReplayConfig())

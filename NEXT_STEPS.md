@@ -3,14 +3,14 @@
 ## v0.2.0 release candidate gates
 
 - Reconciled both unique `main` commits (preserving the CI workflow and brand SVG while applying the corrected bilingual README) and the three newer `parameter-ui` commits (`589a844`, `fab427a`, `a6e0e3d`) into `release/v0.2.0`, preserving their reviewed opening-evidence and cash-risk behavior.
-- Local Windows verification: 476 tests passed with RuntimeWarnings treated as errors; Ruff, Pyright, `uv lock --check`, Skill/tool validation, secret scan, wheel/sdist build, and clean wheel CLI/MCP smoke passed. Coverage is 90.7% for core quantitative modules (82.2% overall).
-- OpenBB/Nasdaq live history returned no bars and the direct official endpoint check returned HTTP 403; no fixture replaced it. No live cross-framework workflow was completed.
-- ChatGPT remote connection, hosted CI for the candidate, Linux/macOS execution, and formal release remain unverified. Existing PRs the existing PRs #1 through #5 remain open and unchanged.
+- Local Windows verification: 478 tests passed with RuntimeWarnings treated as errors; Ruff, Pyright, `uv lock --check`, Skill/tool validation, secret scan, wheel/sdist build, and clean wheel CLI/MCP smoke passed. Coverage is 90.7% for core quantitative modules (82.5% overall). The optional `compare_analytics` path now exposes independent QuantStats parity through the shared backtest/MCP service; its 140-session acceptance is FIXTURE-only.
+- OpenBB/Nasdaq live history returned no bars and the direct official endpoint check returned HTTP 403; no fixture replaced it. No live-data cross-framework workflow was completed.
+- ChatGPT remote connection, hosted CI for the latest candidate code, Linux/macOS execution for the latest code, and formal release remain unverified. Existing PRs #1 through #5 remain open and unchanged.
 
 Remaining release actions:
 
 1. Rebuild the final wheel after status documentation, verify the clean install, and create SHA256SUMS.
-2. Recheck local changes, then push `release/v0.2.0` and open one integration PR if authenticated access succeeds; verify the remote branch head and candidate-specific CI.
+2. Recheck local changes, push updates to the existing `release/v0.2.0` branch, and verify the remote branch head and candidate-specific CI for the updated code.
 3. Keep the release as a candidate until remote Windows/Linux/macOS CI is green and the major external research workflow is either genuinely validated or explicitly deferred with a version boundary.
 4. Port TradingAgents using its current official runtime, or leave `ADAPTER_STALE`; do not use the legacy v0.6.0 Python adapter against the newer upstream.
 5. Retry OpenBB only with a reachable authorized source; obtain licensed PIT actions, historical membership, and delisting evidence before real-performance qualification.

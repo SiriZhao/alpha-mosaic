@@ -7,7 +7,8 @@
 - Added a validator that checks Skill tool references against the MCP server; switched the bundled example to local stdio.
 - Separated package-installed status from live provider calls and made the legacy TradingAgents adapter fail closed for incompatible upstream versions.
 - Retained the current Windows, Linux, and macOS core-platform CI matrix and the useful main-only brand asset.
-- Local acceptance: 476 tests passed with RuntimeWarnings treated as errors; core quantitative coverage is 90.7% (82.2% overall); Ruff and Pyright passed; local 32-tool MCP smoke passed; fresh 0.2.0 wheel install and doctor passed. Four third-party deprecation warnings remain. Hosted CI, ChatGPT remote connection, and live provider workflow are not verified.
+- Added an optional `run_backtest(compare_analytics=true)` path through ApplicationService and MCP; PaperReplay accounting is compared against QuantStats with independent Alpha Mosaic reference metrics.
+- Local acceptance: 478 tests passed with RuntimeWarnings treated as errors; core quantitative coverage is 90.7% (82.5% overall); Ruff and Pyright passed; local 32-tool MCP smoke passed; fresh 0.2.0 wheel install and doctor passed. Four third-party deprecation warnings remain. Hosted CI, ChatGPT remote connection, and live provider workflow are not verified.
 
 ## Opt-in RAW weekly price features — 2026-10-26
 

@@ -216,6 +216,7 @@ class ApplicationService:
         out_of_sample: bool = False,
         fee_bps: float = 10,
         slippage_bps: float = 5,
+        compare_analytics: bool = False,
     ) -> dict[str, Any]:
         started = time.monotonic()
         if strategy.lower() not in {i["name"] for i in StrategyRegistry().list()}:
@@ -269,6 +270,8 @@ class ApplicationService:
             result = {"replay": replay.model_dump(mode="json"), **summary}
             if out_of_sample:
                 result["walk_forward"] = walk_forward(data, config, strategy.lower())
+            if compare_analytics:
+                result["framework_comparison"] = compare_engine_paths(data, strategy.lower(), config)
         except ImportError:
             return {
                 "status": "NOT_CONFIGURED",

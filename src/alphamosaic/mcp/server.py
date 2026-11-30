@@ -190,8 +190,21 @@ def create_server(service: ApplicationService | None = None) -> MCPServer:
         return await asyncio.to_thread(application.evaluate_strategy, symbol, strategy)
 
     @server.tool(annotations=_annotations(False))
-    async def run_backtest(symbol: str, strategy: str = "momentum", out_of_sample: bool = False, fee_bps: float = 10) -> dict[str, Any]:
-        return await asyncio.to_thread(application.run_backtest, symbol, strategy, out_of_sample, fee_bps)
+    async def run_backtest(
+        symbol: str,
+        strategy: str = "momentum",
+        out_of_sample: bool = False,
+        fee_bps: float = 10,
+        compare_analytics: bool = False,
+    ) -> dict[str, Any]:
+        return await asyncio.to_thread(
+            application.run_backtest,
+            symbol,
+            strategy,
+            out_of_sample,
+            fee_bps,
+            compare_analytics=compare_analytics,
+        )
 
     @server.tool(annotations=_annotations())
     def get_signal_history(symbol: str | None = None) -> dict[str, Any]:

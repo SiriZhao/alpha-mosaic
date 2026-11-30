@@ -23,6 +23,7 @@ def compare_engine_paths(
     data: ReplayDataset, strategy_name: str = "momentum", config: ReplayConfig | None = None
 ) -> dict[str, Any]:
     config = config or ReplayConfig()
+    quality = sorted({bar.data_quality for bars in data.bars.values() for bar in bars})
     strategy = StrategyRegistry().get(strategy_name)
     execution = PaperReplayAdapter().run(data, strategy, strategy_name, config)
     analytics = QuantStatsAdapterEngine().run(data, strategy, strategy_name, config)
@@ -30,6 +31,7 @@ def compare_engine_paths(
         return {
             "status": "BLOCKED",
             "source_fingerprint": dataset_fingerprint(data),
+            "data_quality": quality,
             "execution": execution.status,
             "analytics": analytics.status,
             "diagnostics": list(execution.diagnostics + analytics.diagnostics),
@@ -49,9 +51,12 @@ def compare_engine_paths(
     return {
         "status": "COMPUTED",
         "source_fingerprint": dataset_fingerprint(data),
+        "data_quality": quality,
         "execution_engine": execution.engine,
         "analytics_engine": analytics.engine,
         "independent_execution_engine": False,
+        "execution_engine_independent": False,
+        "analytics_implementation_independent": True,
         "same_strategy": True,
         "same_cost_config": left.config.model_dump(mode="json")
         == right.config.model_dump(mode="json"),

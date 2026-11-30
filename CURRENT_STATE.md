@@ -15,6 +15,18 @@ The full historical project record follows; its dated statuses remain historical
 
 # Current state (2026-10-26)
 
+## Cash buffer risk evidence
+
+New experiments persist cash buffer shortfalls by session and summarize evaluated, unavailable and below-floor sessions. Risk Lab plots the configured floor against reconciled cash ratios, and Markdown/HTML reports include the summary. Earlier artifacts without this evidence display an explicit absence.
+
+## Post-fill cash buffer — 2026-11-30
+
+Purchase caps now use spendable cash and post-cost NAV at opening marks, including earlier fills at the same open. Unpaid dividends remain non-spendable. Close marks below the configured cash buffer produce a diagnostic.
+
+## Strict opening evidence — 2026-11-30
+
+Reviewable source-event, license and timing fields are now required for strict non-fixture opening fills. The sidecar survives content-addressed storage and symbol selection; missing or unsupported open observations fail closed. Tests use synthetic protocol doubles. No licensed opening data or real strategy results were qualified.
+
 ## Delayed rebalance overlap — 2026-11-30
 
 An overlapping target now preserves its eligible open, target shares and volume basis, then submits only the difference from earlier realized paper positions. Focused and independent FIXTURE cases verify partial fills and splits with a reconciled ledger. See `BACKTEST_ASSUMPTIONS.md` for the pre-open timestamp convention and fail-closed next-open availability rule.

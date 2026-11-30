@@ -36,11 +36,34 @@ class DatedSignal(Contract):
         return self
 
 
+class OpeningExecutionEvidence(Contract):
+    """Reviewed, separately sourced price and trading state for the scheduled open."""
+
+    symbol: str
+    session: date
+    observed_at: datetime
+    known_at: datetime
+    trading_state: Literal["OPEN", "HALTED", "UNKNOWN"]
+    raw_price: float | None = Field(default=None, gt=0)
+    source: str = Field(min_length=1)
+    source_event_id: str = Field(min_length=1)
+    license_scope: str = Field(min_length=1)
+    reviewer: str = Field(min_length=1)
+
+    @field_validator("observed_at", "known_at")
+    @classmethod
+    def normalize_time(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("aware opening evidence timestamp required")
+        return value.astimezone(UTC)
+
+
 class ReplayDataset(Contract):
     bars: dict[str, list[HistoricalBar]]
     identities: dict[str, SecurityIdentity]
     actions: list[CorporateAction] = Field(default_factory=list)
     signals: list[DatedSignal] = Field(default_factory=list)
+    opening_evidence: list[OpeningExecutionEvidence] = Field(default_factory=list)
     cutoff: datetime
     mode: Literal["STRICT_PIT", "RECONSTRUCTED_DIAGNOSTIC"] = "STRICT_PIT"
     historical_universe_verified: bool = False

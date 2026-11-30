@@ -1,5 +1,16 @@
 # Recoverable progress
 
+## Post-fill cash buffer — 2026-11-30
+
+The former formula reserved cash against the start-of-open NAV even after costs reduced it. In the hand-checkable regression, it bought 454 shares; the corrected formula buys 476, leaving $47,640 cash and $95,240 NAV. Another two-share lot would breach the 50% floor. The close drift regression confirms marked prices can move the ratio below the floor without adding fills. All 471 local tests passed; Ruff, Pyright, wheel/sdist build and the exact-repeat fixture benchmark also passed. Independent calculations verified sequential same-open fills and an unpaid $400 dividend receivable, including the maximum permissible purchase and FIFO reconciliation. Previous commit `589a844` passed hosted PR CI `46430097387`.
+
+## Scheduled opening evidence — 2026-11-30
+
+- **Gate:** strict non-fixture replay now requires complete, reviewed RAW opening price and trading-state records at the modeled XNYS open. Unsupported state, stale or late timing, conflicts, duplicate keys and missing coverage fail before strategy execution. Provider acquisition still cannot certify those fields.
+- **Storage and review:** the optional sidecar participates in the snapshot hash and survives symbol selection. Empty sidecars preserve legacy hashes. Independent review confirmed storage compatibility and reproduced a mismatch in which a $100 fill could reconcile against an otherwise matching $120 open. The new FIFO audit binds strict fills to the opening timestamp, price, spread, slippage and fees; the mismatch now blocks.
+- **Local evidence:** 469 tests passed on frozen source. Ruff, Pyright, build and clean-wheel smoke passed. The initial run exposed a diagnostic precedence regression, fixed without relaxing the existing dividend assertion, and a worker correctly refused source edits made during its run. Both reruns passed. Previous commit `1e19ced` passed hosted PR CI `46428135126`.
+- **Limit:** the conformance tests use synthetic protocol doubles. This model refuses halts and delayed openings rather than inventing a later open or a stale mark, and `AVAILABLE` in the registry describes snapshot integrity only. No qualified real feed or opening size is established.
+
 ## Overlapping delayed targets — 2026-11-30
 
 - **Goal/dependencies:** preserve a rebalance's eligible open and frozen target while sizing its order against actual earlier fills. Reuse the signal-volume proxy, corporate action amendments, and cash/share ledger.
@@ -104,3 +115,11 @@ Resume date: 2026-10-24. Working branch: codex/renaissance-20261024. Base: ccd36
 Final commands, counts, artifact locations, CI/publication status and blockers are maintained in ../ALPHA_MOSAIC_DELIVERY_REPORT.md. Resume from that report rather than rerunning old branches or assuming this roadmap is complete.
 
 Publication checkpoint2026-10-25: integration commit a6dd38e pushed and remote verified; draft PR #4 stacked on #3; implementation CI40135345657 passed. A clean committed eight-case rerun matched exact accounting/analytics. Its anomalous elapsed interval is explicitly unusable for performance comparison. Full production acceptance remains incomplete because strict real data and documented research capabilities remain blocked/planned.
+
+## Cash buffer evidence follow-up - 2026-11-30
+
+- **Changes:** cash-floor breaches are counted only for reconciled close balance sheets. Legacy-schema rows with unexpected nonzero dividend receivables are now unavailable. Risk Lab masks unreconciled cash observations while retaining a visible floor reference; reports include the qualified daily summary.
+- **Verification:** 39 focused analytics, report and Streamlit tests passed (four existing exchange-calendar deprecation warnings); Ruff, `uv lock --check`, sdist/wheel build, 32-tool MCP handshake, and credential scan passed. Independent arithmetic checked three qualified closes and one missing close at a 40% floor: one breach with five percentage points worst shortfall.
+- **Full-suite status:** the full pytest run was interrupted after progress reached 60% because the command exceeded the environment execution window; no final test count or result is claimed. Pyright is also not established: the root workspace has no `.venv`, and pointing the analysis at the separate worktree environment produced missing-import noise and unrelated pre-existing diagnostics. Do not interpret either as a code pass.
+- **External status:** prior parent commit `fab427a` has successful hosted CI on draft PR #5. This worktree is ahead of the remote and the new changes have not been pushed or independently CI-verified.
+- **Research limits:** close drift is not proof of an opening purchase-rule violation. Licensed point-in-time prices/actions, historical universe membership and delisting outcomes remain unqualified.

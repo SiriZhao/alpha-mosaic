@@ -177,7 +177,11 @@ class DatasetStore:
             not report["valid"] and policy != QualityPolicy.QUARANTINE
         ):
             raise DatasetQualityError(report)
-        payload = {"schema_version": SCHEMA_VERSION, "dataset": data.model_dump(mode="json")}
+        dataset_payload = data.model_dump(mode="json")
+        if not data.opening_evidence:
+            # Keep existing content IDs for snapshots without the optional sidecar.
+            dataset_payload.pop("opening_evidence")
+        payload = {"schema_version": SCHEMA_VERSION, "dataset": dataset_payload}
         digest = content_hash(payload)
         destination = self._path(digest)
         qualities = sorted({b.data_quality.value for bars in data.bars.values() for b in bars})

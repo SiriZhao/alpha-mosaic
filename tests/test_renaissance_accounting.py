@@ -28,6 +28,46 @@ def flat_dataset(count=8):
     return data
 
 
+def test_cash_floor_uses_post_fill_nav_and_allows_the_largest_valid_lot():
+    data = flat_dataset(2)
+
+    class HalfCash:
+        def allocation(self, history, signals, at, config):
+            return TargetAllocation(decision_at=at, weights={"AAA": 0.5})
+
+    result = PaperReplayEngine().run(
+        data, HalfCash(), "half_cash",
+        ReplayConfig(initial_cash=100_000, min_cash_buffer=0.5, fee_bps=1000,
+                     slippage_bps=0, lot_size=2, rebalance_sessions=1),
+    )
+    (fill,) = result.fills
+    # 476 shares cost $52,360 and leave $47,640 / $95,240 in cash.
+    # The next two-share lot would leave $47,420 / $95,220, below 50%.
+    assert fill.quantity == 476
+    assert result.equity[-1].cash == 47_640
+    assert result.equity[-1].nav == 95_240
+    assert analyze_trades(result, data)["reconciliation"]["status"] == "PASSED"
+
+
+def test_cash_floor_reports_passive_price_drift_without_forced_trades():
+    data = flat_dataset(3)
+    bar = data.bars["AAA"][-1]
+    data.bars["AAA"][-1] = bar.model_copy(update={"close": 200.0, "high": 200.0})
+
+    class HalfCash:
+        def allocation(self, history, signals, at, config):
+            return TargetAllocation(decision_at=at, weights={"AAA": 0.5})
+
+    result = PaperReplayEngine().run(
+        data, HalfCash(), "half_cash",
+        ReplayConfig(min_cash_buffer=0.5, fee_bps=0, slippage_bps=0, rebalance_sessions=1),
+    )
+    assert len(result.fills) == 1
+    assert result.equity[-1].cash == 50_000
+    assert result.equity[-1].nav == 150_000
+    assert "CASH_BUFFER_DRIFT_BETWEEN_REBALANCES" in result.diagnostics
+
+
 def test_strategy_cannot_observe_future_signals():
     data = flat_dataset()
     future = DatedSignal(

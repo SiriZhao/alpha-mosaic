@@ -13,9 +13,13 @@
 
 # Next steps
 
+## Cash buffer continuation — 2026-11-30
+
+The purchase cap sizes against post-cost opening NAV, and Risk Lab and reports now surface per-session close drift. Next: provide useful stress comparison for asset and cash constraints, and continue qualifying data for executable opening events and exceptional corporate actions.
+
 ## Execution causality continuation — 2026-11-30
 
-The overlapping-delay bug is fixed in software: a delayed flat target sizes its sell from the actual earlier fill, including partial fills and splits. Next P0: qualify independently timestamped opening-price/tradability inputs and specify what strict replay must reject when opening evidence is absent. Separately, license and qualify point-in-time raw prices, corporate actions, historical membership and delisting outcomes before strict real research.
+Strict non-fixture replay now rejects absent or unusable opening evidence. Next P0: keep qualifying opening data separately from the raw/PIT prices, complete actions, historical membership and delisting outcomes needed for real-data acceptance. Independent of provider access, extend the clock model for delayed openings/halts or improve the decision-time portfolio constraints and their independent reconciliation.
 
 ## Parameter robustness continuation — 2026-11-01
 
@@ -104,3 +108,7 @@ For daily operation, wait for a source history covering the latest completed
 exchange session. An HTTP/SDK OK result cannot override STALE_HISTORY; do not pad
 or substitute old daily prices. GitHub CLI needs operator reauthentication if its
 HTTP 401 persists; public read-only CI verification is available in the meantime.
+
+## Cash buffer evidence follow-up - 2026-11-30
+
+Local follow-up adds an unavailable-evidence chart gap and rejects legacy close rows with unexpected receivables. Focused tests, Ruff, lock check, build, MCP smoke, and secret scan passed. The full test run timed out at 60% without a final result; Pyright could not be validated in this worktree because its configured virtual environment is absent. Prior parent CI passed, but this work is not yet on the remote. Next: obtain complete all-extras local gates or verify a clean PR CI run after publishing the reviewed commit; keep draft and unmerged. Licensed PIT market/action, historical membership, and delisting evidence remain blocked.

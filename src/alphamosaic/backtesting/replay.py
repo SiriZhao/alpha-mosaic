@@ -20,6 +20,7 @@ from alphamosaic.backtesting.models import (
     SignalEvent,
     TargetAllocation,
 )
+from alphamosaic.backtesting.opening import require_opening_evidence
 from alphamosaic.backtesting.strategies import Strategy
 from alphamosaic.backtesting.weekly_strategy import WeeklyBaselineStrategy
 from alphamosaic.core.contracts import DataQuality, HistoricalBar
@@ -259,6 +260,8 @@ class PaperReplayEngine:
             else:
                 flags.append("DIVIDEND_ACCRUAL_AT_EX_OPEN_CASH_NEXT_XNYS_OPEN_AFTER_SOURCED_PAY_DATE")
                 flags.append("DIVIDEND_RECEIVABLE_FACE_VALUE_NO_TAX_DEFAULT_OR_IMPAIRMENT_MODEL")
+        if require_opening_evidence(data):
+            flags.append("REVIEWED_SCHEDULED_OPEN_PRICE_AND_TRADING_STATE")
         calendar = xcals.get_calendar("XNYS")
         sessions = [bar.session for bar in next(iter(data.bars.values()))]
         selected = [
@@ -450,11 +453,18 @@ class PaperReplayEngine:
                         clipped = math.copysign(turnover_capacity, q)
                         reason = "TURNOVER_CONSTRAINT"
                     if clipped > 0:
-                        reserve = nav_open * config.min_cash_buffer
+                        marked = sum(positions[s] * b.open for s, b in current.items())
+                        equity_before = cash + marked + sum(receivables.values())
+                        fee_per_share = price * config.fee_bps / 10_000
+                        debit_per_share = price + fee_per_share
+                        cost_per_share = price - bar.open + fee_per_share
+                        # After q shares, cash loses q*debit and NAV loses q*cost.
+                        # Receivables contribute to NAV but cannot fund purchases.
+                        buffer = config.min_cash_buffer
                         affordable = (
                             math.floor(
-                                max(0, cash - reserve)
-                                / (price * (1 + config.fee_bps / 10_000))
+                                max(0, cash - buffer * equity_before)
+                                / (debit_per_share - buffer * cost_per_share)
                                 / lot
                             )
                             * lot
@@ -463,9 +473,6 @@ class PaperReplayEngine:
                             clipped, reason = float(affordable), "CASH_CONSTRAINT"
                         # Enforce buy limits using open marks and post-cost equity, so gaps
                         # cannot turn a constrained close target into an oversized purchase.
-                        marked = sum(positions[s] * b.open for s, b in current.items())
-                        equity_before = cash + marked + sum(receivables.values())
-                        cost_per_share = price - bar.open + price * config.fee_bps / 10_000
                         single_capacity = max(
                             0.0,
                             (
@@ -548,6 +555,8 @@ class PaperReplayEngine:
                     raise ValueError("cash or position invariant violated")
                 values = {s: q * current[s].close for s, q in positions.items() if q}
                 nav_close = cash + sum(values.values()) + sum(receivables.values())
+                if cash / nav_close < config.min_cash_buffer - 1e-10:
+                    flags.append("CASH_BUFFER_DRIFT_BETWEEN_REBALANCES")
                 if any(
                     value / nav_close > config.max_single_weight + 1e-10
                     for value in values.values()

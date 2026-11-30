@@ -91,6 +91,7 @@ def subset(data: ReplayDataset, symbols: list[str]) -> ReplayDataset:
         "identities": {s: data.identities[s] for s in symbols},
         "actions": [a for a in data.actions if a.symbol in symbols],
         "signals": [s for s in data.signals if s.symbol in symbols],
+        "opening_evidence": [item for item in data.opening_evidence if item.symbol in symbols],
     })
 
 

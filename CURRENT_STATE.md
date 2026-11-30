@@ -1,5 +1,9 @@
 # Current state (2026-10-26)
 
+## Opening execution causality — 2026-11-30
+
+Resumed from the exact draft PR #5 head `24a2360bfb33e510782bd80f89ee8bbfa7906da6` in a new isolated worktree. New replays size opening fills with the volume known at signal submission, adjusted for splits, without consulting the fill day's completed volume. The change does not certify opening execution or market capacity. The focused financial/backtest suite passed 47 tests, and independent verification passed eight split/reverse-split synthetic scenarios. Strict real/PIT acceptance remains blocked by the lack of qualified data; the full project objective remains active.
+
 ## Parameter robustness continuation — 2026-11-01
 
 The deterministic validation layer now records a predeclared momentum lookback grid (42/63/126 sessions) without selecting or promoting a best case. Each case rebuilds a validated DAILY ReplayConfig, records metrics, fills, turnover, costs, execution status and warnings, and the experiment overfitting record counts strategy, cost, parameter, ablation, reference and walk-forward trials separately. Grid size, integer lookbacks, weekly configurations and zero-trade/flat-NAV interpretation are fail-closed. Focused tests passed 2 cases; project Ruff and Pyright passed. The latest source-specific hosted CI is recorded below; real/PIT qualification remains blocked and the full goal is ACTIVE.

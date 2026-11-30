@@ -1,6 +1,10 @@
 # AlphaMosaic Renaissance — current delivery report
 
-Updated 2026-10-26, Asia/Shanghai. Full objective: **ACTIVE, incomplete**. This report describes current source-specific verification; timestamped checkpoint evidence remains immutable. No production-grade research acceptance, real historical strategy performance or demonstrated alpha is claimed.
+Updated 2026-11-30, Asia/Shanghai. Full objective: **ACTIVE, incomplete**. This report describes current source-specific verification; timestamped checkpoint evidence remains immutable. No production-grade research acceptance, real historical strategy performance or demonstrated alpha is claimed.
+
+## 2026-11-30 continuation — opening fill causality
+
+The previous simulation used full-day volume from the fill session to cap a fill timestamped at its open. A FIXTURE regression held the open and the order constant and changed only completed volume from 1,000 to 100; the old replay filled 10 instead of 100 shares. New replays use the completed signal-session volume captured at submission and adjusted for intervening splits. With the same inputs they fill 100 shares regardless of the fill day's completed volume. The daily open remains an assumed execution reference; there is no independently verified opening print or executable liquidity evidence. See `BACKTEST_ASSUMPTIONS.md` and `docs/PROGRESS.md` for validation and remaining limits.
 
 ## 2026-11-06 continuation — parameter robustness and storage-boundary review
 

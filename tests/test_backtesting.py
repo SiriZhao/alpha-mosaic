@@ -98,14 +98,23 @@ def test_fee_slippage_and_liquidity_change_actual_fills():
         assert all(p.nav == 100_000 for p in blocked.equity)
 
 
-def test_today_volume_does_not_size_orders():
-    d = dataset(90, volume=100)
-    altered = d.model_copy(deep=True)
-    altered.bars["AAA"][84] = altered.bars["AAA"][84].model_copy(update={"volume": 1_000_000_000})
-    a, b = replay(d), replay(altered)
-    assert [f for f in a.fills if f.session == d.bars["AAA"][84].session] == [
-        f for f in b.fills if f.session == d.bars["AAA"][84].session
-    ]
+@pytest.mark.parametrize("fill_day_volume", [100, 0, None])
+def test_completed_fill_day_volume_does_not_change_open_execution(fill_day_volume):
+    data = dataset(2, volume=1_000)
+    altered = data.model_copy(deep=True)
+    fill_bar = data.bars["AAA"][1]
+    altered.bars["AAA"][1] = fill_bar.model_copy(update={"volume": fill_day_volume})
+    config = dict(initial_cash=100_000, max_volume_fraction=0.1, fee_bps=0, slippage_bps=0)
+    baseline = replay(data, "buy_and_hold", **config)
+    candidate = replay(altered, "buy_and_hold", **config)
+
+    (fill,) = [row for row in baseline.fills if row.symbol == "AAA"]
+    assert (fill.symbol, fill.session, fill.quantity) == ("AAA", fill_bar.session, 100)
+    assert fill.filled_at == xcals.get_calendar("XNYS").session_open(fill_bar.session)
+    assert baseline.signals == candidate.signals
+    assert baseline.orders == candidate.orders
+    assert baseline.fills == candidate.fills
+    assert baseline.unfilled_orders == candidate.unfilled_orders
 
 
 @pytest.mark.parametrize(

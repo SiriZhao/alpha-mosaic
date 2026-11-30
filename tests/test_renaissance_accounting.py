@@ -50,16 +50,18 @@ def test_strategy_cannot_observe_future_signals():
     PaperReplayEngine().run(data, Spy(), "spy", ReplayConfig(rebalance_sessions=1))
 
 
-@pytest.mark.parametrize("volume", [None, 1])
-def test_actual_liquidity_limits_simulated_fills(volume):
-    data = flat_dataset()
+@pytest.mark.parametrize("volume", [None, 0, 1])
+def test_insufficient_capacity_at_submission_blocks_the_open_fill(volume):
+    data = flat_dataset(2)
     for symbol in data.bars:
-        data.bars[symbol][1] = data.bars[symbol][1].model_copy(update={"volume": volume})
+        data.bars[symbol][0] = data.bars[symbol][0].model_copy(update={"volume": volume})
     result = PaperReplayEngine().run(
         data, StrategyRegistry().get("buy_and_hold"), "buy_and_hold", ReplayConfig()
     )
     first_day = data.bars["AAA"][1].session
+    assert result.orders
     assert not [f for f in result.fills if f.session == first_day]
+    assert {entry["reason"] for entry in result.unfilled_orders} == {"NO_SIGNAL_VOLUME_CAPACITY"}
 
 
 def test_ledger_trace_and_next_open_are_reconstructible():

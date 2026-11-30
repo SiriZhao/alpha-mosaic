@@ -1,5 +1,9 @@
 # Next steps
 
+## Execution causality continuation — 2026-11-30
+
+Next P0: overlapping rebalances with execution delay can lose the newer target. Independent FIXTURE reproduction: with a two-session delay, a 2022-01-03 close buy target fills on 2022-01-05, but a 2022-01-04 flat target generates no sell because the account has not yet received the earlier fill. Specify pending-target semantics or reject unsupported overlap explicitly; cover warmup, partial fills, cash and splits. Separately, license and qualify point-in-time raw prices, corporate actions, historical membership and delisting outcomes before strict real research.
+
 ## Parameter robustness continuation — 2026-11-01
 
 Predeclared parameter sensitivity is implemented for bounded DAILY diagnostics. It reports every lookback case, partial/failed status, trial counts and no-trade/flat-NAV warnings without ranking. Focused tests and static checks passed locally; publish through a clean clone and observe source-specific CI. Next highest value remains interactive cost/parameter scenario presentation, then licensed PIT actions/universe/delisting evidence. Do not interpret fixture sensitivity as prospective stability or alpha.

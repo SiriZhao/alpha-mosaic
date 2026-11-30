@@ -147,7 +147,7 @@ def validate_dataset(data: ReplayDataset) -> list[str]:
             raise ValueError("corporate action is not certified PIT")
     flags = []
     if any(bar.volume is None for bars in data.bars.values() for bar in bars):
-        flags.append("MISSING_LIQUIDITY_ORDERS_WILL_NOT_FILL")
+        flags.append("MISSING_DAILY_VOLUME_ZERO_CAPACITY_WHEN_USED_AT_SIGNAL")
     if data.mode == "RECONSTRUCTED_DIAGNOSTIC":
         flags.append("RECONSTRUCTED_HISTORY_NOT_CERTIFIED_PIT")
     if not data.historical_universe_verified:
@@ -247,7 +247,7 @@ class PaperReplayEngine:
         flags = validate_dataset(data)
         _validate_payment_terms(data, config)
         flags.append("DAILY_OPEN_FILL_APPROXIMATION_NO_AUCTION_OR_ORDER_BOOK_DATA")
-        flags.append("SAME_DAY_VOLUME_IS_EX_POST_CAPACITY_CAP_NOT_OPEN_KNOWN_LIQUIDITY")
+        flags.append("SIGNAL_SESSION_VOLUME_PROXY_V1_NOT_VERIFIED_OPEN_LIQUIDITY")
         if data.mode == "RECONSTRUCTED_DIAGNOSTIC":
             flags.append("REVISED_BARS_NOT_KNOWN_AT_HISTORICAL_DECISION_UNTRUSTED")
         if any(a.action == "DIVIDEND" for a in data.actions):
@@ -405,14 +405,10 @@ class PaperReplayEngine:
                     symbol, q = order.symbol, order.quantity
                     bar = current[symbol]
                     lot = config.lot_size
-                    actual_volume = bar.volume or 0.0
-                    capacity = (
-                        math.floor(
-                            min(prior_volume, actual_volume) * config.max_volume_fraction / lot
-                        )
-                        * lot
-                    )
-                    reason = "NO_VERIFIED_LIQUIDITY" if capacity <= 0 else "VOLUME_CAP"
+                    # The fill session's full-day volume is not known at its open.
+                    # Use only the volume captured at submission, in current share units.
+                    capacity = math.floor(prior_volume * config.max_volume_fraction / lot) * lot
+                    reason = "NO_SIGNAL_VOLUME_CAPACITY" if capacity <= 0 else "VOLUME_CAP"
                     clipped = math.copysign(min(abs(q), capacity), q)
                     sign = math.copysign(1, q)
                     spread_per_share = bar.open * config.spread_bps / 20_000

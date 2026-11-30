@@ -1,5 +1,12 @@
 # Recoverable progress
 
+## Opening execution causality — 2026-11-30
+
+- **Goal/dependencies:** eliminate full-day volume look-ahead from daily and weekly next-open paper fills, using the existing signal-session data and pending-order split adjustments.
+- **Acceptance/evidence:** three FIXTURE regressions went red when altering only completed fill-day volume; with the fix a 100-share simulated fill stays at 100 shares in all cases. Missing, zero or insufficient signal-session volume still prevents fills. The focused suite passed 47 tests, and independent hand checks passed eight scenarios spanning split and reverse split, fill-day volume perturbations, order linkage, cash and NAV.
+- **Status/limit:** local Python 3.12 passed all 456 tests (four dependency deprecation warnings), Ruff, Pyright, the lock check, wheel/sdist build, clean base-wheel smoke, and the 32-tool MCP handshake with broker disabled. The 100-session, three-asset FIXTURE performance smoke matched its repeat exactly (12 fills; first replay 0.045 s, no speedup claimed). The base-wheel smoke resolves dependencies independently, as in CI. Capacity remains a proxy; daily bars do not certify an actionable opening quote or halt status. Earlier artifacts retain their original diagnostics. Full real/PIT qualification remains open.
+- **Next:** handle overlapping delayed targets, then strengthen open-event/exceptional-action data contracts. See `NEXT_STEPS.md` for the overlap reproducer.
+
 ## Parameter robustness continuation — 2026-11-01
 
 Added a bounded, predeclared `parameter_sensitivity` diagnostic to the validation layer. It reconstructs each daily config through Pydantic validation, preserves all case outcomes, counts trials by source, and labels no-trade/flat-NAV results. Focused backtest tests passed 2 cases with RuntimeWarnings treated as errors; Ruff and Pyright passed. This is deterministic fixture research evidence, not a strategy promotion or real-data qualification.

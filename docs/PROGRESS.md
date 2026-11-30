@@ -1,5 +1,12 @@
 # Recoverable progress
 
+## Scheduled opening evidence — 2026-11-30
+
+- **Gate:** strict non-fixture replay now requires complete, reviewed RAW opening price and trading-state records at the modeled XNYS open. Unsupported state, stale or late timing, conflicts, duplicate keys and missing coverage fail before strategy execution. Provider acquisition still cannot certify those fields.
+- **Storage and review:** the optional sidecar participates in the snapshot hash and survives symbol selection. Empty sidecars preserve legacy hashes. Independent review confirmed storage compatibility and reproduced a mismatch in which a $100 fill could reconcile against an otherwise matching $120 open. The new FIFO audit binds strict fills to the opening timestamp, price, spread, slippage and fees; the mismatch now blocks.
+- **Local evidence:** 469 tests passed on frozen source. Ruff, Pyright, build and clean-wheel smoke passed. The initial run exposed a diagnostic precedence regression, fixed without relaxing the existing dividend assertion, and a worker correctly refused source edits made during its run. Both reruns passed. Previous commit `1e19ced` passed hosted PR CI `46428135126`.
+- **Limit:** the conformance tests use synthetic protocol doubles. This model refuses halts and delayed openings rather than inventing a later open or a stale mark, and `AVAILABLE` in the registry describes snapshot integrity only. No qualified real feed or opening size is established.
+
 ## Overlapping delayed targets — 2026-11-30
 
 - **Goal/dependencies:** preserve a rebalance's eligible open and frozen target while sizing its order against actual earlier fills. Reuse the signal-volume proxy, corporate action amendments, and cash/share ledger.

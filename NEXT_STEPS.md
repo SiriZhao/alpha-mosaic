@@ -2,7 +2,7 @@
 
 ## Execution causality continuation — 2026-11-30
 
-The overlapping-delay bug is fixed in software: a delayed flat target sizes its sell from the actual earlier fill, including partial fills and splits. Next P0: qualify independently timestamped opening-price/tradability inputs and specify what strict replay must reject when opening evidence is absent. Separately, license and qualify point-in-time raw prices, corporate actions, historical membership and delisting outcomes before strict real research.
+Strict non-fixture replay now rejects absent or unusable opening evidence. Next P0: keep qualifying opening data separately from the raw/PIT prices, complete actions, historical membership and delisting outcomes needed for real-data acceptance. Independent of provider access, extend the clock model for delayed openings/halts or improve the decision-time portfolio constraints and their independent reconciliation.
 
 ## Parameter robustness continuation — 2026-11-01
 

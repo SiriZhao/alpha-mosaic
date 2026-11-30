@@ -20,6 +20,7 @@ from alphamosaic.backtesting.models import (
     SignalEvent,
     TargetAllocation,
 )
+from alphamosaic.backtesting.opening import require_opening_evidence
 from alphamosaic.backtesting.strategies import Strategy
 from alphamosaic.backtesting.weekly_strategy import WeeklyBaselineStrategy
 from alphamosaic.core.contracts import DataQuality, HistoricalBar
@@ -259,6 +260,8 @@ class PaperReplayEngine:
             else:
                 flags.append("DIVIDEND_ACCRUAL_AT_EX_OPEN_CASH_NEXT_XNYS_OPEN_AFTER_SOURCED_PAY_DATE")
                 flags.append("DIVIDEND_RECEIVABLE_FACE_VALUE_NO_TAX_DEFAULT_OR_IMPAIRMENT_MODEL")
+        if require_opening_evidence(data):
+            flags.append("REVIEWED_SCHEDULED_OPEN_PRICE_AND_TRADING_STATE")
         calendar = xcals.get_calendar("XNYS")
         sessions = [bar.session for bar in next(iter(data.bars.values()))]
         selected = [

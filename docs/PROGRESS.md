@@ -1,5 +1,13 @@
 # Recoverable progress
 
+## Overlapping delayed targets — 2026-11-30
+
+- **Goal/dependencies:** preserve a rebalance's eligible open and frozen target while sizing its order against actual earlier fills. Reuse the signal-volume proxy, corporate action amendments, and cash/share ledger.
+- **Acceptance/evidence:** four FIXTURE cases reproduced a lost exit or repeated entry before the fix. Five focused tests now check overlapping targets, partial fills with splits on either eligible open, FIFO reconciliation, and refusal when a delayed close signal crosses into the next market phase. An independent oracle passed three additional combinations of zero, partial, and full earlier fills with forward and reverse splits.
+- **Local checks:** the regression run passed 459 tests before the additional late-signal test was added; the final five focused tests passed. Ruff, Pyright, wheel/sdist build, exact-repeat FIXTURE benchmark and 32-tool MCP smoke passed.
+- **Dependency gate:** hosted run `46426495599` for the previous commit failed on four newly reported advisories. Updated only `opentelemetry-api` to 1.45.2 and `soupsieve` to 4.0. The updated lock check and local audit of exported locked requirements passed with no known vulnerabilities reported on 2026-11-30.
+- **Limits/next step:** share targets still use the decision close and NAV, so opening gaps and execution constraints can prevent attainment. Opening tradability is unverified, and exceptional actions and licensed real/PIT research remain open.
+
 ## Opening execution causality — 2026-11-30
 
 - **Goal/dependencies:** eliminate full-day volume look-ahead from daily and weekly next-open paper fills, using the existing signal-session data and pending-order split adjustments.

@@ -2,7 +2,7 @@
 
 ## Execution causality continuation — 2026-11-30
 
-Next P0: overlapping rebalances with execution delay can lose the newer target. Independent FIXTURE reproduction: with a two-session delay, a 2022-01-03 close buy target fills on 2022-01-05, but a 2022-01-04 flat target generates no sell because the account has not yet received the earlier fill. Specify pending-target semantics or reject unsupported overlap explicitly; cover warmup, partial fills, cash and splits. Separately, license and qualify point-in-time raw prices, corporate actions, historical membership and delisting outcomes before strict real research.
+The overlapping-delay bug is fixed in software: a delayed flat target sizes its sell from the actual earlier fill, including partial fills and splits. Next P0: qualify independently timestamped opening-price/tradability inputs and specify what strict replay must reject when opening evidence is absent. Separately, license and qualify point-in-time raw prices, corporate actions, historical membership and delisting outcomes before strict real research.
 
 ## Parameter robustness continuation — 2026-11-01
 

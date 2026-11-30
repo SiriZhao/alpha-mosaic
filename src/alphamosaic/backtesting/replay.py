@@ -292,6 +292,7 @@ class PaperReplayEngine:
         dividend_entitlements: list[DividendEntitlement] = []
         dividend_payments: list[DividendPayment] = []
         pending: dict[int, list[tuple[OrderEvent, float]]] = {}
+        deferred_targets: dict[int, tuple[str, dict[str, tuple[float, float]]]] = {}
         turnover = 0.0
         bought = False
 
@@ -308,6 +309,23 @@ class PaperReplayEngine:
                 )
             )
 
+        def submit_targets(due, signal_id, targets, submitted, eligible):
+            for symbol, (target_shares, signal_volume) in sorted(targets.items()):
+                quantity = target_shares - positions[symbol]
+                if not quantity:
+                    continue
+                order = OrderEvent(
+                    order_id=f"order-{len(orders):06d}",
+                    signal_id=signal_id,
+                    submitted_at=submitted,
+                    eligible_at=eligible,
+                    symbol=symbol,
+                    quantity=quantity,
+                )
+                orders.append(order)
+                pending.setdefault(due, []).append((order, signal_volume))
+                event(submitted, "ORDER", order.order_id)
+
         # Decisions before the evaluation window may use warmup history, but carry no positions.
         for index in range(max(0, first - config.order_delay_sessions), last + 1):
             session = sessions[index]
@@ -315,6 +333,11 @@ class PaperReplayEngine:
             opened = calendar.session_open(session).to_pydatetime()
             closed = calendar.session_close(session).to_pydatetime()
             if index >= first:
+                if index in deferred_targets:
+                    # Size against the settled paper positions before this open. The current
+                    # open's splits then amend these orders through the normal action path.
+                    signal_id, targets = deferred_targets.pop(index)
+                    submit_targets(index, signal_id, targets, opened - timedelta(microseconds=1), opened)
                 event(opened, "MARKET", str(session))
                 for entitlement in dividend_entitlements:
                     if entitlement.available_at == opened and entitlement.amount > 0:
@@ -341,6 +364,9 @@ class PaperReplayEngine:
                         ratio = float(action.ratio or 1)
                         positions[symbol] *= ratio
                         average_costs[symbol] /= ratio
+                        for _, targets in deferred_targets.values():
+                            target_shares, signal_volume = targets[symbol]
+                            targets[symbol] = (target_shares * ratio, signal_volume * ratio)
                         for due, entries in pending.items():
                             if due >= index:
                                 order_adjustments.extend(
@@ -570,8 +596,9 @@ class PaperReplayEngine:
                 at = max([closed, *[b.known_at for rows in history.values() for b in rows]])
             submitted = at + timedelta(microseconds=1)
             eligible = calendar.session_open(sessions[due]).to_pydatetime()
-            if submitted >= eligible:
-                raise ValueError("look-ahead: history not available before execution")
+            next_open = calendar.session_open(sessions[index + 1]).to_pydatetime()
+            if submitted >= next_open:
+                raise ValueError("look-ahead: history not available before next open")
             available_signals = [s for s in data.signals if s.known_at <= at <= s.valid_until]
             if use_features and isinstance(strategy, WeeklyBaselineStrategy):
                 from alphamosaic.data.weekly_features import derive_raw_weekly_closes
@@ -596,30 +623,23 @@ class PaperReplayEngine:
             )
             event(at, "SIGNAL", signal_id)
             nav_decision = cash + sum(receivables.values()) + sum(positions[s] * current[s].close for s in current)
-            for symbol in sorted(current):
+            targets = {}
+            for symbol, bar in current.items():
                 target_shares = (
                     math.floor(
                         nav_decision
                         * weights.get(symbol, 0)
-                        / current[symbol].close
+                        / bar.close
                         / config.lot_size
                     )
                     * config.lot_size
                 )
-                quantity = target_shares - positions[symbol]
-                if not quantity:
-                    continue
-                order = OrderEvent(
-                    order_id=f"order-{len(orders):06d}",
-                    signal_id=signal_id,
-                    submitted_at=submitted,
-                    eligible_at=eligible,
-                    symbol=symbol,
-                    quantity=quantity,
-                )
-                orders.append(order)
-                pending.setdefault(due, []).append((order, current[symbol].volume or 0.0))
-                event(submitted, "ORDER", order.order_id)
+                targets[symbol] = (target_shares, bar.volume or 0.0)
+            if pending or deferred_targets:
+                flags.append("OVERLAPPING_TARGETS_SIZED_AGAINST_PREOPEN_POSITIONS_V1")
+                deferred_targets[due] = (signal_id, targets)
+            else:
+                submit_targets(due, signal_id, targets, submitted, eligible)
         fixture = all(
             bar.data_quality == DataQuality.FIXTURE for rows in data.bars.values() for bar in rows
         )

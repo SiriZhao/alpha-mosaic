@@ -1,5 +1,9 @@
 # Current state (2026-10-26)
 
+## Delayed rebalance overlap — 2026-11-30
+
+An overlapping target now preserves its eligible open, target shares and volume basis, then submits only the difference from earlier realized paper positions. Focused and independent FIXTURE cases verify partial fills and splits with a reconciled ledger. See `BACKTEST_ASSUMPTIONS.md` for the pre-open timestamp convention and fail-closed next-open availability rule.
+
 ## Opening execution causality — 2026-11-30
 
 Resumed from the exact draft PR #5 head `24a2360bfb33e510782bd80f89ee8bbfa7906da6` in a new isolated worktree. New replays size opening fills with the volume known at signal submission, adjusted for splits, without consulting the fill day's completed volume. The change does not certify opening execution or market capacity. The focused financial/backtest suite passed 47 tests, and independent verification passed eight split/reverse-split synthetic scenarios. Strict real/PIT acceptance remains blocked by the lack of qualified data; the full project objective remains active.

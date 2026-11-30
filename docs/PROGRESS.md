@@ -115,3 +115,11 @@ Resume date: 2026-10-24. Working branch: codex/renaissance-20261024. Base: ccd36
 Final commands, counts, artifact locations, CI/publication status and blockers are maintained in ../ALPHA_MOSAIC_DELIVERY_REPORT.md. Resume from that report rather than rerunning old branches or assuming this roadmap is complete.
 
 Publication checkpoint2026-10-25: integration commit a6dd38e pushed and remote verified; draft PR #4 stacked on #3; implementation CI40135345657 passed. A clean committed eight-case rerun matched exact accounting/analytics. Its anomalous elapsed interval is explicitly unusable for performance comparison. Full production acceptance remains incomplete because strict real data and documented research capabilities remain blocked/planned.
+
+## Cash buffer evidence follow-up - 2026-11-30
+
+- **Changes:** cash-floor breaches are counted only for reconciled close balance sheets. Legacy-schema rows with unexpected nonzero dividend receivables are now unavailable. Risk Lab masks unreconciled cash observations while retaining a visible floor reference; reports include the qualified daily summary.
+- **Verification:** 39 focused analytics, report and Streamlit tests passed (four existing exchange-calendar deprecation warnings); Ruff, `uv lock --check`, sdist/wheel build, 32-tool MCP handshake, and credential scan passed. Independent arithmetic checked three qualified closes and one missing close at a 40% floor: one breach with five percentage points worst shortfall.
+- **Full-suite status:** the full pytest run was interrupted after progress reached 60% because the command exceeded the environment execution window; no final test count or result is claimed. Pyright is also not established: the root workspace has no `.venv`, and pointing the analysis at the separate worktree environment produced missing-import noise and unrelated pre-existing diagnostics. Do not interpret either as a code pass.
+- **External status:** prior parent commit `fab427a` has successful hosted CI on draft PR #5. This worktree is ahead of the remote and the new changes have not been pushed or independently CI-verified.
+- **Research limits:** close drift is not proof of an opening purchase-rule violation. Licensed point-in-time prices/actions, historical universe membership and delisting outcomes remain unqualified.

@@ -167,3 +167,9 @@ Important integrated milestones: a6dd38e initial research prototype; a583a1e wee
 - [Implementation dependencies](docs/IMPLEMENTATION_PLAN.md), [recoverable progress](docs/PROGRESS.md), [next steps](NEXT_STEPS.md) and [draft PR #4](https://github.com/SiriZhao/alpha-mosaic/pull/4).
 
 Older report versions remain in Git history; their measurements belong to their named commits, not automatically to the current tree.
+
+## Cash-buffer close reconciliation follow-up - 2026-11-30
+
+This worktree adds persisted daily floor/shortfall evidence, a summary in generated research reports, and a Risk Lab floor visualization that leaves unreconciled closes as gaps. An independent check covered three reconciled closes and one unavailable close at a 40% configured floor: one breach, with a worst shortfall of five percentage points. Legacy-schema rows containing an unexpected nonzero receivable are unavailable for this calculation.
+
+The focused analytics, report and Streamlit suite passed 39 tests (four exchange-calendar deprecation warnings). Ruff, locked dependency resolution, source/wheel build, offline MCP handshake and secret scanning passed. Full regression timed out after reaching 60%; Pyright did not run successfully in this worktree because its configured virtual environment is absent. Neither is claimed as passing. Draft PR #5 parent commit `fab427a` has hosted CI success; these uncommitted edits have no hosted validation yet. Close ratios diagnose drift and do not prove opening-time constraint violations. Licensed PIT data, full corporate-action handling, historical membership and delisting outcomes remain open.

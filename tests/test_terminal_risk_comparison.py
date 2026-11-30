@@ -1,7 +1,9 @@
 """Actual terminal risk and compatibility boundaries using persisted experiments."""
 
+import base64
 import json
 import math
+import struct
 from pathlib import Path
 
 import pytest
@@ -33,6 +35,14 @@ def test_terminal_renders_qualified_risk_and_blocks_incompatible_curve_overlay(t
     assert {tab.label for tab in app.tabs} >= {"Rolling risk", "Exposure and concentration", "Costs and asset accounting", "Drawdown episodes"}
     next(s for s in app.selectbox if s.label == "Rolling statistic").set_value("beta").run()
     assert len(app.get("plotly_chart")) == 5
+    summary = a["analysis"]["cash_buffer"]
+    assert next(m for m in app.metric if m.label == "Cash buffer breach sessions").value == (
+        f"{summary['breach_sessions']} / {summary['evaluated_sessions']}"
+    )
+    assert any(trace["name"] == "cash_buffer_floor"
+               for chart in app.get("plotly_chart") for trace in json.loads(chart.proto.spec)["data"])
+    report = service.experiment_runner().store.path(a["experiment_id"]) / "report.md"
+    assert "Cash Buffer at Session Close" in report.read_text(encoding="utf-8")
     assert any("21 sessions" in caption.value and "252 periods/year" in caption.value for caption in app.caption)
     assert any("FIXTURE synthetic_demo v1" in caption.value for caption in app.caption)
     assert any("subtracted from NAV again" in caption.value for caption in app.caption)
@@ -83,6 +93,43 @@ def test_legacy_exposure_missing_dates_remain_gaps_and_missing_evidence_is_not_z
     assert any("Legacy exposure coverage omits 1" in warning.value for warning in app.warning)
     assert any("Cost components not recorded" in warning.value for warning in app.warning)
     assert any("Drawdown episodes were not recorded" in info.value for info in app.info)
+    assert any("Cash buffer evidence was not recorded" in info.value for info in app.info)
     assert all("No drawdown episodes" not in info.value for info in app.info)
     cash_chart = json.loads(app.get("plotly_chart")[0].proto.spec)
     assert cash_chart["data"][0]["connectgaps"] is False
+
+
+def test_cash_buffer_chart_has_gap_when_cash_is_observed_but_not_reconciled() -> None:
+    from streamlit.testing.v1 import AppTest
+
+    days = ["2024-01-02", "2024-01-03", "2024-01-04"]
+    item = {
+        "experiment_id": "a" * 32, "config": {"dataset_id": "b" * 64, "replay": {}},
+        "result": {"equity": [{"session": day} for day in days]},
+        "analysis": {
+            "metrics": {},
+            "exposures": [
+                {"session": day, "cash_weight": weight, "cash_buffer_floor": .5,
+                 "cash_buffer_shortfall": gap, "concentration_hhi": hhi}
+                for day, weight, gap, hhi in zip(days, [.5, .2, .4], [0, None, .1], [.25, None, .36], strict=True)
+            ],
+            "cash_buffer": {"breach_sessions": 1, "evaluated_sessions": 2, "unavailable_sessions": 1,
+                            "worst_shortfall": .1, "basis": "Reconciled closes"},
+        },
+    }
+    source = "import json\nfrom alphamosaic.ui.views import risk_views\nrisk_views(json.loads(" + repr(json.dumps(item)) + "))"
+    app = AppTest.from_string(source, default_timeout=30).run()
+    assert not app.exception
+    traces = {trace["name"]: trace for trace in json.loads(app.get("plotly_chart")[0].proto.spec)["data"]}
+    def values(name: str) -> list[float | None]:
+        y = traces[name]["y"]
+        if isinstance(y, list):
+            return y
+        assert y["dtype"] == "f8"
+        return [None if math.isnan(value) else value
+                for (value,) in struct.iter_unpack("<d", base64.b64decode(y["bdata"]))]
+
+    assert values("reconciled_cash_weight") == [.5, None, .4]
+    assert traces["reconciled_cash_weight"]["connectgaps"] is False
+    assert values("cash_buffer_floor") == [.5, .5, .5]
+    assert any("Cash buffer evidence unavailable for 1" in warning.value for warning in app.warning)

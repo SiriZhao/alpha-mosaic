@@ -67,6 +67,8 @@ def write_report(path: Path, item: dict[str, Any]) -> None:
         "Dividend Accounting": json.dumps(dividend_accounting_evidence(item), indent=2),
         "Weekly Signal Price Features": json.dumps(weekly_feature_evidence(item), indent=2),
         "Performance and Risk": json.dumps({k: analysis.get(k) for k in ("metrics", "conventions", "benchmark_status", "drawdown_episodes")}, indent=2),
+        "Cash Buffer at Session Close": json.dumps(analysis.get("cash_buffer", {"status": "NOT_RECORDED"}), indent=2)
+        + "\n\nSee `analysis.exposures` in experiment.json for the daily floor and shortfall.",
         "Matched Trades and Accounting Contribution": json.dumps({"status": trades.get("status", "NOT_EVALUATED"), "conventions": trades.get("conventions"), "reconciliation": trades.get("reconciliation"), "assets": trades.get("asset_attribution")}, indent=2),
         "Weekly Research View": json.dumps({"status": weekly.get("status", "NOT_EVALUATED"), "metrics": weekly.get("metrics"), "conventions": weekly.get("conventions"), "partial_intervals": weekly.get("weekly_equity", {}).get("partial_intervals", []), "inception_return_through_last_completed_week": weekly.get("weekly_equity", {}).get("inception_return_through_last_completed_week"), "decision_frequency": c["replay"].get("decision_frequency", "DAILY"), "warnings": weekly.get("warnings", [])}, indent=2),
         "Transaction Costs": json.dumps({k: r[k] for k in ("fees", "slippage_cost", "spread_cost", "turnover")}, indent=2),

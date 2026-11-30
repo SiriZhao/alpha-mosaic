@@ -1,5 +1,9 @@
 # Current state (2026-10-26)
 
+## Cash buffer risk evidence
+
+New experiments persist cash buffer shortfalls by session and summarize evaluated, unavailable and below-floor sessions. Risk Lab plots the configured floor against reconciled cash ratios, and Markdown/HTML reports include the summary. Earlier artifacts without this evidence display an explicit absence.
+
 ## Post-fill cash buffer — 2026-11-30
 
 Purchase caps now use spendable cash and post-cost NAV at opening marks, including earlier fills at the same open. Unpaid dividends remain non-spendable. Close marks below the configured cash buffer produce a diagnostic.

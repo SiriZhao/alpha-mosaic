@@ -2,7 +2,7 @@
 
 ## Cash buffer continuation — 2026-11-30
 
-The purchase cap now sizes against post-cost opening NAV. Next: expose cash-buffer drift per session and reconcile it independently in risk reports; continue evaluating data requirements for executable opening events and exceptional corporate actions.
+The purchase cap sizes against post-cost opening NAV, and Risk Lab and reports now surface per-session close drift. Next: provide useful stress comparison for asset and cash constraints, and continue qualifying data for executable opening events and exceptional corporate actions.
 
 ## Execution causality continuation — 2026-11-30
 
@@ -95,3 +95,7 @@ For daily operation, wait for a source history covering the latest completed
 exchange session. An HTTP/SDK OK result cannot override STALE_HISTORY; do not pad
 or substitute old daily prices. GitHub CLI needs operator reauthentication if its
 HTTP 401 persists; public read-only CI verification is available in the meantime.
+
+## Cash buffer evidence follow-up - 2026-11-30
+
+Local follow-up adds an unavailable-evidence chart gap and rejects legacy close rows with unexpected receivables. Focused tests, Ruff, lock check, build, MCP smoke, and secret scan passed. The full test run timed out at 60% without a final result; Pyright could not be validated in this worktree because its configured virtual environment is absent. Prior parent CI passed, but this work is not yet on the remote. Next: obtain complete all-extras local gates or verify a clean PR CI run after publishing the reviewed commit; keep draft and unmerged. Licensed PIT market/action, historical membership, and delisting evidence remain blocked.

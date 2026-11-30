@@ -98,6 +98,24 @@ def risk_views(item: dict[str, Any]) -> None:
             if missing_sessions:
                 st.warning(f"Legacy exposure coverage omits {missing_sessions} equity sessions; explicit gaps preserve the original evidence.")
             balance_fields = [field for field in ("cash_weight", "market_weight", "receivable_weight") if field in exposure]
+            cash_buffer = analysis.get("cash_buffer")
+            if cash_buffer is not None and "cash_buffer_floor" in exposure:
+                # Use the same qualified observations as the breach summary.
+                exposure["reconciled_cash_weight"] = exposure["cash_weight"].where(
+                    exposure["cash_buffer_shortfall"].notna()
+                )
+                balance_fields[0] = "reconciled_cash_weight"
+                balance_fields.append("cash_buffer_floor")
+                breaches = cash_buffer["breach_sessions"]
+                worst = cash_buffer["worst_shortfall"]
+                st.caption(cash_buffer["basis"])
+                st.metric("Cash buffer breach sessions", "Unavailable" if breaches is None else
+                          f"{breaches} / {cash_buffer['evaluated_sessions']}")
+                st.metric("Worst cash buffer shortfall", "Unavailable" if worst is None else f"{worst * 100:.2f} pp")
+                if cash_buffer["unavailable_sessions"]:
+                    st.warning(f"Cash buffer evidence unavailable for {cash_buffer['unavailable_sessions']} sessions.")
+            else:
+                st.info("Cash buffer evidence was not recorded for this experiment.")
             _chart(exposure, balance_fields, "Cash, market and dividend claim weights" if len(balance_fields) > 1 else "Cash weight", "Fraction of NAV", item)
             _chart(exposure, ["concentration_hhi"], "Invested-asset concentration", "Sum of squared asset weights in total NAV", item)
             st.caption("HHI uses stock/ETF weights in total NAV. Cash and, when recorded, unpaid dividend receivables are shown separately. Receivables are not spendable cash or market exposure. No sector or factor exposures are inferred.")

@@ -181,12 +181,38 @@ def test_exposure_grid_preserves_flat_cash_and_missing_legacy_marks() -> None:
 
 def test_cash_only_exposure_is_known_and_inconsistent_marks_do_not_imply_low_concentration() -> None:
     assert analyze(replay([100, 100]))["exposures"] == [
-        {"session": "2024-01-02", "cash_weight": 1.0, "concentration_hhi": 0.0},
-        {"session": "2024-01-03", "cash_weight": 1.0, "concentration_hhi": 0.0},
+        {"session": day, "cash_weight": 1.0, "concentration_hhi": 0.0,
+         "cash_buffer_floor": 0.0, "cash_buffer_shortfall": 0.0}
+        for day in ("2024-01-02", "2024-01-03")
     ]
     data = replay([100])
     data.equity[0] = data.equity[0].model_copy(update={"cash": 40, "positions": {"AAA": 1}, "market_values": {"AAA": 50}})
     assert analyze(data)["exposures"][0]["concentration_hhi"] is None
+
+
+def test_cash_buffer_keeps_unreconciled_sessions_out_of_breach_counts() -> None:
+    data = replay([100] * 3)
+    data = data.model_copy(update={"config": data.config.model_copy(update={"min_cash_buffer": .5})})
+    inputs = [
+        {"cash": 50, "positions": {"AAA": 1}, "market_values": {"AAA": 50}},
+        {"cash": 40, "positions": {"AAA": 1}, "market_values": {"AAA": 60}},
+        {"cash": 20, "positions": {"AAA": 1}, "market_values": {}},
+    ]
+    data.equity[:] = [point.model_copy(update=fields) for point, fields in zip(data.equity, inputs, strict=True)]
+    result = analyze(data)
+    assert [row["cash_buffer_shortfall"] for row in result["exposures"]] == [0, pytest.approx(.1), None]
+    summary = result["cash_buffer"]
+    assert (summary["evaluated_sessions"], summary["unavailable_sessions"], summary["breach_sessions"]) == (2, 1, 1)
+    assert summary["worst_shortfall"] == pytest.approx(.1)
+
+
+def test_legacy_close_cannot_qualify_with_unexpected_receivable() -> None:
+    data = replay([100])
+    assert data.config.accounting_schema_version == 1
+    data.equity[0] = data.equity[0].model_copy(update={"receivables": {"AAA": 5}})
+    result = analyze(data)
+    assert result["exposures"][0]["cash_buffer_shortfall"] is None
+    assert result["cash_buffer"]["breach_sessions"] is None
 
 
 def test_purging_removes_every_label_that_reaches_evaluation_boundary() -> None:

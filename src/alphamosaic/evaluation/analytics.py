@@ -271,6 +271,7 @@ def analyze(
     if start is not None:
         episodes.append({"start": str(result.equity[start].session), "recovery": None, "underwater_sessions": len(dd) - start, "maximum_drawdown": trough})
     exposures = []
+    cash_floor = result.config.min_cash_buffer
     for point in result.equity:
         payment_mode = result.config.accounting_schema_version >= 2
         cash_weight = _finite(point.cash / point.nav)
@@ -285,14 +286,18 @@ def analyze(
             receivable_weight = None
         qualified = (
             cash_weight is not None and active == marked
-            and (not payment_mode or receivable_weight is not None)
+            and (receivable_weight is not None if payment_mode else not any(point.receivables.values()))
             and all(quantity >= 0 for quantity in point.positions.values())
             and all(math.isfinite(weight) and 0 <= weight <= 1 + 1e-10 for weight in weights)
             and math.isclose(math.fsum(weights) + cash_weight + (receivable_weight or 0 if payment_mode else 0), 1, rel_tol=1e-10, abs_tol=1e-10)
         )
+        cash_gap = max(0.0, cash_floor - cash_weight) if qualified and cash_weight is not None else None
+        if cash_gap is not None and cash_gap <= 1e-10:
+            cash_gap = 0.0
         exposures.append({"session": str(point.session),
                           "concentration_hhi": math.fsum(w * w for w in weights) if qualified else None,
-                          "cash_weight": cash_weight})
+                          "cash_weight": cash_weight, "cash_buffer_floor": cash_floor,
+                          "cash_buffer_shortfall": cash_gap})
         if payment_mode:
             exposures[-1].update({"market_weight": math.fsum(weights) if qualified else None,
                                  "receivable_weight": receivable_weight})
@@ -304,11 +309,22 @@ def analyze(
     missing_concentration = sum(row["concentration_hhi"] is None for row in exposures)
     if missing_concentration:
         warnings.append(f"Asset concentration unavailable in {missing_concentration} sessions: missing or inconsistent position marks; gaps retained.")
+    gaps = [row["cash_buffer_shortfall"] for row in exposures if row["cash_buffer_shortfall"] is not None]
+    cash_buffer = {
+        "floor": cash_floor,
+        "evaluated_sessions": len(gaps),
+        "unavailable_sessions": len(exposures) - len(gaps),
+        "breach_sessions": sum(gap > 0 for gap in gaps) if gaps else None,
+        "worst_shortfall": max(gaps, default=None),
+        "basis": "Session-close spendable cash / NAV. Unpaid dividend claims only enter NAV. "
+                 "Close drift does not establish a purchase-time constraint violation.",
+    }
     return {
         "metrics": metrics,
         "rolling": rolling,
         "drawdown_episodes": episodes,
         "exposures": exposures,
+        "cash_buffer": cash_buffer,
         "benchmark_status": benchmark_status,
         "attribution": {"fees_usd": result.fees, "slippage_usd": result.slippage_cost, "spread_usd": float(getattr(result, "spread_cost", 0)), "asset_pnl": None, "cash_interest": None},
         "warnings": warnings,

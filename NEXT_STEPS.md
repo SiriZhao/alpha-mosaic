@@ -1,5 +1,9 @@
 # Next steps
 
+## Cash buffer continuation — 2026-11-30
+
+The purchase cap now sizes against post-cost opening NAV. Next: expose cash-buffer drift per session and reconcile it independently in risk reports; continue evaluating data requirements for executable opening events and exceptional corporate actions.
+
 ## Execution causality continuation — 2026-11-30
 
 Strict non-fixture replay now rejects absent or unusable opening evidence. Next P0: keep qualifying opening data separately from the raw/PIT prices, complete actions, historical membership and delisting outcomes needed for real-data acceptance. Independent of provider access, extend the clock model for delayed openings/halts or improve the decision-time portfolio constraints and their independent reconciliation.

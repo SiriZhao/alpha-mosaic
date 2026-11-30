@@ -1,5 +1,9 @@
 # Recoverable progress
 
+## Post-fill cash buffer — 2026-11-30
+
+The former formula reserved cash against the start-of-open NAV even after costs reduced it. In the hand-checkable regression, it bought 454 shares; the corrected formula buys 476, leaving $47,640 cash and $95,240 NAV. Another two-share lot would breach the 50% floor. The close drift regression confirms marked prices can move the ratio below the floor without adding fills. All 471 local tests passed; Ruff, Pyright, wheel/sdist build and the exact-repeat fixture benchmark also passed. Independent calculations verified sequential same-open fills and an unpaid $400 dividend receivable, including the maximum permissible purchase and FIFO reconciliation. Previous commit `589a844` passed hosted PR CI `46430097387`.
+
 ## Scheduled opening evidence — 2026-11-30
 
 - **Gate:** strict non-fixture replay now requires complete, reviewed RAW opening price and trading-state records at the modeled XNYS open. Unsupported state, stale or late timing, conflicts, duplicate keys and missing coverage fail before strategy execution. Provider acquisition still cannot certify those fields.

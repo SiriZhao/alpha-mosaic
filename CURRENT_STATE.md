@@ -1,5 +1,9 @@
 # Current state (2026-10-26)
 
+## Post-fill cash buffer — 2026-11-30
+
+Purchase caps now use spendable cash and post-cost NAV at opening marks, including earlier fills at the same open. Unpaid dividends remain non-spendable. Close marks below the configured cash buffer produce a diagnostic.
+
 ## Strict opening evidence — 2026-11-30
 
 Reviewable source-event, license and timing fields are now required for strict non-fixture opening fills. The sidecar survives content-addressed storage and symbol selection; missing or unsupported open observations fail closed. Tests use synthetic protocol doubles. No licensed opening data or real strategy results were qualified.

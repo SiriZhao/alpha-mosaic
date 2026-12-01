@@ -1,5 +1,40 @@
 # Current state (2026-11-30)
 
+## External Agent integration foundation (2026-12-01, isolated continuation)
+
+Work is isolated on `codex/external-agent-foundation-20261201`, based on the
+verified `release/v0.2.0` remote HEAD `10ad82483c244c5c55ac9c6d395b3105a5a1d2ef`.
+The root checkout and release candidate worktree were left unchanged. PR #6
+remains OPEN; no merge, tag, or release action occurred.
+
+- Added a typed external adapter lifecycle and registry, fixed-maturity
+  observations, a bounded worker supervisor, generic NDJSON transport,
+  research evidence/provenance records, and a minimal multi-adapter
+  orchestration collaborator. Existing `ApplicationService`, integration
+  inventory, domain evidence, report stores, and persisted experiment lifecycle
+  remain authoritative.
+- Added 13 UNIT_TEST/FIXTURE_INTEGRATION tests. Full Python 3.12.10 regression:
+  **491 passed**, 4 existing `exchange_calendars`/NumPy deprecation warnings,
+  0 failures (183.62 seconds). Ruff passed. Pyright passed for `src`, `tests`,
+  and `scripts` with 0 errors, warnings, or information.
+- Isolated wheel and sdist build succeeded. The wheel contains all six new
+  runtime modules. A wheel-target install and MCP smoke loaded the installed
+  package, listed 32 tools, and observed `RESEARCH_ONLY` with broker disabled.
+  Baseline environment dependencies were used for that smoke; this was not a
+  fresh dependency-resolved environment.
+- Local MCP/source smoke and fixture subprocess checks are engineering
+  evidence only. No TradingAgents, OpenBB, LEAN, model, OAuth, network, or paid
+  provider call was made. The TradingAgents-specific parser remains deferred
+  pending Sol's real sanitized event sample.
+- Worker defaults enforce bounded concurrency, active task quota, wall
+  deadlines, output size, selected environment keys, output redaction, and
+  process-tree cancellation. Cross-platform memory/CPU/filesystem sandboxing
+  and durable worker task storage are not implemented.
+- Sol's readiness worktree currently modifies Skills, MCP server, CLI, two
+  scripts, and lifecycle/MCP tests. This branch adds separate modules and a
+  new test file; no path overlap was found. See
+  `reports/EXTERNAL_AGENT_INTEGRATION_FOUNDATION.md`.
+
 ## v0.2.0 Agent-native release candidate status
 
 The candidate branch is `release/v0.2.0`, based on the `parameter-ui-20261106` line, including its three subsequently observed opening-evidence/cash-risk commits, plus two November 30 replay fixes. The two commits unique to `main` were inspected and merged: the README is replaced by the new bilingual Agent-native presentation, the shared CI matrix is retained, and the main-only brand SVG is preserved under `docs/assets/`. The checkout is Windows / Python 3.12.10. The corrected product position is **Agent-native Quantitative Research Hub**: Skills and MCP are primary; CLI and Streamlit remain developer tools. The release candidate is pushed on `release/v0.2.0`; PR #6 remains open as Draft. Check the PR for the exact remote head and latest checks. No v0.2.0 tag or formal release exists.

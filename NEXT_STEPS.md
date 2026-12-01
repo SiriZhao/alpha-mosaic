@@ -1,5 +1,26 @@
 # Next steps (2026-11-30)
 
+## External Agent foundation continuation (2026-12-01)
+
+- Local implementation is isolated on `codex/external-agent-foundation-20261201`
+  from verified release candidate base `10ad82483c244c5c55ac9c6d395b3105a5a1d2ef`.
+  Review and merge remain separate from this branch; PR #6 remains open.
+- Adapter contract, worker supervision, NDJSON transport, evidence contracts,
+  and the minimal orchestration prototype are implemented. Full regression
+  passed 491 tests; Ruff/Pyright passed; wheel/sdist built; wheel-target and MCP
+  smoke passed. Four third-party calendar/NumPy deprecation warnings remain.
+- Next: after Sol supplies a sanitized TradingAgents v1.0.1 sample, add a
+  separately version-bound mapper and contract tests without modifying Sol's
+  experiment or treating model commentary as verified facts.
+- Next: add adapter implementations only after capability, license, data,
+  install/authentication boundaries, and real call evidence are reviewed.
+- Next: persist orchestration through the existing application research stores;
+  add frozen-input identity across fan-out, partial/interrupted recovery, and
+  result normalization before exposing this prototype via MCP or CLI.
+- Next: add OS-specific resource isolation (Windows Job Objects and Linux
+  cgroups/container boundaries) before running untrusted upstream code; current
+  supervisor does not enforce memory, CPU, or filesystem quotas.
+
 ## v0.2.0 candidate status
 
 - Candidate branch: `release/v0.2.0`, pushed to origin. PR #6 is open and Draft. Hosted CI run `46459167989` passed on candidate source head `0d40f13`, including 478 tests, Windows, Linux, macOS, and the full quality job. Check the PR for the latest documentation-only head and checks.

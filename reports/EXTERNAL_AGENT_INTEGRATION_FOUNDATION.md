@@ -3,7 +3,7 @@
 **Date:** 2026-12-01
 **Branch:** `codex/external-agent-foundation-20261201`
 **Base:** `release/v0.2.0` at `10ad82483c244c5c55ac9c6d395b3105a5a1d2ef`
-**Commit:** `cb35425` (final amended commit)
+**Implementation commit:** `d265f5f0c690cc0266aaa680afd9664e9922960f`
 **Acceptance class:** local software and fixture evidence only
 
 ## Executive result
@@ -247,7 +247,7 @@ The branch remains independent:
 ```text
 branch: codex/external-agent-foundation-20261201
 base:   10ad82483c244c5c55ac9c6d395b3105a5a1d2ef
-commit: cb35425
+implementation commit: d265f5f0c690cc0266aaa680afd9664e9922960f
 ```
 
 No PR #6 merge, tag, release, force push, branch deletion, or worktree

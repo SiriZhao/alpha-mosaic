@@ -113,9 +113,10 @@ Results depend on the connected data source, available fields, and declared assu
 - **OpenBB:** optional provider adapter; returned data remains subject to source coverage, terms, and quality limits.
 - **QuantStats:** optional performance analytics used by the local diagnostic; it does not source prices or validate a strategy.
 - **QuantConnect LEAN:** isolated local CLI boundary; needs an operator-managed installation, Docker, a reviewed project, and properly licensed data. A successful invocation has not been established by this documentation.
-- **TradingAgents:** current upstream v1.0.1 differs from the legacy Python API used by the old adapter. The adapter fails closed as `UNSUPPORTED` until ported and validated.
+- **TradingAgents:** the v1.0.1 CLI adapter is version-bound and requires an exact validated runtime before submission. Current WSL probing is blocked by `E_ACCESSDENIED`, so no authenticated model call is claimed.
 - **Danelfin:** commercial remote MCP adapter; requires an authorized key and possibly a paid plan. It is not an open-source framework.
-- Qlib, VectorBT, FinRL, PyPortfolioOpt, and Riskfolio-Lib are reviewed candidates, not callable Alpha Mosaic integrations in this release candidate.
+- **PyPortfolioOpt:** optional MIT adapter for covariance, minimum-volatility and bounded-weight research. It remains `ADAPTER_PRESENT` until the optional extra is installed and an input dataset is supplied.
+- Qlib, VectorBT, FinRL, and Riskfolio-Lib remain reviewed candidates, not callable Alpha Mosaic integrations in this release candidate.
 
 Check `alphamosaic integrations` and `alphamosaic frameworks` for the current local state. A package being installed does not mean it has been called or that its results have been validated.
 

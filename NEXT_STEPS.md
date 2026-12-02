@@ -1,3 +1,24 @@
+# Next steps (2026-12-01)
+
+## v0.3.0-rc1 delivery gates
+
+- Finish the final full regression, Ruff, Pyright, lock, build, clean-wheel,
+  MCP smoke, Skills/plugin validation and secret scan from the final source.
+- Keep TradingAgents at `ADAPTER_PRESENT`/`BLOCKED` until WSL can launch the
+  pinned official 1.0.1 CLI and the user completes any required OAuth flow.
+  The current adapter must not retry the recorded blocked task.
+- Keep the OpenBB result labelled `HISTORICAL`/`RECONSTRUCTED` and provider
+  health `PARTIAL` until adjustment, corporate-action, delisting and PIT
+  qualifications are independently supplied.
+- Configure SEC EDGAR only with an authorized contact User-Agent, then run a
+  bounded NVDA filing/companyfacts check and retain CIK, filing and cutoff
+  evidence. No contact identity or credentials belong in reports or Git.
+- Install the optional portfolio extra only when a controlled environment
+  needs a real PyPortfolioOpt computation. Preserve fixed asset order, dates,
+  input hashes, constraints and data-quality labels.
+- Build final wheel/sdist and SHA256SUMS from the final candidate commit. Do
+  not create a tag, formal release, or push without a separate authorization.
+
 # Next steps (2026-11-30)
 
 ## External Agent foundation continuation (2026-12-01)

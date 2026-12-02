@@ -5,6 +5,7 @@ import os
 import platform
 import threading
 import time
+from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from importlib.metadata import PackageNotFoundError, version
@@ -60,6 +61,8 @@ class ApplicationService:
         self.opportunity_pipeline = OpportunityDiscoveryPipeline(self)
         self._experiment_runner: Any = None
         self._research_workflow: Any = None
+        self._tradingagents_adapter: Any = None
+        self._external_registry: Any = None
 
     def research_workflow(self) -> Any:
         from alphamosaic.agents.workflow import ResearchWorkflow
@@ -135,6 +138,7 @@ class ApplicationService:
             "openbb-nasdaq",
             "openbb-sec",
             "quantstats",
+            "PyPortfolioOpt",
             "exchange-calendars",
             "numpy",
             "pandas",
@@ -178,6 +182,136 @@ class ApplicationService:
 
     def integrations(self) -> list[dict[str, Any]]:
         return [item.model_dump(mode="json") for item in IntegrationRegistry().records()]
+
+    def tradingagents_adapter(self) -> Any:
+        """Return the single configured TradingAgents v1.0.1 adapter."""
+        from alphamosaic.integrations.tradingagents_cli import TradingAgentsCLIAdapter
+
+        with self.lock:
+            if self._tradingagents_adapter is None:
+                self._tradingagents_adapter = TradingAgentsCLIAdapter(self.home)
+                from alphamosaic.integrations.external_registry import ExternalAdapterRegistry
+
+                self._external_registry = ExternalAdapterRegistry()
+                self._external_registry.register(self._tradingagents_adapter)
+            return self._tradingagents_adapter
+
+    def external_adapter_registry(self) -> Any:
+        self.tradingagents_adapter()
+        return self._external_registry
+
+    def agent_capabilities(self) -> dict[str, Any]:
+        """Report framework maturity from explicit observations only."""
+        registry = self.external_adapter_registry()
+        adapter = registry.get("tradingagents")
+        observations = [
+            adapter.discover(),
+            adapter.inspect(),
+            adapter.authentication_status(),
+            adapter.validate_configuration(),
+            adapter.health_check(),
+        ]
+        return {
+            "frameworks": [
+                {
+                    "framework_id": adapter.metadata.framework_id,
+                    "framework_name": adapter.metadata.framework_name,
+                    "framework_version": adapter.metadata.framework_version,
+                    "adapter_version": adapter.metadata.adapter_version,
+                    "capabilities": list(adapter.metadata.supported_capabilities),
+                    "license": adapter.metadata.license,
+                    "observations": [
+                        {
+                            "operation": item.operation.value,
+                            "status": item.status,
+                            "maturity": [state.value for state in item.maturity],
+                            "details": item.details,
+                            "diagnostics": list(item.diagnostics),
+                            "observed_at": item.observed_at.isoformat(),
+                        }
+                        for item in observations
+                    ],
+                    "tasks": adapter.list_tasks(limit=20),
+                }
+            ],
+            "broker_enabled": False,
+            "research_only": True,
+        }
+
+    def submit_agent_research(self, prompt: str, idempotency_key: str) -> dict[str, Any]:
+        from alphamosaic.integrations.external_contracts import ExternalTaskRequest
+
+        if not isinstance(prompt, str) or not 1 <= len(prompt.strip()) <= 4000:
+            return {"status": "INVALID_INPUT", "diagnostics": ["prompt must be 1..4000 characters"]}
+        if not isinstance(idempotency_key, str) or not 1 <= len(idempotency_key) <= 256:
+            return {"status": "INVALID_INPUT", "diagnostics": ["idempotency_key must be 1..256 characters"]}
+        request = ExternalTaskRequest(
+            request_id=uuid4().hex,
+            capability="research",
+            payload={"prompt": prompt.strip()},
+            idempotency_key=idempotency_key,
+        )
+        observation = self.tradingagents_adapter().submit_task(request)
+        return {
+            "status": observation.status,
+            "task_id": observation.details.get("task_id"),
+            "details": observation.details,
+            "diagnostics": list(observation.diagnostics),
+            "observed_at": observation.observed_at.isoformat(),
+        }
+
+    def agent_task_status(self, task_id: str) -> dict[str, Any]:
+        observation = self.tradingagents_adapter().get_task_status(task_id)
+        return {
+            "status": observation.status,
+            "details": observation.details,
+            "diagnostics": list(observation.diagnostics),
+            "observed_at": observation.observed_at.isoformat(),
+        }
+
+    def agent_task_result(self, task_id: str) -> dict[str, Any]:
+        observation = self.tradingagents_adapter().get_task_result(task_id)
+        return {
+            "status": observation.status,
+            "details": observation.details,
+            "diagnostics": list(observation.diagnostics),
+            "observed_at": observation.observed_at.isoformat(),
+        }
+
+    def cancel_agent_task(self, task_id: str) -> dict[str, Any]:
+        observation = self.tradingagents_adapter().cancel_task(task_id)
+        return {
+            "status": observation.status,
+            "details": observation.details,
+            "diagnostics": list(observation.diagnostics),
+            "observed_at": observation.observed_at.isoformat(),
+        }
+
+    def portfolio_optimizer_status(self) -> dict[str, Any]:
+        from alphamosaic.portfolio.pypfopt_adapter import PyPortfolioOptAdapter
+
+        return PyPortfolioOptAdapter.status()
+
+    def optimize_portfolio(
+        self,
+        prices: Mapping[str, Sequence[float]],
+        dates: list[date],
+        *,
+        lower_bound: float = 0.0,
+        upper_bound: float = 1.0,
+        data_quality: str = "MISSING",
+        source_references: dict[str, str] | None = None,
+    ) -> dict[str, Any]:
+        from alphamosaic.portfolio.pypfopt_adapter import PyPortfolioOptAdapter
+
+        return PyPortfolioOptAdapter().optimize_min_volatility(
+            prices,
+            dates,
+            lower_bound=lower_bound,
+            upper_bound=upper_bound,
+            data_quality=data_quality,
+            source_references=source_references,
+        )
 
     def framework_matrix(self) -> list[dict[str, Any]]:
         """Return an auditable dependency/engine/validation matrix."""

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "alphamosaic"
-version = "0.2.0"
+version = "0.3.0rc1"
 description = "Agent-native quantitative research hub with Skills, MCP, and evidence-first integrations"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
@@ -21,6 +21,7 @@ dependencies = [
 [project.optional-dependencies]
 openbb = ["openbb-core[pandas]==2.0.1", "openbb-nasdaq==2.0.0", "pillow>=13,<14"]
 analytics = ["quantstats==0.0.86", "pillow>=13,<14"]
+portfolio = ["PyPortfolioOpt>=1.5.6,<2"]
 terminal = ["streamlit>=1.50,<2", "plotly>=6,<7", "pillow>=13,<14"]
 
 [dependency-groups]

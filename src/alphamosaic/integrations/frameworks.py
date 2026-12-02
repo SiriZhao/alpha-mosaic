@@ -73,6 +73,36 @@ class FrameworkIntegrationMatrix:
             value="performance statistics",
         ),
         dict(
+            name="TradingAgents CLI",
+            package="tradingagents",
+            url="https://github.com/TauricResearch/TradingAgents",
+            license="Apache-2.0",
+            py="Node >=18 upstream; Node >=22 from source",
+            win="Windows host requires audited WSL2 worker",
+            compute="bounded CLI Agent research with NDJSON evidence",
+            api="-p prompt --json",
+            cpu="CPU; network and model/data provider dependent",
+            conflict="isolated fixed-command worker",
+            repro="prompt, version, event stream and data routes required",
+            cost="external model/data quota may apply",
+            value="agent-native qualitative research and citations",
+        ),
+        dict(
+            name="PyPortfolioOpt",
+            package="pypfopt",
+            url="https://github.com/robertmartin8/PyPortfolioOpt",
+            license="MIT",
+            py=">=3.8",
+            win="SUPPORTED when optional dependency is installed",
+            compute="covariance and constrained portfolio optimization",
+            api="Python API",
+            cpu="CPU",
+            conflict="optional extra",
+            repro="fixed asset order, returns and constraints required",
+            cost="local",
+            value="mature portfolio construction and risk estimates",
+        ),
+        dict(
             name="VectorBT",
             package="vectorbt",
             url="https://github.com/polakowo/vectorbt",
@@ -167,11 +197,15 @@ class FrameworkIntegrationMatrix:
             # importing a similarly named Python package does not start LEAN.
             if spec["name"] == "QuantConnect LEAN":
                 installed = shutil.which("lean") is not None or shutil.which("docker") is not None
-            adapter = spec["name"] in {"QuantStats", "QuantConnect LEAN"}
+            elif spec["name"] == "TradingAgents CLI":
+                installed = bool(shutil.which("tradingagents") or shutil.which("wsl.exe") or shutil.which("wsl"))
+            adapter = spec["name"] in {"QuantStats", "QuantConnect LEAN", "TradingAgents CLI", "PyPortfolioOpt"}
             status = (
                 "READY"
+                if spec["name"] in {"QuantStats", "QuantConnect LEAN"} and adapter and installed
+                else "INSTALLED"
                 if adapter and installed
-                else "NOT_CONFIGURED"
+                else "ADAPTER_PRESENT"
                 if adapter
                 else "EXPERIMENTAL"
             )
@@ -186,7 +220,7 @@ class FrameworkIntegrationMatrix:
                     "LICENSE_BLOCKED",
                     ("GPL-3.0; no adapter in the Apache-2.0 core",),
                 )
-            elif spec["name"] not in {"QuantStats", "QuantConnect LEAN"}:
+            elif spec["name"] not in {"QuantStats", "QuantConnect LEAN", "TradingAgents CLI", "PyPortfolioOpt"}:
                 diagnostics = ("adapter not present; dependency is intentionally not installed",)
             elif not installed:
                 diagnostics = ("optional dependency or executable is not installed",)

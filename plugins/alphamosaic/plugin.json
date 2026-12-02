@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "alphamosaic",
-  "version": "0.2.0",
+  "version": "0.3.0-rc1",
   "description": "Agent-native quantitative research through Alpha Mosaic Skills and MCP.",
   "author": {"name": "AlphaMosaic contributors"},
   "homepage": "https://github.com/SiriZhao/alpha-mosaic",
@@ -13,7 +13,7 @@
       "interface": {
         "displayName": "AlphaMosaic",
         "shortDescription": "Evidence-first stock research",
-        "longDescription": "Scan markets, compare sourced signals, run bounded research and inspect paper-only strategy results.",
+        "longDescription": "Scan markets, compare sourced signals, coordinate bounded Agent research with durable evidence, and inspect paper-only strategy results.",
         "developerName": "AlphaMosaic contributors",
         "category": "Research",
         "capabilities": ["Read"],

@@ -9,15 +9,22 @@ ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugins" / "alphamosaic"
 SERVER = ROOT / "src" / "alphamosaic" / "mcp" / "server.py"
 SKILLS = {
-    "market-scan": {"provider_health", "framework_matrix", "scan_market", "rank_opportunities"},
+    "market-scan": {"provider_health", "framework_matrix", "scan_market", "rank_opportunities", "research_portfolio", "job_status"},
     "stock-analysis": {"provider_health", "analyze_stock", "compare_stocks", "research_portfolio", "job_status"},
-    "portfolio-research": {"framework_matrix", "research_portfolio", "job_status"},
+    "portfolio-research": {"provider_health", "framework_matrix", "research_portfolio", "job_status", "cancel_queued_job"},
     "strategy-evaluation": {
         "framework_matrix",
         "run_backtest",
         "evaluate_strategy",
         "get_signal_history",
         "get_forward_performance",
+    },
+    "multi-agent-research": {
+        "agent_capabilities",
+        "submit_agent_research",
+        "agent_task_status",
+        "agent_task_result",
+        "cancel_agent_task",
     },
 }
 
@@ -54,12 +61,17 @@ def main() -> int:
         path = PLUGIN / "skills" / skill / "SKILL.md"
         content = path.read_text(encoding="utf-8-sig")
         frontmatter = re.match(r"\A---\s*\n(.*?)\n---", content, re.DOTALL)
-        if not frontmatter or f"name: alphamosaic-{skill}" not in frontmatter.group(1):
+        name = re.search(r"(?m)^name:\s*([a-z0-9-]+)\s*$", frontmatter.group(1)) if frontmatter else None
+        if not name or name.group(1) != skill:
             raise ValueError(f"{path} has missing or mismatched Skill frontmatter")
         if missing := required - tools:
             raise ValueError(f"{path} references MCP tools not exposed by server.py: {sorted(missing)}")
         if missing_text := {tool for tool in required if f"`{tool}`" not in content}:
             raise ValueError(f"{path} does not mention required tools: {sorted(missing_text)}")
+        if skill != "strategy-evaluation" and "15 minutes" not in content:
+            raise ValueError(f"{path} must bound async polling")
+        if skill != "strategy-evaluation" and skill != "multi-agent-research" and "READY" not in content:
+            raise ValueError(f"{path} must document the READY success state")
         results.append({"skill": skill, "tools": sorted(required), "status": "READY"})
 
     print(json.dumps({

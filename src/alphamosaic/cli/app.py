@@ -1,6 +1,7 @@
 """Consistent CLI over ApplicationService."""
 
 import json
+from datetime import date
 from pathlib import Path
 
 import typer
@@ -100,6 +101,54 @@ def integrations() -> None:
 def frameworks() -> None:
     """Audit external framework maturity without installing optional dependencies."""
     output(ApplicationService().framework_matrix())
+
+
+@app.command("agent-capabilities")
+def agent_capabilities() -> None:
+    """Inspect external Agent runtimes and durable task evidence without submitting work."""
+    output(ApplicationService().agent_capabilities())
+
+
+@app.command("agent-task-status")
+def agent_task_status(task_id: str) -> None:
+    """Read a durable external Agent task state."""
+    output(ApplicationService().agent_task_status(task_id))
+
+
+@app.command("agent-submit")
+def agent_submit(prompt: str, idempotency_key: str) -> None:
+    """Submit one bounded external Agent research prompt."""
+    output(ApplicationService().submit_agent_research(prompt, idempotency_key))
+
+
+@app.command("agent-cancel")
+def agent_cancel(task_id: str) -> None:
+    """Request cancellation without retrying the external task."""
+    output(ApplicationService().cancel_agent_task(task_id))
+
+
+@app.command("agent-task-result")
+def agent_task_result(task_id: str) -> None:
+    """Read a terminal external Agent result and its evidence."""
+    output(ApplicationService().agent_task_result(task_id))
+
+
+@app.command("portfolio-optimizer")
+def portfolio_optimizer(config: Path = typer.Argument(..., exists=True, dir_okay=False)) -> None:
+    """Run the optional PyPortfolioOpt adapter from a fixed dated-price JSON input."""
+    payload = json.loads(config.read_text(encoding="utf-8"))
+    service = ApplicationService()
+    dates = [date.fromisoformat(value) for value in payload["dates"]]
+    output(
+        service.optimize_portfolio(
+            payload["prices"],
+            dates,
+            lower_bound=payload.get("lower_bound", 0.0),
+            upper_bound=payload.get("upper_bound", 1.0),
+            data_quality=payload.get("data_quality", "MISSING"),
+            source_references=payload.get("source_references"),
+        )
+    )
 
 
 @app.command()
@@ -237,7 +286,7 @@ def report(run_id: str | None = None, finalize: bool = False) -> None:
 
 @mcp_app.command("serve")
 def mcp_serve() -> None:
-    """Serve the six bounded read-only tools over local stdio."""
+    """Serve the bounded research and status tool surface over local stdio."""
     from alphamosaic.mcp.server import create_server
 
     create_server().run(transport="stdio")

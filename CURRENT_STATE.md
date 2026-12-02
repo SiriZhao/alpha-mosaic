@@ -1,3 +1,46 @@
+# Current state (2026-12-01)
+
+## Alpha Mosaic v0.3.0-rc1 integration candidate
+
+The isolated worktree is `release/v0.3.0` at the Foundation line `6a533ed`,
+which contains the v0.2.0 candidate base and commit `d265f5f`'s external-agent
+foundation. The dirty root checkout and the two source worktrees remain
+untouched. Readiness changes were selectively copied into this worktree after
+review. No merge, tag, push, PR close, or release action occurred.
+
+- Added the version-bound TradingAgents v1.0.1 CLI adapter, fixed-command
+  worker bridge, NDJSON event parser, SQLite task identity/evidence store,
+  external registry wiring, five MCP lifecycle tools, the
+  `multi-agent-research` Skill, and an optional PyPortfolioOpt adapter.
+- Durable tasks record request/config hashes, framework version, lifecycle
+  timestamps, terminal state, result reference, exit code, raw-output hash,
+  sources, missing citations, usage and unknown events. Active rows are fenced
+  as `INTERRUPTED` after restart and are never automatically retried.
+- TradingAgents submission requires a discovered and exact `1.0.1` CLI before
+  starting a worker. Current WSL probing returns `E_ACCESSDENIED` and no CLI or
+  model call was made. Earlier proof evidence records Ubuntu 24.04.5, Node
+  26.13.1, npm 11.20.0 and the official v1.0.1 source/package audit, but no
+  OAuth login or authenticated NVDA run.
+- Real OpenBB/Nasdaq acceptance run `reports/acceptance/20261201T104316Z` read
+  20 NVDA historical bars. The result is `REAL_DATA` with `HISTORICAL` and
+  `RECONSTRUCTED` evidence, while provider health remains `PARTIAL` and
+  `data_validated=false`. SEC EDGAR remains `NOT_CONFIGURED` because no valid
+  contact User-Agent was supplied.
+- PyPortfolioOpt is optional and locked as `1.6.0`; the current environment
+  only proves adapter presence and the absence-safe path. No portfolio result
+  is described as real investment research.
+- The completed elevated full regression passed **502 tests** with four existing
+  third-party `exchange_calendars`/NumPy deprecation warnings. The final source
+  targeted regression passed 25 Agent/Foundation/MCP tests after later type and
+  case-evidence edits. Ruff and Pyright passed again.
+- `uv lock --check` passes with the updated `0.3.0rc1` project metadata and
+  portfolio extra. Ruff, Pyright, wheel/sdist, MCP smoke and Skills/plugin
+  validators remain final delivery gates.
+- Clean wheel verification passed from a fresh Python 3.12 environment with
+  optional packages absent. The installed package completed the offline
+  experiment, typed cash benchmark, frozen plan, payment, RAW-weekly and
+  reconciliation checks.
+
 # Current state (2026-11-30)
 
 ## External Agent integration foundation (2026-12-01, isolated continuation)

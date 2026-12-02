@@ -111,7 +111,7 @@ Optional extras are `openbb`, `analytics`, `portfolio` and `terminal`. The Tradi
 
 The candidate branch is `release/v0.3.0` in the isolated v0.3.0 worktree. Its source base is `6a533ed0b087828e33f72af6aaed55f8579e8277`, with Foundation commit `d265f5f0c690cc0266aaa680afd9664e9922960f` in ancestry. The root worktree remains dirty and untouched.
 
-The reviewed source commit `de50d23aadee1e1aeea23f15045580fbf54df230` and report commits `40aec22`, `680be71` are pushed to `origin/release/v0.3.0`. No force push, tag, formal release, PR merge, PR close or branch deletion was attempted. The dirty root worktree remains untouched. Raw case evidence stays in the local delivery worktree.
+The reviewed source commit `de50d23aadee1e1aeea23f15045580fbf54df230` and report commits through `c4e9271` are pushed to `origin/release/v0.3.0`. No force push, tag, formal release, PR merge, PR close or branch deletion was attempted. The dirty root worktree remains untouched. Raw case evidence stays in the local delivery worktree.
 
 ## 12. Remaining blockers and next steps
 

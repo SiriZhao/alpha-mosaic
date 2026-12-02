@@ -85,7 +85,7 @@ Status is `COMPUTED`. PyPortfolioOpt performed the constrained minimum-volatilit
 - Ruff passed for `src`, `tests` and `scripts`.
 - Pyright passed with 0 errors, 0 warnings and 0 information using the repository virtual environment through `--venvpath`.
 - `uv lock --check` passed after updating the project to `0.3.0rc1` and adding the optional portfolio extra.
-- The secret scan passed for tracked and nonignored working-tree text. Git staging was blocked by the worktree index permission.
+- The secret scan passed for the reviewed text before commit. An earlier sandbox attempt to stage the report hit a temporary worktree index permission error, then staging and commit completed through the authorized Git operation.
 - `pip-audit` was installed and started, but its advisory source did not return output in the current network session. The process was stopped after repeated no-output waits. No vulnerability conclusion is made from that incomplete run.
 - Wheel and sdist were built from the final source as `alphamosaic-0.3.0rc1-py3-none-any.whl` and `alphamosaic-0.3.0rc1.tar.gz`.
 - Final SHA-256 values are recorded in `dist/SHA256SUMS.txt`.
@@ -111,14 +111,14 @@ Optional extras are `openbb`, `analytics`, `portfolio` and `terminal`. The Tradi
 
 The candidate branch is `release/v0.3.0` in the isolated v0.3.0 worktree. Its source base is `6a533ed0b087828e33f72af6aaed55f8579e8277`, with Foundation commit `d265f5f0c690cc0266aaa680afd9664e9922960f` in ancestry. The root worktree remains dirty and untouched.
 
-The reviewed source commit `de50d23aadee1e1aeea23f15045580fbf54df230` is pushed to `origin/release/v0.3.0`. No force push, tag, formal release, PR merge, PR close or branch deletion was attempted. The dirty root worktree remains untouched. The report and raw case evidence stay in the local delivery worktree unless explicitly added as later evidence commits.
+The reviewed source commit `de50d23aadee1e1aeea23f15045580fbf54df230` and report commit `40aec22` are pushed to `origin/release/v0.3.0`. No force push, tag, formal release, PR merge, PR close or branch deletion was attempted. The dirty root worktree remains untouched. Raw case evidence stays in the local delivery worktree.
 
 ## 12. Remaining blockers and next steps
 
 - Restore WSL2 execution permission, validate the pinned TradingAgents CLI, and let the user complete official OAuth if desired. Then run one bounded NVDA request with redacted stdout/stderr and authentic NDJSON events.
 - Supply an authorized SEC contact User-Agent and run a bounded NVDA companyfacts and filing check with cutoff evidence.
 - Run `pip-audit` in an environment with reachable advisory services and retain its complete output.
-- Commit the reviewed worktree, rerun the final build from that commit, and verify remote state only after explicit push authorization.
+- Re-run the final build if the source changes after `40aec22`, then verify the new remote state before any later release action.
 - Keep ChatGPT remote MCP `NOT_VERIFIED` until an eligible account and authorized endpoint complete a real initialization and representative call.
 
 The v0.3.0 candidate is usable for local MCP, provider-backed reconstructed research, durable blocked Agent tasks, QuantStats analysis and optional PyPortfolioOpt computation. External model authentication, strict SEC PIT evidence, and remote ChatGPT acceptance remain open gates.

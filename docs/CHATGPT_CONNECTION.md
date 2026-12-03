@@ -68,8 +68,8 @@ publishing the connection.
 
 ## Evidence record
 
-- Local stdio initialize, tool listing, and a `get_system_status` call: see the v0.2.0 validation
-  run and current tool count.
+- Local stdio initialize, paginated listing of 37 tools, and a `get_system_status` call passed on
+  2026-12-03; `broker_enabled` was false.
 - Remote HTTPS ChatGPT discovery and invocation: `NOT_VERIFIED`.
 - OpenAI plan/workspace eligibility: depends on the operator's account; not inspected here.
 - Public cloud deployment: not provisioned.

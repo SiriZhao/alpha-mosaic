@@ -8,12 +8,12 @@ Skills and MCP are primary; the local terminal is optional for development and i
 
 | Integration | Role | Current boundary | State |
 |---|---|---|---|
-| OpenBB V5 / Nasdaq | Market data, universe, profile, and supported fundamentals | Isolated optional Python worker; provider data terms and quality remain separate | Installed; 2026-12-01 bounded NVDA history returned 20 `HISTORICAL` bars. Provider health remains `PARTIAL`, adjustment/PIT status is reconstructed, and no alpha is claimed. |
-| SEC EDGAR | Public company filing/XBRL evidence | Official SEC endpoints; request identification/rate limits apply | Optional configured path; retrieved historical facts are not automatically PIT-certified |
-| QuantStats | Return-series analytics | Optional Python API; consumes an explicitly supplied return series | Called by the deterministic diagnostic when installed; no price-data or strategy validation authority |
+| OpenBB V5 / Nasdaq | Market data, universe, profile, and supported fundamentals | Isolated optional Python worker; provider data terms and quality remain separate | The 2026-12-02 NVDA case returned 250 historical bars labelled `REAL_RECONSTRUCTED`; provider health was `PARTIAL`, adjustment policy was unknown, and QQQM validation failed. No PIT qualification or data redistribution grant is claimed. |
+| SEC EDGAR | Public company filing/XBRL evidence | Official SEC endpoints; request identification/rate limits apply | The NVDA companyfacts and filing request was not made because a contact User-Agent was not configured. Historical facts are not automatically PIT-certified. |
+| QuantStats | Return-series analytics | Optional Python API; consumes an explicitly supplied return series | Called in Case B on 250 aligned reconstructed price observations. It has no price-data or strategy validation authority. |
 | QuantConnect LEAN | Event-driven backtesting | Local CLI boundary only; no cloud, brokerage, or user-supplied path MCP tool | Requires operator-managed CLI, Docker, reviewed project, and licensed data; no computation claimed here |
-| TradingAgents | Multi-agent financial research | Version-bound v1.0.1 CLI adapter through a fixed native/WSL2 worker, durable tasks and NDJSON evidence | Adapter present; exact runtime validation is blocked by current WSL `E_ACCESSDENIED`, so no authenticated call is claimed |
-| PyPortfolioOpt | Portfolio covariance and constrained optimization | Optional MIT adapter with fixed asset order, dates, bounds and evidence labels | `ADAPTER_PRESENT`; lock contains optional `1.6.0`, current environment has not computed a portfolio |
+| TradingAgents | Multi-agent financial research | Version-bound v1.0.1 CLI adapter through a fixed native/WSL2 worker, durable tasks and NDJSON evidence | Adapter present; current WSL probes fail with `E_ACCESSDENIED`; OAuth and authenticated model call were not completed, so no live framework result is claimed |
+| PyPortfolioOpt | Portfolio covariance and constrained optimization | Optional MIT adapter with fixed asset order, dates, bounds and evidence labels | Version 1.6.0 computed Case C with 250 `REAL_RECONSTRUCTED` observations and 0.0–0.8 weight bounds. This is reconstructed historical computation, not PIT-qualified investment research. |
 | Danelfin | AI scores/history via official remote MCP | Commercial service; never scraped or treated as an open-source framework | Adapter requires authorized credential and plan; absent a verified call, state remains `NOT_CONFIGURED` |
 | AI Hedge Fund | Multi-agent research example | No Alpha Mosaic adapter | `EXPERIMENTAL`; overlaps with TradingAgents and needs provider/model credentials |
 
@@ -41,8 +41,10 @@ chronology, and quality checks -> deterministic diagnostic -> QuantStats return 
 optional package is installed. Separately, an offline check compares the same canonical replay and
 cost assumptions using PaperReplay accounting, Alpha Mosaic reference analytics, and QuantStats on
 one FIXTURE return series. Equal outputs verify software-path parity only; they are not market
-evidence. The bounded live data call on 2026-12-01 returned 20 NVDA bars. The response is labelled
-`HISTORICAL` and `RECONSTRUCTED`, with provider health still `PARTIAL`. It does not establish
+evidence. The 2026-12-02 run used 250 NVDA historical bars. The response is labelled
+`HISTORICAL` and `REAL_RECONSTRUCTED`, with provider health still `PARTIAL` and adjustment policy
+unknown. QuantStats computed the Case B return metrics and PyPortfolioOpt computed the bounded
+Case C weights on reconstructed history. These calculations do not establish
 point-in-time history, survivorship-free coverage, complete corporate actions, or alpha.
 
 AI or commercial opinions may be attached only as separate, timestamped evidence and only after the actual adapter returns validated content. They cannot overwrite deterministic calculations or fill missing financial observations.

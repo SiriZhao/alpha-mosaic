@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0-rc1 - 2026-12-03
+
+- Added a TradingAgents v1.0.1 CLI adapter on the shared External Agent Foundation, including bounded task submission, durable SQLite task state and version-aware NDJSON evidence parsing. The WSL2 probe is blocked by `E_ACCESSDENIED`, so no authenticated TradingAgents call is claimed.
+- Connected external framework discovery, submission, status, result and cancellation through the existing ApplicationService and MCP server. The local MCP surface now exposes 37 tools and keeps broker capabilities disabled.
+- Added the `multi-agent-research` Skill and updated the four existing Skills for current schemas, evidence statuses and bounded asynchronous polling.
+- Added an optional PyPortfolioOpt adapter and reproduced a constrained Case C calculation using 250 `REAL_RECONSTRUCTED` observations. QuantStats also computed Case B return statistics on reconstructed price history.
+- Recorded an OpenBB/Nasdaq NVDA query with 250 historical bars. Provider health remained `PARTIAL`; SEC EDGAR was not called because the contact User-Agent was not configured.
+- Local Windows/Python 3.12 acceptance on 2026-12-03 passed 502 pytest tests, Ruff, Pyright, `uv lock --check`, and the 37-tool MCP smoke. Four third-party `exchange_calendars`/NumPy deprecation warnings remain. Dependency advisory scanning has not produced a result in the restricted network environment.
+- Remote ChatGPT MCP, WSL2 worker execution, TradingAgents OAuth and a real Agent call remain unverified. Research and paper evaluation only; broker access and order submission remain disabled.
+
 ## 0.2.0 Release Candidate - 2026-11-30
 
 - Repositioned the product as an Agent-native Quantitative Research Hub with Skills and unified MCP as the primary surface; retained existing research/replay capabilities and the optional local terminal.

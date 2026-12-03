@@ -13,7 +13,7 @@ English | [简体中文](README.zh-CN.md)
 - Runs bounded market scans, stock research, factor diagnostics, portfolio research, paper backtests, and forward-signal evaluation through a shared `ApplicationService`.
 - Composes deterministic research with optional external research services, while keeping sourced observations separate from model opinions.
 - Exposes the same application through local stdio MCP and authenticated Streamable HTTP MCP.
-- Ships four portable Skills that guide an agent to call real tools and report missing data, provenance, and limitations.
+- Ships five portable Skills, including bounded multi-agent research, that guide an agent to call real tools and report missing data, provenance, and limitations.
 
 Research features do not imply qualified alpha or complete historical data. Current-universe scans have survivorship limitations. Retrieved historical data may be revised and is not automatically point-in-time certified. Provider software licenses do not grant rights to redistribute provider data.
 
@@ -55,6 +55,17 @@ Optional adapters are installed only when needed:
 uv sync --extra openbb --extra analytics
 ```
 
+For a release wheel, install the downloaded artifact with Python 3.12:
+
+```powershell
+python -m pip install .\alphamosaic-0.3.0rc1-py3-none-any.whl
+alphamosaic doctor
+```
+
+Optional extras can be selected on the wheel when needed, for example
+`python -m pip install ".\alphamosaic-0.3.0rc1-py3-none-any.whl[analytics,portfolio]"`.
+The `openbb` extra is larger and is needed only for the OpenBB provider adapter.
+
 The OpenBB V5 Nasdaq adapter runs in an isolated worker. Network errors remain errors; the application does not replace them with fixtures. Some provider features may require provider credentials or be subject to quotas and terms. The base install has no paid API requirement.
 
 ## Skills
@@ -65,12 +76,13 @@ The OpenBB V5 Nasdaq adapter runs in an isolated worker. Network errors remain e
 | `stock-analysis` | One-stock analysis or a bounded comparison | `analyze_stock`, `compare_stocks` |
 | `portfolio-research` | Multi-source research on up to five symbols | `framework_matrix`, `research_portfolio`, `job_status` |
 | `strategy-evaluation` | Transparent paper-only backtest and forward-evidence review | `framework_matrix`, `run_backtest`, `evaluate_strategy`, `get_signal_history`, `get_forward_performance` |
+| `multi-agent-research` | Bounded external-framework research with task lifecycle, source, usage, and disagreement checks | `agent_capabilities`, `submit_agent_research`, `agent_task_status`, `agent_task_result`, `cancel_agent_task` |
 
-Skill files are in [`plugins/alphamosaic/skills`](plugins/alphamosaic/skills) and are included with the wheel under `alphamosaic/agent_package`. They are portable instruction assets, not proof that a Skill is installed in a ChatGPT account. The model must preserve statuses such as `NOT_CONFIGURED`, `UNAVAILABLE`, and `INSUFFICIENT_EVIDENCE` rather than manufacture a result.
+The five Skill files and the portable plugin manifest are in [`plugins/alphamosaic`](plugins/alphamosaic). Install that directory through the supported plugin or Skill loader of your MCP client. A wheel also includes the bundle under `alphamosaic/agent_package`. `python scripts/validate_skills.py` and `python scripts/validate_plugin.py` check local package structure and tool references. They do not install Skills into an account or verify a remote ChatGPT connection. The model must preserve statuses such as `NOT_CONFIGURED`, `UNAVAILABLE`, and `INSUFFICIENT_EVIDENCE` rather than manufacture a result.
 
 ## MCP tools
 
-The server includes tools for system and provider status, framework availability, market scans, opportunity ranking, stock analysis, comparison, bounded portfolio research jobs, strategy evaluation, paper backtests, forward-signal history, and reports. Inspect the live schema with an MCP client; the local tool list is not a claim of ChatGPT connection.
+The server includes tools for system and provider status, framework availability, market scans, opportunity ranking, stock analysis, comparison, bounded portfolio research jobs, external Agent task submission and lifecycle, strategy evaluation, paper backtests, forward-signal history, and reports. Inspect the live schema with an MCP client; the local tool list is not a claim of ChatGPT connection.
 
 Start stdio MCP:
 
@@ -110,12 +122,13 @@ Results depend on the connected data source, available fields, and declared assu
 
 ## Integration status
 
-- **OpenBB:** optional provider adapter; returned data remains subject to source coverage, terms, and quality limits.
+- **OpenBB:** optional provider adapter; a 2026-12-02 NVDA case retrieved 250 historical bars. Provider health remained `PARTIAL`, the data was labelled `REAL_RECONSTRUCTED`, and adjustment policy was unknown. This is not PIT-certified or redistributable market data.
+- **SEC EDGAR:** official filing adapter path; the current NVDA companyfacts request was not made because a contact User-Agent was not configured.
 - **QuantStats:** optional performance analytics used by the local diagnostic; it does not source prices or validate a strategy.
 - **QuantConnect LEAN:** isolated local CLI boundary; needs an operator-managed installation, Docker, a reviewed project, and properly licensed data. A successful invocation has not been established by this documentation.
-- **TradingAgents:** the v1.0.1 CLI adapter is version-bound and requires an exact validated runtime before submission. Current WSL probing is blocked by `E_ACCESSDENIED`, so no authenticated model call is claimed.
+- **TradingAgents:** the v1.0.1 CLI adapter is version-bound and requires an exact validated runtime before submission. Current WSL probing is blocked by `E_ACCESSDENIED`; OAuth and an authenticated model call were not completed.
 - **Danelfin:** commercial remote MCP adapter; requires an authorized key and possibly a paid plan. It is not an open-source framework.
-- **PyPortfolioOpt:** optional MIT adapter for covariance, minimum-volatility and bounded-weight research. It remains `ADAPTER_PRESENT` until the optional extra is installed and an input dataset is supplied.
+- **PyPortfolioOpt:** optional MIT adapter for covariance, minimum-volatility and bounded-weight research. It computed one Case C portfolio with 250 `REAL_RECONSTRUCTED` observations. That calculation is reproducible software evidence, not PIT-qualified investment research.
 - Qlib, VectorBT, FinRL, and Riskfolio-Lib remain reviewed candidates, not callable Alpha Mosaic integrations in this release candidate.
 
 Check `alphamosaic integrations` and `alphamosaic frameworks` for the current local state. A package being installed does not mean it has been called or that its results have been validated.

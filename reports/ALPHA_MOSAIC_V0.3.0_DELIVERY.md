@@ -1,10 +1,10 @@
 # Alpha Mosaic v0.3.0-rc1 Delivery Report
 
-**Delivery date:** 2026-12-02 Asia/Shanghai
+**Delivery date:** 2026-12-03 Asia/Shanghai
 **Target:** Agent Integration & Research Workflow
-**Worktree:** `E:\CSDIY\Vibe Coding Project\AlphaMosaic\.worktrees\v0.3.0`
+**Worktree:** `.worktrees/v0.3.0` in the project repository
 **Branch:** `release/v0.3.0`
-**Candidate commit:** `de50d23aadee1e1aeea23f15045580fbf54df230`
+**Candidate source baseline:** `b1cd1695cd59ca8abfe0b19fa1dfbb4e2a00fdc3`
 **Remote:** `origin/release/v0.3.0`
 **Research mode:** research and paper evaluation only, broker disabled
 
@@ -80,16 +80,15 @@ Status is `COMPUTED`. PyPortfolioOpt performed the constrained minimum-volatilit
 
 ## 9. Tests, security and build results
 
-- The completed elevated full regression passed **502 tests** with four existing third-party `exchange_calendars`/NumPy deprecation warnings. The only later source changes were type annotations and the case-evidence source-reference correction. A final elevated full-rerun request timed out in automatic permission review, while the final source targeted regression passed 25 tests and Pyright/Ruff passed again.
-- A normal-sandbox full run passed 498 tests and could not create four Windows junction fixtures. The same four junction security tests passed separately under the authorized elevated `mklink` run.
+- The final elevated Python 3.12 regression passed **502 tests** with four existing third-party `exchange_calendars`/NumPy deprecation warnings. The normal sandbox could not create four Windows junction fixtures because `mklink /J` returned `Access is denied`; the same four security tests passed with normal Windows process permissions.
 - Ruff passed for `src`, `tests` and `scripts`.
 - Pyright passed with 0 errors, 0 warnings and 0 information using the repository virtual environment through `--venvpath`.
 - `uv lock --check` passed after updating the project to `0.3.0rc1` and adding the optional portfolio extra.
 - The secret scan passed for the reviewed text before commit. An earlier sandbox attempt to stage the report hit a temporary worktree index permission error, then staging and commit completed through the authorized Git operation.
-- `pip-audit` was installed and started, but its advisory source did not return output in the current network session. The process was stopped after repeated no-output waits. No vulnerability conclusion is made from that incomplete run.
+- `pip-audit` was installed and attempted. The PyPI advisory request timed out through the configured `127.0.0.1:7897` proxy, so no vulnerability conclusion is made from that incomplete audit.
 - Wheel and sdist were built from the final source as `alphamosaic-0.3.0rc1-py3-none-any.whl` and `alphamosaic-0.3.0rc1.tar.gz`.
 - Final SHA-256 values are recorded in `dist/SHA256SUMS.txt`.
-- Wheel SHA-256 is `ca6155b7f2f29ccde229043aea35813699582df7695099b1f56869225ba61733` and sdist SHA-256 is `1693a65dc1ffde138992b468142662394414cca64eedc12f9887de51762f3bd2`.
+- Wheel SHA-256 is `01ab856900404145ed27b5c30193f152d3d0018ff4d3d8c24bc64a3c6cc4bad0` and sdist SHA-256 is `2a3d5c475c93580bfb778beabcc0b32643de5ddd876584670afa45b9d310ce5e`.
 - A fresh Python 3.12 environment installed the wheel with resolved base dependencies. It imported `alphamosaic.__version__ == 0.3.0rc1` from site-packages and passed CLI help startup.
 - `scripts/verify_wheel.py` passed from the clean wheel environment with optional OpenBB, QuantStats, Streamlit and Plotly packages absent. The offline experiment, typed cash benchmark, frozen plan, payment cases, RAW-weekly cases and reconciliation cases all completed with broker disabled.
 
@@ -111,14 +110,15 @@ Optional extras are `openbb`, `analytics`, `portfolio` and `terminal`. The Tradi
 
 The candidate branch is `release/v0.3.0` in the isolated v0.3.0 worktree. Its source base is `6a533ed0b087828e33f72af6aaed55f8579e8277`, with Foundation commit `d265f5f0c690cc0266aaa680afd9664e9922960f` in ancestry. The root worktree remains dirty and untouched.
 
-The reviewed source commit `de50d23aadee1e1aeea23f15045580fbf54df230` and report commits through `c4e9271` are pushed to `origin/release/v0.3.0`. No force push, tag, formal release, PR merge, PR close or branch deletion was attempted. The dirty root worktree remains untouched. Raw case evidence stays in the local delivery worktree.
+At the start of this release pass, the remote candidate was `b1cd1695cd59ca8abfe0b19fa1dfbb4e2a00fdc3`. The local release documentation and validation updates are not yet pushed because `gh auth status` reports an invalid GitHub token. No force push, tag, formal release, PR merge, PR close or branch deletion was attempted. The dirty root worktree remains untouched. Raw case evidence stays in the local delivery worktree.
 
 ## 12. Remaining blockers and next steps
 
 - Restore WSL2 execution permission, validate the pinned TradingAgents CLI, and let the user complete official OAuth if desired. Then run one bounded NVDA request with redacted stdout/stderr and authentic NDJSON events.
 - Supply an authorized SEC contact User-Agent and run a bounded NVDA companyfacts and filing check with cutoff evidence.
 - Run `pip-audit` in an environment with reachable advisory services and retain its complete output.
-- Re-run the final build if the source changes after `40aec22`, then verify the new remote state before any later release action.
+- Push the reviewed `release/v0.3.0` commit after authenticating with `gh auth login -h github.com`, then verify the remote head before creating `v0.3.0-rc1`.
+- Create the pre-release tag and GitHub Release only on the verified final head. Upload the rebuilt wheel, sdist and SHA-256 manifest.
 - Keep ChatGPT remote MCP `NOT_VERIFIED` until an eligible account and authorized endpoint complete a real initialization and representative call.
 
 The v0.3.0 candidate is usable for local MCP, provider-backed reconstructed research, durable blocked Agent tasks, QuantStats analysis and optional PyPortfolioOpt computation. External model authentication, strict SEC PIT evidence, and remote ChatGPT acceptance remain open gates.

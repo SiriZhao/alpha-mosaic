@@ -1,6 +1,7 @@
 """Consistent CLI over ApplicationService."""
 
 import json
+from datetime import date
 from pathlib import Path
 
 import typer
@@ -25,6 +26,65 @@ def doctor() -> None:
     output(ApplicationService().status())
 
 
+@app.command("research-demo")
+def research_demo(sessions: int = typer.Option(504, min=80, max=2000), seed: int = 42) -> None:
+    """Register clearly labelled synthetic data without network access."""
+    output(ApplicationService().research_demo(sessions, seed))
+
+
+@app.command("experiment")
+def run_experiment(config: Path = typer.Argument(..., exists=True, dir_okay=False)) -> None:
+    """Run a bounded local experiment from a versioned JSON configuration."""
+    result = ApplicationService().research_experiment(json.loads(config.read_text(encoding="utf-8")))
+    output({k: result.get(k) for k in ("experiment_id", "status", "acceptance", "analysis", "error")})
+    if result["status"] != "COMPLETED":
+        raise typer.Exit(1)
+
+
+@app.command("experiments")
+def research_experiments() -> None:
+    """List successful, interrupted and failed local experiments."""
+    output(ApplicationService().research_experiments())
+
+
+@app.command("plan-research")
+def plan_research(config: Path = typer.Argument(..., exists=True, dir_okay=False)) -> None:
+    """Freeze an explicit bounded experiment grid before inspecting its results."""
+    output(ApplicationService().plan_research(json.loads(config.read_text(encoding="utf-8"))))
+
+
+@app.command("run-research-plan")
+def run_research_plan(plan_id: str) -> None:
+    """Execute a frozen local plan with per-worker deadlines and a durable audit."""
+    service = ApplicationService()
+    result = service.run_research_plan(plan_id)
+    output(service.research_plan_report(plan_id))
+    if result["status"] != "COMPLETED":
+        raise typer.Exit(1)
+
+
+@app.command("research-plans")
+def research_plans() -> None:
+    """List locally frozen research plans without executing them."""
+    output(ApplicationService().research_plans())
+
+
+@app.command("reconcile-research-plan")
+def reconcile_research_plan(plan_id: str) -> None:
+    """Inspect and close interrupted saved attempts; never execute or retry trials."""
+    service = ApplicationService()
+    try:
+        state = service.reconcile_research_plan(plan_id)
+    except (ValueError, OSError) as exc:
+        output({"status": "RECONCILIATION_BLOCKED", "reason": str(exc)})
+        raise typer.Exit(1) from exc
+    try:
+        output(service.research_plan_report(plan_id))
+    except (ValueError, OSError) as exc:
+        output({**state, "report_status": "BLOCKED", "report_error": str(exc)})
+        raise typer.Exit(1) from exc
+
+
 @app.command()
 def providers() -> None:
     """Installed provider capabilities and availability boundaries."""
@@ -35,6 +95,60 @@ def providers() -> None:
 def integrations() -> None:
     """List upstream and commercial integration status without making network calls."""
     output(ApplicationService().integrations())
+
+
+@app.command()
+def frameworks() -> None:
+    """Audit external framework maturity without installing optional dependencies."""
+    output(ApplicationService().framework_matrix())
+
+
+@app.command("agent-capabilities")
+def agent_capabilities() -> None:
+    """Inspect external Agent runtimes and durable task evidence without submitting work."""
+    output(ApplicationService().agent_capabilities())
+
+
+@app.command("agent-task-status")
+def agent_task_status(task_id: str) -> None:
+    """Read a durable external Agent task state."""
+    output(ApplicationService().agent_task_status(task_id))
+
+
+@app.command("agent-submit")
+def agent_submit(prompt: str, idempotency_key: str) -> None:
+    """Submit one bounded external Agent research prompt."""
+    output(ApplicationService().submit_agent_research(prompt, idempotency_key))
+
+
+@app.command("agent-cancel")
+def agent_cancel(task_id: str) -> None:
+    """Request cancellation without retrying the external task."""
+    output(ApplicationService().cancel_agent_task(task_id))
+
+
+@app.command("agent-task-result")
+def agent_task_result(task_id: str) -> None:
+    """Read a terminal external Agent result and its evidence."""
+    output(ApplicationService().agent_task_result(task_id))
+
+
+@app.command("portfolio-optimizer")
+def portfolio_optimizer(config: Path = typer.Argument(..., exists=True, dir_okay=False)) -> None:
+    """Run the optional PyPortfolioOpt adapter from a fixed dated-price JSON input."""
+    payload = json.loads(config.read_text(encoding="utf-8"))
+    service = ApplicationService()
+    dates = [date.fromisoformat(value) for value in payload["dates"]]
+    output(
+        service.optimize_portfolio(
+            payload["prices"],
+            dates,
+            lower_bound=payload.get("lower_bound", 0.0),
+            upper_bound=payload.get("upper_bound", 1.0),
+            data_quality=payload.get("data_quality", "MISSING"),
+            source_references=payload.get("source_references"),
+        )
+    )
 
 
 @app.command()
@@ -57,15 +171,21 @@ def scan(
     symbols: str | None = None,
     universe_file: Path | None = typer.Option(None, exists=True, dir_okay=False),
     evaluate: bool = True,
+    strata_json: str | None = None,
 ) -> None:
     """Discover a live US pool or use an explicit list; save JSON/Markdown research."""
-    if symbols is not None and universe_file is not None:
+    if sum(value is not None for value in (symbols, universe_file, strata_json)) > 1:
         raise typer.BadParameter("choose symbols or universe-file")
     service = ApplicationService()
     try:
         universe = (
             UniverseManager(service.provider).imported(universe_file) if universe_file else None
         )
+        if strata_json:
+            strata = json.loads(strata_json)
+            if not isinstance(strata, dict) or any(not isinstance(values, list) or any(not isinstance(symbol, str) for symbol in values) for values in strata.values()):
+                raise ValueError("strata-json must map style names to symbol arrays")
+            universe = UniverseManager(service.provider).stratified(strata, universe_limit)
         report = service.scan(
             universe_limit,
             top,
@@ -83,6 +203,28 @@ def scan(
     )
     if report.status == Status.EMPTY:
         raise typer.Exit(2)
+
+
+@app.command()
+def opportunities(
+    mode: str = typer.Option("FAST", case_sensitive=False),
+    universe_limit: int = typer.Option(30, min=1, max=100),
+    top: int = typer.Option(10, min=1, max=10),
+    deep: int = typer.Option(3, min=1, max=3),
+    pool: str = typer.Option("BROAD_LIQUIDITY"),
+    symbols: str | None = None,
+    resume: bool = typer.Option(False, help="Resume the same-day checkpoint when available"),
+) -> None:
+    """Run bounded universe discovery, ranking and optional top-three research."""
+    try:
+        result = ApplicationService().discover_opportunities(
+            mode.upper(), universe_limit, top, deep, pool.upper(),
+            [x.strip().upper() for x in symbols.split(",")] if symbols else None,
+            resume,
+        )
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    output(result)
 
 
 @app.command()
@@ -123,15 +265,28 @@ def forward_init(initial_cash: float = 100_000) -> None:
     output(ApplicationService().initialize_forward(initial_cash))
 
 
+@app.command("forward-evaluate")
+def forward_evaluate(signal_id: str) -> None:
+    """Evaluate one frozen signal using newly fetched provider observations."""
+    output(ApplicationService().evaluate_forward(signal_id))
+
+
 @app.command()
-def report() -> None:
+def report(run_id: str | None = None, finalize: bool = False) -> None:
     """Query the latest validated local report (no new request)."""
-    output(ApplicationService().latest_report())
+    service = ApplicationService()
+    if finalize:
+        if run_id is None:
+            raise typer.BadParameter("finalize requires explicit run-id")
+        output({"report_directory": str(service.store.finalize(run_id))})
+    else:
+        result = service.store.get(run_id) if run_id else service.store.latest()
+        output(result.model_dump(mode="json") if result else {"status": "NO_REPORT"})
 
 
 @mcp_app.command("serve")
 def mcp_serve() -> None:
-    """Serve the six bounded read-only tools over local stdio."""
+    """Serve the bounded research and status tool surface over local stdio."""
     from alphamosaic.mcp.server import create_server
 
     create_server().run(transport="stdio")

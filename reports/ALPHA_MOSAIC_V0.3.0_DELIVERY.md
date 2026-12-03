@@ -88,7 +88,7 @@ Status is `COMPUTED`. PyPortfolioOpt performed the constrained minimum-volatilit
 - `pip-audit` was installed and attempted. The PyPI advisory request timed out through the configured `127.0.0.1:7897` proxy, so no vulnerability conclusion is made from that incomplete audit.
 - Wheel and sdist were built from the final source as `alphamosaic-0.3.0rc1-py3-none-any.whl` and `alphamosaic-0.3.0rc1.tar.gz`.
 - Final SHA-256 values are recorded in `dist/SHA256SUMS.txt`.
-- Wheel SHA-256 is `01ab856900404145ed27b5c30193f152d3d0018ff4d3d8c24bc64a3c6cc4bad0` and sdist SHA-256 is `2a3d5c475c93580bfb778beabcc0b32643de5ddd876584670afa45b9d310ce5e`.
+- Wheel SHA-256 is `01ab856900404145ed27b5c30193f152d3d0018ff4d3d8c24bc64a3c6cc4bad0` and sdist SHA-256 is `205a94619b46bbf0ef7fdc71308461fb696103c3d74239aaf04e1dd675368567`.
 - A fresh Python 3.12 environment installed the wheel with resolved base dependencies. It imported `alphamosaic.__version__ == 0.3.0rc1` from site-packages and passed CLI help startup.
 - `scripts/verify_wheel.py` passed from the clean wheel environment with optional OpenBB, QuantStats, Streamlit and Plotly packages absent. The offline experiment, typed cash benchmark, frozen plan, payment cases, RAW-weekly cases and reconciliation cases all completed with broker disabled.
 

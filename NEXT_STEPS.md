@@ -1,3 +1,21 @@
+# Next steps (2026-12-03)
+
+## v0.3.0-rc1 publication
+
+- Authenticate GitHub CLI in an external terminal with `gh auth login -h github.com`, then verify `gh auth status` without exposing the token.
+- Push `release/v0.3.0` and confirm the remote head equals the reviewed local commit. Recheck PR #7 CI on that exact head.
+- Create and push the annotated `v0.3.0-rc1` tag only on the verified head.
+- Run `gh release create v0.3.0-rc1 --prerelease --verify-tag` with the wheel, sdist, `SHA256SUMS.txt` and `docs/releases/v0.3.0-rc1.md` assets. Keep the Release out of the latest stable channel.
+- Record the remote head, tag, Release URL and CI run in the delivery report after publication.
+
+## Remaining integration gates
+
+- Keep TradingAgents at `ADAPTER_PRESENT`/`UNAVAILABLE` until WSL can launch the pinned official 1.0.1 CLI and the user completes any required OAuth flow. Do not retry the recorded blocked task automatically.
+- Supply an authorized SEC contact User-Agent before a bounded NVDA companyfacts and filing check. Keep all contact identity and credentials out of reports and Git.
+- Run `pip-audit` in an environment with reachable advisory services and retain its complete output.
+- Keep reconstructed OpenBB and portfolio results separate from PIT-qualified data and model inference.
+- Keep ChatGPT remote MCP `NOT_VERIFIED` until an eligible account and authorized endpoint complete a real initialization and representative call.
+
 # Next steps (2026-12-01)
 
 ## v0.3.0-rc1 delivery gates

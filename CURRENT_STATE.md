@@ -1,3 +1,29 @@
+# Current state (2026-12-03)
+
+## Alpha Mosaic v0.3.0-rc1 publication pass
+
+The isolated `release/v0.3.0` worktree contains the reviewed release
+documentation commit `3120134a48dbd2ad98bb872a57ef4374b19ea7c8`. The remote branch remains at
+`b1cd1695cd59ca8abfe0b19fa1dfbb4e2a00fdc3` because the local Git credential
+helper reports an invalid GitHub CLI token. Draft PR #7 targets `main` and
+currently evaluates the remote predecessor. PR #6 remains the open Draft
+v0.2.0 predecessor and was not merged or closed. The dirty root worktree and
+all parallel worktrees remain untouched.
+
+- The elevated Python 3.12 regression passed **502 tests** with four existing
+  `exchange_calendars`/NumPy deprecation warnings. Ruff, Pyright, lock check,
+  local 37-tool MCP smoke, five-Skill validator, plugin validator and staged
+  secret scan passed.
+- The final local artifacts are `dist/alphamosaic-0.3.0rc1-py3-none-any.whl`,
+  `dist/alphamosaic-0.3.0rc1.tar.gz` and `dist/SHA256SUMS.txt`. Their hashes
+  are `01ab856900404145ed27b5c30193f152d3d0018ff4d3d8c24bc64a3c6cc4bad0`
+  and `205a94619b46bbf0ef7fdc71308461fb696103c3d74239aaf04e1dd675368567`.
+- The remote CI run `47069481358` passed all four platform and quality jobs on
+  remote predecessor `b1cd169`. It is not evidence for the unpushed local
+  commit. `pip-audit` could not reach PyPI through the configured proxy.
+- No `v0.3.0-rc1` tag or GitHub Release exists. TradingAgents WSL2 execution,
+  OAuth, SEC EDGAR and remote ChatGPT MCP remain unverified.
+
 # Current state (2026-12-01)
 
 ## Alpha Mosaic v0.3.0-rc1 integration candidate

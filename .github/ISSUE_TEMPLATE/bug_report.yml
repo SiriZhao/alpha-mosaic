@@ -27,7 +27,7 @@ body:
     attributes:
       label: Versions and platform
       description: Include the AlphaMosaic version or commit, operating system and relevant host version, if known.
-      placeholder: AlphaMosaic 0.5.0, Windows 11, Codex, local stdio
+      placeholder: AlphaMosaic x.y.z, Windows 11, Codex, local stdio
     validations:
       required: true
   - type: textarea

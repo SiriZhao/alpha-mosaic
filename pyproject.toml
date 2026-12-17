@@ -72,6 +72,8 @@ venvPath = "."
 venv = ".venv"
 
 [tool.pytest.ini_options]
+# Keep offline study modules importable from both pytest entry points.
+pythonpath = ["."]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 addopts = "-ra"

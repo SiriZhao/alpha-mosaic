@@ -14,6 +14,8 @@
 - Python 3.12.14，uv 锁文件、Ruff 和 Pyright 通过。完整离线测试 **645 passed, 2 skipped**。单独显式启用的 Yahoo 与 Market History 网络测试 **2 passed**。两轮各有 4 条日历依赖弃用警告。100 日三资产固定样本重复回放一致，仅为软件验证。锁定依赖的 pip-audit 当次未报告已知漏洞。
 - 0.6.0 基础 wheel 在空目录独立安装，依赖一致性、doctor、固定样本股息与对账、周线实验通过。接入包嵌入的 wheel 与单独构建的 wheel 字节一致。干净环境通过 stdio 检查精简版 10 个和完整版 39 个工具，五条新规则的选股证据与存档一致，CLI 与 MCP 的情景差额和未冻结状态一致。30 个报告文件校验值不变。
 - Codex 0.178.0、Claude Code 2.1.351、OpenCode 1.19.6 分别在隔离项目通过 Skill 发现和 MCP 连接。Codex 通过原生协议完成 100 日公开行情研究，并核对滑点情景。宿主付费模型调用 `NOT_RUN`，自然语言自动选用和远程 ChatGPT 接入 `NOT_VERIFIED`。
+- 在全新隔离目录核对原版 0.5.0 接入包的公开摘要，安装后原地升级 0.6.0，再次运行接入命令没有额外变动。新接入包的 10 项工具握手通过，断开后 3 份旧客户端配置及原研究副本的 6 个文件字节不变。
+- 首次[分支 CI](https://github.com/SiriZhao/alpha-mosaic/actions/runs/50105425359) 的三个基础平台通过，质量检查在收集用例时找不到离线研究模块。在 Windows 用相同控制台入口复现。仅为 pytest 声明仓库根导入路径，解决控制台入口与模块入口的差异。该改动不改变已发布研究数据或应用运行路径。
 - 中英文离线页在 Chrome 159、320/390/768/1360 像素视口下核验 2,336 个组合。未发现横向溢出和主动远端请求。页面随包分发。远程构建与部署记录见 [GitHub Actions](https://github.com/SiriZhao/alpha-mosaic/actions)，最终文件摘要见 [SHA-256 清单](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.6.0/SHA256SUMS-0.6.0.txt)。
 
 ---

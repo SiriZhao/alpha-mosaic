@@ -129,6 +129,16 @@
     "alphamosaic-agent-0.6.0.pyz": "2eae5d94669bb179a35c88d6008c96dc499235a59cfef1491664c82dd18635f0",
     "alphamosaic-research-0.6.0.html": "9b185a3be7dd3239cd986f27b7067de3a3ad1a8e43f15f5efe707425bb82929e"
   },
+  "upgrade_rehearsal": {
+    "scope": "TEMPORARY_PROJECT_ONLY",
+    "from_version": "0.5.0",
+    "from_connector_sha256": "32fde1ea66a7737b361b6a4e28c3b312e7493789266a6aef57e0c719da4333d2",
+    "to_version": "0.6.0",
+    "idempotent_reconnect": true,
+    "agent_tools": 10,
+    "prior_config_files_preserved_after_disconnect": 3,
+    "prior_report_files_preserved_after_disconnect": 6
+  },
   "model_turns": "NOT_RUN",
   "remote_chatgpt": "NOT_VERIFIED",
   "broker_enabled": false

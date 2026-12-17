@@ -1,0 +1,235 @@
+{
+  "started": "2026-12-17T12:39:28.612151+00:00",
+  "lab": "runtime/host-lab/e5add5c49c3b",
+  "installer": "alphamosaic-agent-0.5.0.pyz",
+  "sha256": "32fde1ea66a7737b361b6a4e28c3b312e7493789266a6aef57e0c719da4333d2",
+  "model_turns": "NOT_RUN",
+  "scope": "CLI skill discovery and MCP connection; calls only where listed",
+  "hosts": {
+    "codex": {
+      "status": "PASS",
+      "skill": "skills/list",
+      "mcp": "CONNECTED",
+      "calls": {
+        "research_recall": "READY",
+        "get_forward_performance": "NOT_CONFIGURED"
+      },
+      "version": "0.178.0",
+      "tool_count": 10,
+      "broker_enabled": false,
+      "live": {
+        "status": "PASS",
+        "job_id": "9e4965fbf234403ba978dab8e21fae14",
+        "symbols": [
+          "AAPL",
+          "MSFT",
+          "JPM"
+        ],
+        "extended": false,
+        "freeze": false,
+        "polls": 7,
+        "job_status": "READY",
+        "run_id": "2fca88662ffc4b408181ed24b8a1c4e3",
+        "cutoff": "2026-12-17T12:40:01.097637+00:00",
+        "acceptance": "REAL_DATA",
+        "study_status": "COMPLETED",
+        "evidence": {
+          "overview": {
+            "status": "READY",
+            "compact_utf8_bytes": 2782,
+            "evidence_refs": [
+              "study.json#/ranking",
+              "study.json#/exclusions",
+              "study.json#/benchmark_validity"
+            ],
+            "ranking": [
+              "AAPL",
+              "MSFT",
+              "JPM"
+            ],
+            "scan_status": "PARTIAL",
+            "exclusions": []
+          },
+          "stock:AAPL": {
+            "status": "READY",
+            "compact_utf8_bytes": 2412,
+            "evidence_refs": [
+              "report.json#/report/source_batches/AAPL/bars/99",
+              "study.json#/ranking/0",
+              "report.json#/report/candidates/0/factor_evidence",
+              "study.json#/research/0"
+            ],
+            "session": "2026-12-16",
+            "data_quality": "HISTORICAL",
+            "source": "Market History",
+            "adjustment_policy": "RAW"
+          },
+          "stock:MSFT": {
+            "status": "READY",
+            "compact_utf8_bytes": 2427,
+            "evidence_refs": [
+              "report.json#/report/source_batches/MSFT/bars/99",
+              "study.json#/ranking/1",
+              "report.json#/report/candidates/1/factor_evidence",
+              "study.json#/research/1"
+            ],
+            "session": "2026-12-16",
+            "data_quality": "HISTORICAL",
+            "source": "Market History",
+            "adjustment_policy": "RAW"
+          },
+          "stock:JPM": {
+            "status": "READY",
+            "compact_utf8_bytes": 2420,
+            "evidence_refs": [
+              "report.json#/report/source_batches/JPM/bars/99",
+              "study.json#/ranking/2",
+              "report.json#/report/candidates/2/factor_evidence",
+              "study.json#/research/2"
+            ],
+            "session": "2026-12-16",
+            "data_quality": "HISTORICAL",
+            "source": "Market History",
+            "adjustment_policy": "RAW"
+          },
+          "portfolio": {
+            "status": "READY",
+            "compact_utf8_bytes": 1564,
+            "evidence_refs": [
+              "study.json#/portfolio"
+            ],
+            "risk": "COMPUTED"
+          },
+          "strategy": {
+            "status": "READY",
+            "compact_utf8_bytes": 2715,
+            "evidence_refs": [
+              "study.json#/parameters",
+              "study.json#/strategy",
+              "study.json#/strategy/result/benchmarks",
+              "study.json#/strategy/result/walk_forward"
+            ],
+            "replay_status": "COMPLETED",
+            "observations": 100,
+            "fills": 2,
+            "benchmarks": [
+              "QQQM",
+              "SPY"
+            ],
+            "walk_forward": "BLOCKED",
+            "reason": "INSUFFICIENT_OOS_SAMPLE"
+          },
+          "sources": {
+            "status": "READY",
+            "compact_utf8_bytes": 2202,
+            "evidence_refs": [
+              "report.json#/report/evidence/0",
+              "report.json#/report/evidence/1",
+              "report.json#/report/evidence/2",
+              "report.json#/report/evidence/3",
+              "report.json#/report/evidence/4"
+            ],
+            "providers": [
+              {
+                "symbol": "AAPL",
+                "source": "Market History",
+                "status": "OK",
+                "row_count": 100,
+                "data_quality": "HISTORICAL"
+              },
+              {
+                "symbol": "MSFT",
+                "source": "Market History",
+                "status": "OK",
+                "row_count": 100,
+                "data_quality": "HISTORICAL"
+              },
+              {
+                "symbol": "JPM",
+                "source": "Market History",
+                "status": "OK",
+                "row_count": 100,
+                "data_quality": "HISTORICAL"
+              },
+              {
+                "symbol": "SPY",
+                "source": "Market History",
+                "status": "OK",
+                "row_count": 100,
+                "data_quality": "HISTORICAL"
+              },
+              {
+                "symbol": "QQQM",
+                "source": "Market History",
+                "status": "OK",
+                "row_count": 100,
+                "data_quality": "HISTORICAL"
+              }
+            ]
+          }
+        },
+        "bundle": "runtime/host-lab/e5add5c49c3b/home/.alphamosaic/ide/workspaces/53032305642e23f104b8/research/reports/2fca88662ffc4b408181ed24b8a1c4e3",
+        "recall": {
+          "status": "READY",
+          "matched": 1,
+          "compact_utf8_bytes": 354
+        },
+        "scenario": {
+          "status": "READY",
+          "compact_utf8_bytes": 4279,
+          "evidence_refs": [
+            "study.json#/parameters",
+            "study.json#/strategy",
+            "report.json#/report/source_batches"
+          ],
+          "versions": {
+            "study": "0.5.0",
+            "runtime": "0.5.0"
+          },
+          "baseline_slippage_bps": 5,
+          "scenario_slippage_bps": 10.0,
+          "observations": 100,
+          "delta_reconciled": true
+        }
+      }
+    },
+    "claude": {
+      "status": "PASS",
+      "skill": "initialize.commands",
+      "mcp": "CONNECTED",
+      "calls": {},
+      "version": "2.1.348",
+      "tool_count": 10
+    },
+    "opencode": {
+      "status": "PASS",
+      "skill": "debug skill",
+      "mcp": "CONNECTED",
+      "calls": {},
+      "version": "1.19.6"
+    }
+  },
+  "installation": "PASS",
+  "status": "PASS",
+  "live_requested": true,
+  "finished": "2026-12-17T12:40:17.082592+00:00",
+  "release_files_sha256": {
+    "alphamosaic-agent-0.5.0.pyz": "32fde1ea66a7737b361b6a4e28c3b312e7493789266a6aef57e0c719da4333d2",
+    "alphamosaic-0.5.0-py3-none-any.whl": "c34be1b8313ae3ecca2f8f90297ff069db6d75626cd4216e7061bb56285094e0",
+    "alphamosaic-0.5.0.tar.gz": "973e005b773f9905082455340471e844bfbca1aa75c3608db0eadff7a3508124"
+  },
+  "isolated_wheel": {
+    "source_kind": "INSTALLED_PACKAGE",
+    "status": "PASSED",
+    "optional": {
+      "openbb-core": "NOT_INSTALLED",
+      "quantstats": "NOT_INSTALLED",
+      "streamlit": "NOT_INSTALLED",
+      "plotly": "NOT_INSTALLED"
+    },
+    "python": "3.12.14",
+    "fifo_reconciliation": "PASSED",
+    "acceptance": "FIXTURE",
+    "broker_enabled": false
+  }
+}

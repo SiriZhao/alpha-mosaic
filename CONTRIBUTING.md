@@ -1,9 +1,56 @@
-# Contributing
+# Contributing to AlphaMosaic
 
-Read AGENTS.md, BACKTEST_ASSUMPTIONS.md and RESEARCH_METHODOLOGY.md. Preserve one ApplicationService and dependency direction. Financial correctness, data provenance and causal availability precede features or speed.
+A small reproduction is a great first contribution. Show us a misleading ranking, a host that cannot find the Skill, or a report that needs a clearer explanation. For sensitive findings, follow the [security policy](SECURITY.md).
 
-Use Python3.12, a codex/ development branch and an isolated worktree. Preserve unknown local changes/data; never reset, clean, force-push or rewrite shared history. Reproduce defects with meaningful failing tests, fix the cause, run the required checks in TESTING.md and update CURRENT_STATE/NEXT_STEPS plus evidence. Stage explicit reviewed paths and scan staged blobs. No fixture success may replace a network failure.
+## Find the right place
 
-Strategies need a hypothesis, data requirements, fixed formula/parameters, rebalance rule, failure conditions, cost assumptions and validation plan. Keep all attempted experiments and holdout contamination history. Never use a good-looking backtest to invent probabilities or claim demonstrated alpha.
+| If you're changing… | Start here | What to check |
+| --- | --- | --- |
+| How the host investigates a question | [Native Skill](skills/alphamosaic/SKILL.md) | Try a follow-up that reuses a report and one request that should leave the Skill idle. |
+| Installation or host settings | [Workspace installer](install.py) | Use a disposable workspace. Check connection, upgrade and removal with existing unrelated settings. |
+| MCP tools or CLI behavior | [ApplicationService](src/alphamosaic/core/service.py) and [MCP server](src/alphamosaic/mcp/server.py) | Keep orchestration shared. Test actual tool results, cancellation or failure paths, and protocol-only stdout. |
+| Data, factors or replay | [Research methodology](docs/reference/RESEARCH_METHODOLOGY.md) and [backtest assumptions](docs/reference/BACKTEST_ASSUMPTIONS.md) | Add a counterexample involving missing data, the research cutoff or execution costs. |
 
-Do not contribute broker execution routes, account secrets, paid provisioning, copied incompatible source, unlicensed provider data or arbitrary tool-executable code. New dependencies require actual version/license review. CI must use public-authorized or clearly synthetic inputs without personal credentials.
+## Run locally
+
+Use Python 3.12 and uv. From a clean checkout, start with the native agent tests. They exercise the MCP contract with explicit test data and require no paid account.
+
+```sh
+uv lock --check
+uv sync --locked --dev
+uv run --no-sync pytest -q tests/test_native_skill.py tests/test_agent_profile.py tests/test_agent_install.py
+```
+
+For the broader checks, follow the [CI workflow](.github/workflows/ci.yml). These commands cover the development environment, tool contracts and build.
+
+```sh
+uv sync --locked --all-extras --dev
+uv run --no-sync ruff check .
+uv run --no-sync pyright
+uv run --no-sync pytest -q -W error::RuntimeWarning
+uv run --no-sync python scripts/validate_skills.py
+uv run --no-sync python scripts/validate_plugin.py
+uv run --no-sync alphamosaic doctor
+uv run --no-sync python scripts/mcp_smoke.py
+uv build
+```
+
+For packaging changes, follow CI's clean wheel and connector checks in fresh directories. The [agent smoke test](scripts/agent_smoke.py) starts the server configured in a trusted test workspace. It does not run the host model. Keep network checks opt-in and separate from fixture results. Report which host, platform and data source you actually exercised.
+
+## Make research changes reproducible
+
+- Keep missing financial values null. Preserve the source, timezone-aware timestamps, price basis and data quality. Test that observations known after the cutoff cannot affect results. A provider failure must stay visible.
+- For a strategy, state the hypothesis, universe, parameters, rebalance rule, costs, benchmark and failure conditions. Record attempted variants and any reuse of the holdout. A historical replay alone cannot establish future returns.
+- Keep host notes labeled `MODEL_INFERENCE` and separate from market observations. Stay within research and paper evaluation. Do not add account access, trading routes, generic shell execution or arbitrary file reads.
+
+## Send a pull request
+
+Work on a focused branch and preserve existing changes. Include a regression test for a bug or a before-and-after example for a workflow change. For new dependencies, explain the need, check the license and update `uv.lock` with the manifest. Data redistribution rights need a separate review.
+
+Review the [engineering rules](AGENTS.md). Stage only the files you intend to publish. Inspect the staged diff for personal paths, host configuration, credentials and provider data, then run the checks below. A clean scan still needs human review.
+
+```sh
+git diff --cached --check
+git diff --cached
+uv run --no-sync python scripts/secret_scan.py --staged
+```

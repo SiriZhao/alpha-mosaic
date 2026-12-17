@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest a research workflow, data integration or improvement to the agent experience.
+title: "[Idea] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use public examples and omit personal holdings, account details, credentials and licensed data.
+        AlphaMosaic focuses on research and paper evaluation. For vulnerabilities, use [private reporting](https://github.com/SiriZhao/alpha-mosaic/security).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What research question is hard to answer today?
+      description: Describe the workflow and where you get stuck. Name the host or interface if it matters.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a useful result look like?
+      description: Give an example request and explain how you would tell that the result is correct.
+      placeholder: |
+        Compare two reports with different cutoffs. Show which holdings changed and which data were missing at each cutoff.
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Alternatives and constraints
+      description: Share any workaround, public documentation, data rights, costs or edge cases that would affect the design.

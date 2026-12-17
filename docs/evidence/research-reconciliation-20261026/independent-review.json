@@ -14,7 +14,7 @@
     "tests": "36",
     "time": "77.075",
     "timestamp": "2026-10-26T18:48:41.781840+08:00",
-    "hostname": "YOGA"
+    "hostname": "[HOST]"
   },
   "actual_junction_and_owned_parent_termination": true,
   "source_edits": false,

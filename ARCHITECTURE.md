@@ -41,7 +41,7 @@ Provider health is reported separately from research validity. Model output is `
 
 The integration registry distinguishes adapter presence, installation, configuration, connection, computation, and result validation. A registry entry or successful MCP initialization is discovery evidence only. Each workflow records the framework and data source it actually used. The current TradingAgents upstream interface differs from the legacy Python adapter, so that adapter is disabled for incompatible versions. Optional commercial services remain separate from open-source projects.
 
-See [INTEGRATIONS.md](INTEGRATIONS.md) and the [2026-11-30 upstream landscape](docs/INTEGRATION_LANDSCAPE_2026-11-30.md) for decisions and observed states.
+See [INTEGRATIONS.md](docs/reference/INTEGRATIONS.md) and the [2026-11-30 upstream landscape](docs/INTEGRATION_LANDSCAPE_2026-11-30.md) for decisions and observed states.
 
 ## Connection modes
 

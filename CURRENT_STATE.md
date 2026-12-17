@@ -4,9 +4,13 @@
 
 分支 `codex/native-agent-v050` 从 0.4.0 提交 `cb7946fb6d310872e4d3666590f69dcd6df86f77` 创建。原开发工作区和三个宿主的全局配置保持不变。接入包内含 Skill、基础 wheel 和锁定依赖清单。首次使用需要 uv 和下载依赖的网络条件。没有常驻进程、付费模型或券商账户要求。
 
+## 发行范围
+
+本页保留 0.5.0 的原始软件验收。公开发行版在此基础上调整了包元数据、说明文档和源码包内容，未修改研究引擎、原生 Skill 或 MCP 实现。发行文件的实际哈希以 [v0.5.0 的 SHA-256 清单](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.5.0/SHA256SUMS-0.5.0.txt) 为准。另见 [公开页面验收](https://github.com/SiriZhao/alpha-mosaic/actions) 和 [版本发布记录](https://github.com/SiriZhao/alpha-mosaic/releases/tag/v0.5.0)。
+
 ## 真实宿主
 
-执行 `python scripts/verify_agent_hosts.py --bundle dist/alphamosaic-agent-0.5.0.pyz --live`，每轮新建项目、宿主配置和缓存。接入包 SHA-256 为 `2ec3a6ba3f3a90a247a50aed1e7508e872d27e3d0739023cebb663daba252317`。
+执行 `python scripts/verify_agent_hosts.py --bundle dist/alphamosaic-agent-0.5.0.pyz --live`，每轮新建项目、宿主配置和缓存。首次本地验收时的候选包 SHA-256 为 `2ec3a6ba3f3a90a247a50aed1e7508e872d27e3d0739023cebb663daba252317`。
 
 | Windows 客户端 | 实际检查 | 边界 |
 |---|---|---|
@@ -28,4 +32,4 @@
 
 - Windows Python 3.12.14 开启两个真实行情用例，577 通过。WSL Ubuntu 24.04 Python 3.12.3 从源码包新建环境，575 通过，2 个联网用例按默认策略跳过。各有 4 条 exchange_calendars 与 NumPy 弃用警告。
 - 锁文件、Ruff、Pyright、Skill 格式、兼容插件、旧版 39 工具 MCP 握手及调用、空环境 wheel、CLI doctor 和锁定依赖 pip-audit 检查通过。独立 wheel 的实验、股息、周线及恢复检查使用 `FIXTURE`。
-- 中文及含空格路径已验证新接入、重复接入与移除。更新项目配置保留既有其他服务。报告、原始行情及运行缓存未打入发行包。未执行远程 CI 或 macOS 验收。
+- 中文及含空格路径已验证新接入、重复接入与移除。更新项目配置保留既有其他服务。报告、原始行情及运行缓存未打入发行包。上述本机验收未包括 GitHub CI 和 macOS，云端检查按提交单独记录。

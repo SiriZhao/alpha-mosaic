@@ -1,129 +1,73 @@
-# AlphaMosaic 0.5.0 · Equity research in your agent
+<p align="center">
+  <img src="docs/assets/alpha-mosaic-mark.svg" alt="AlphaMosaic · Quant research inside your agent" width="100%">
+</p>
 
-[简体中文](README.zh-CN.md) · [Verified results](CURRENT_STATE.md) · [Native Skill](skills/alphamosaic/SKILL.md)
+<p align="center">
+  <a href="https://github.com/SiriZhao/alpha-mosaic/releases/latest"><img src="https://img.shields.io/github/v/release/SiriZhao/alpha-mosaic?color=16776c&amp;label=release" alt="Latest release"></a>
+  <a href="https://github.com/SiriZhao/alpha-mosaic/actions/workflows/ci.yml"><img src="https://github.com/SiriZhao/alpha-mosaic/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI on main"></a>
+  <a href="skills/alphamosaic/SKILL.md"><img src="https://img.shields.io/badge/Agent_Skill-MCP-575cc5" alt="Agent Skill + MCP"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-426080" alt="Apache 2.0"></a>
+</p>
 
-Ask Codex, Claude Code or OpenCode to research US equities. Your host model plans the investigation, checks primary sources, challenges the thesis and explains its conclusions. AlphaMosaic supplies verified market snapshots, ranking, risk attribution and costed replay through local MCP tools. Use your existing host account. No second model subscription, global Python package, browser or persistent service is required.
+<p align="center">
+  <b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="https://sirizhao.github.io/alpha-mosaic/">Interactive example</a> · <a href="docs/guide.md">Guide</a> · <a href="docs/research-walkthrough.md">Research notebook</a>
+</p>
+
+**Ask your agent to test an investment idea, then change one assumption.** AlphaMosaic gives Codex, Claude Code and OpenCode a shared research Skill and ten local MCP tools for US equities. The host model decides what to investigate and explains the evidence. The tools fetch daily prices, compute factors and replay strategies on the same verified snapshot.
+
+No extra model key, brokerage connection or always-on server is needed. Your usual host and market data terms still apply.
 
 ## Connect a workspace
 
-With [uv](https://docs.astral.sh/uv/) available, run **one** command from the folder you want to open in your IDE. Substitute the path to the release connector or source checkout.
+1. Download [the 0.5.0 connector](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.5.0/alphamosaic-agent-0.5.0.pyz) into your research folder. [Verify its SHA-256](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.5.0/SHA256SUMS-0.5.0.txt).
+2. With [uv](https://docs.astral.sh/uv/) on your PATH, run this command **in that folder**.
 
-```bash
-uv run --no-project --python 3.12 python /path/to/alphamosaic-agent-0.5.0.pyz --host all
+```sh
+uv run --no-project --python 3.12 python alphamosaic-agent-0.5.0.pyz --host all
 ```
 
-```bash
-uv run --no-project --script /path/to/alpha-mosaic/install.py --host all
-```
+3. Open the folder in your IDE. Review the project configuration and start a new session.
 
-From this repository, `uv run --no-project --script install.py --project ../research` connects all three hosts to a new or existing research folder. Choose `--host codex`, `--host claude` or `--host opencode` to connect just one. The connector stages the bundled wheel and locked base dependencies in a private cache and probes the server. Keep uv available. The original archive or checkout can be moved afterwards.
+| Host | Choose just this host | Start a conversation |
+|---|---|---|
+| Codex | `--host codex` | `$alphamosaic` in a trusted project |
+| Claude Code | `--host claude` | `/alphamosaic` after accepting the project MCP |
+| OpenCode | `--host opencode` | Ask to use `alphamosaic`. Check with `opencode mcp list`. |
 
-| Host | Project Skill | Local server | Getting started |
-|---|---|---|---|
-| [Codex](https://developers.openai.com/codex/mcp/) | `.agents/skills/alphamosaic` | `.codex/config.toml` | Open a trusted project in a new session and use `$alphamosaic` |
-| [Claude Code](https://code.claude.com/docs/en/mcp) | `.claude/skills/alphamosaic` | `.mcp.json` | Approve project MCP and use `/alphamosaic` |
-| [OpenCode](https://opencode.ai/docs/skills/) | Shared `.agents/skills/alphamosaic` | `opencode.json` or existing `opencode.jsonc` | Ask for alphamosaic and check `opencode mcp list` |
+The connector stages the Skill and a locked Python environment, leaving global IDE settings alone. The host starts the tools when needed. [Install from source, configure providers or disconnect](docs/guide.md).
 
-Project settings contain local absolute paths. Keep them out of shared commits. Reconnect to upgrade or append `--remove` to disconnect and retain research. Existing unrelated servers and comments survive updates. OpenCode format follows existing settings or the local major version. Override with `--opencode-version 1` or [version 2](https://opencode.ai/docs/mcp-servers/).
+## One question, two cost assumptions
 
-## Try a conversation
+> Compare AAPL, MSFT and JPM over two years. Which stock contributes the most risk at equal weights? Test a multi-factor strategy against SPY with a 10 bp fee and 5 bp slippage per side.
 
-> Compare AAPL, MSFT and JPM. Which name contributes the most risk to an equal-weight portfolio? Use two years of data to check the after-cost strategy against SPY and challenge it out of sample.
+> Keep the same data and double slippage. In which out-of-sample windows did the strategy still beat SPY?
 
-> Double one-way slippage from 5 to 10 basis points on that same snapshot. How does the conclusion change?
+**The higher cost hurt every window. The larger problem was the strategy.** Across the five complete windows, simulated net return fell from **6.85% to 6.42%**. SPY returned **28.04%** on a frictionless price basis. The strategy beat SPY in only two windows under either assumption.
 
-> Save the case, the strongest counterargument and an observable invalidation condition. Recall it next time.
+[![Five matched windows comparing baseline, higher slippage and SPY. The strategy led in windows two and five.](docs/assets/slippage-study.svg)](docs/research-walkthrough.md)
 
-The Skill uses `research_start` and `research_status` for one job, then requests only relevant sections through `research_evidence`. It reuses verified inputs for `research_scenario` without fresh quotes. The host can independently check filings or news with its own search tools. Optional notes retain the `MODEL_INFERENCE` label and never feed prices or scores. Paper observation requires an explicit request.
+[Inspect the study](docs/research-walkthrough.md) · [Change the assumption](https://sirizhao.github.io/alpha-mosaic/) · [Read the recorded checks](docs/evidence/20261217-v050-5cea2b9b/acceptance.json)
 
-The three hosts share a workspace-specific `research_home` under `~/.alphamosaic/ide/workspaces/<id>/research`. Use `research_recall` for the last eight verified runs or prior notes by ID. Moving a workspace changes its ID. The CLI defaults below are separate. Standard anonymous history covers up to 100 sessions. Rolling evaluation needs 189 or more. Extended requests for three stocks and two benchmarks take roughly two to three minutes on a cold cache under the [provider limits](https://getmarkethistory.com/docs/limits).
+The 502-session history ends December 16, 2026. Each test window starts with fresh cash. Reconstructed prices, missing fundamentals, corporate actions and survivorship limit the conclusion. Historical simulations do not establish future returns or alpha.
 
-## Optional developer and compatibility entry points
+## How the agent works
 
-```bash
-uv run --locked --no-dev alphamosaic study AAPL,MSFT,JPM
-```
+| In conversation | Local tools | What stays available |
+|---|---|---|
+| Find candidates or compare a watchlist | `research_start` · `research_status` · `cancel_queued_job` | Job receipt, cutoff and original universe |
+| Challenge a ranking or inspect risk | `research_evidence` | Overview, stock, portfolio, strategy or source details with evidence pointers |
+| Change strategy, fees or slippage | `research_scenario` | Matched comparisons using the original data, without another price request |
+| Save a thesis or revisit a study | `research_note` · `research_recall` | Inference, counterargument and invalidation criteria, separate from observations |
+| Review a frozen paper signal | `get_signal_history` · `evaluate_forward` · `get_forward_performance` | Eligible observations and pending outcomes |
 
-Open the Markdown path in `report`. The default [Market History public preview](https://getmarkethistory.com/docs/limits) supplies up to 100 daily bars. This supports ranking, risk and a short replay. The rolling evaluation needs at least 189 sessions and reports `BLOCKED` for shorter samples. To request up to two years and inspect the results locally, run the following commands. Allow about two to three minutes for five uncached series. Dated preview requests are spaced at least 31 seconds apart.
+The default anonymous preview covers up to 100 sessions. A rolling test requires 189 or more. Ask for extended history when you need it. A first request for three stocks and two benchmarks can take two to three minutes under the [provider's rate limits](https://getmarkethistory.com/docs/limits).
 
-```bash
-uv run --locked --no-dev alphamosaic study AAPL,MSFT,JPM --extended
-uv run --locked --extra terminal alphamosaic terminal
-```
+## Evidence and development
 
-Open [localhost](http://127.0.0.1:8501) and select Market Study. You can launch a new study or verify and reload a saved ID. The research view and Markdown reports use Chinese labels. JSON field names are in English.
+The [host checks](scripts/verify_agent_hosts.py) verified Skill discovery and MCP connections in all three clients. Codex also executed a public-market study through its native protocol. These checks did not invoke paid models or test automatic Skill selection. See [validation scope](CURRENT_STATE.md) and [open questions](NEXT_STEPS.md).
 
-To install a local build in a fresh Python 3.12 virtual environment, use the wheel directly.
+- **Use** — [Agent Skill](skills/alphamosaic/SKILL.md) · [Configuration and CLI](docs/guide.md) · [Releases](https://github.com/SiriZhao/alpha-mosaic/releases)
+- **Inspect** — [Architecture](ARCHITECTURE.md) · [Backtest assumptions](docs/reference/BACKTEST_ASSUMPTIONS.md) · [Risk metrics](docs/reference/RISK_ANALYTICS.md)
+- **Contribute** — [First change](CONTRIBUTING.md) · [Issues](https://github.com/SiriZhao/alpha-mosaic/issues/new/choose) · [Security](SECURITY.md)
 
-```bash
-python -m pip install ./dist/alphamosaic-0.5.0-py3-none-any.whl
-alphamosaic doctor
-alphamosaic analyze AAPL
-alphamosaic compare AAPL,MSFT,JPM
-alphamosaic scan --universe-limit 10 --top 5
-alphamosaic opportunities --symbols AAPL,MSFT,JPM --top 2
-alphamosaic research MSFT --profile FAST
-alphamosaic portfolio MSFT,AAPL,JPM
-alphamosaic backtest MSFT,AAPL,JPM --strategy multi_factor --fee-bps 10 --slippage-bps 5
-alphamosaic study AAPL,MSFT,JPM --extended --freeze
-alphamosaic forward-status
-```
-
-Use `alphamosaic study-report RUN_ID` for checksum-verified offline retrieval and `alphamosaic forward-evaluate SIGNAL_ID` for later observations. Freezing is opt-in. Only directional signals with supporting evidence and no conflicts are eligible. The first eligible open must follow issuance. No brokerage account, orders or real fills are involved.
-
-## Interpreting the output
-
-- Omit tickers for a bounded current US sample or supply 1–10 tickers. Study the top 1–5 candidates. The baseline ranks momentum, relative strength, trend, liquidity, volatility and drawdown. Missing inputs earn no points and retain their weight in the denominator. A separate research score adds QQQM, quality, growth and value. `PARTIAL` identifies incomplete evidence.
-- Risk uses 63 sessions of equal-weight covariance, variance contributions, drawdown and five-session stress. Replay uses the **original universe** and independent strategy weights. A failed holding blocks that portfolio replay. Rolling evaluation uses 126-session warmups and 63-session test windows, resetting cash each fold. Tail sessions outside complete windows are reported separately.
-- `COMPLETED` refers to computation. Check scan, benchmark, adjustment and sample statuses separately. Current constituents introduce survivorship bias. Reconstructed price histories may be revised and lack dividends, split adjustments or delisting coverage. Rankings are heuristic. Historical simulation does not establish alpha or future performance.
-- The local bundle includes `study.md`, `study.json`, `report.md`, the complete snapshot in `report.json`, a successful replay's `replay.json` and `sha256.json`. Keep source data private under the applicable [data terms](https://getmarkethistory.com/docs/terms).
-
-## Configuration
-
-Defaults live under `~/.alphamosaic/runtime`. Copy [alphamosaic.example.toml](alphamosaic.example.toml) to `~/.alphamosaic/config.toml` or set `ALPHAMOSAIC_CONFIG` to a TOML path. Relative paths resolve from the config file. An explicit `ALPHAMOSAIC_HOME` overrides the data directory and moves implicit config lookup to that directory. Set it to your previous absolute runtime path to reuse older reports.
-
-| Environment variable | Meaning |
-|---|---|
-| `ALPHAMOSAIC_SOURCE` | `market_history` by default, or `market_history_extended` for long studies and replays. Use `yahoo`, `auto` (Yahoo then a separately sourced Market History series) or `openbb` only where authorized. |
-| `ALPHAMOSAIC_TIMEOUT`, `ALPHAMOSAIC_CACHE_TTL` | HTTP timeout and local cache lifetime in seconds, default 8 and 900. |
-| `ALPHAMOSAIC_SEC_USER_AGENT` | Actual name and contact email under [SEC guidance](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data). Select `analyze AAPL --fundamentals` or `ALPHAMOSAIC_FUNDAMENTALS=true`. Missing fields remain null. |
-| `DANELFIN_API_KEY` | Your licensed [Danelfin](https://mcp.danelfin.com/docs/en) access. Enhanced research may consume external quota. |
-| `ALPHAMOSAIC_MCP_TOKEN` | Random bearer value for loopback HTTP, at least 16 ASCII characters. Keep secrets outside the checkout. |
-
-The optional extras are `analytics` for QuantStats comparisons, `portfolio` for PyPortfolioOpt, `terminal` for Streamlit and `openbb` for the isolated Nasdaq adapter. Software installation grants no market data permissions. Check provider and software status separately with `providers`, `integrations` and `frameworks`.
-
-## MCP and external research
-
-```bash
-uv run --locked --no-dev alphamosaic mcp serve
-uv run --locked --no-dev alphamosaic mcp serve --http --port 8000
-```
-
-Choose one transport. Stdio is reserved for protocol traffic. HTTP requires bearer authorization at `http://127.0.0.1:8000/mcp`. Call `system_status`, submit `run_study`, poll `job_status`, then read `get_study_report` by run ID. The last 128 terminal receipts persist across sessions. Running jobs are never automatically resubmitted.
-
-[Five Skills and the plugin](plugins/alphamosaic) are also bundled in the wheel. ChatGPT workspace discovery and authenticated invocation remain `NOT_VERIFIED`. Follow the [connection guide](docs/CHATGPT_CONNECTION.md) before attempting deployment.
-
-`FAST` skips external model calls. `BALANCED` and `DEEP` may use configured enrichments. The separate [TradingAgents 1.0.3](https://github.com/TauricResearch/TradingAgents/releases/tag/v1.0.3) task adapter supports native Linux or Windows through Ubuntu-24.04 on WSL. Install into the development environment using the command below (on Linux start at npm). Configure upstream model and data permissions before submitting a paid task.
-
-```powershell
-wsl.exe --distribution Ubuntu-24.04 --exec npm install --prefix .venv/share/alphamosaic/tradingagents --ignore-scripts --no-audit --no-fund @tauric/tradingagents@1.0.3
-uv run --locked --no-dev alphamosaic agent-capabilities
-```
-
-Use `agent-submit` with an idempotency key, then `agent-task-status` and `agent-task-result`. Model opinion retains the `MODEL_INFERENCE` label.
-
-## Validation and contributing
-
-```bash
-uv sync --locked --all-extras --dev
-uv run --no-sync pytest -q -W error::RuntimeWarning
-uv run --no-sync python scripts/mcp_smoke.py
-uv lock --check
-uv build
-uv run --no-project --script install.py --build-bundle dist/alphamosaic-agent-0.5.0.pyz
-uv run --no-sync python scripts/verify_agent_hosts.py --bundle dist/alphamosaic-agent-0.5.0.pyz
-```
-
-For opt-in live acceptance run `uv run --no-sync python scripts/live_acceptance.py --live --home runtime/new-run` with a new directory. It retrieves public data, creates local paper records, exercises both MCP transports and stores timings and checksums. Fixture runs establish software behavior only.
-
-See [architecture](ARCHITECTURE.md), [contributing](CONTRIBUTING.md), [security](SECURITY.md) and the [Apache-2.0 license](LICENSE). Third-party software and data retain separate terms.
+[Apache-2.0](LICENSE) covers the software. [Market data rights](https://getmarkethistory.com/docs/terms) remain with the respective providers. Research and paper evaluation only.

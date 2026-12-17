@@ -114,7 +114,7 @@
       "cumulative_seconds": 4.8171852,
       "function": "open",
       "line": 1005,
-      "path": "C:\\Users\\YOGA Pro16\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\pathlib.py",
+      "path": "[USER_HOME]\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\pathlib.py",
       "primitive_calls": 2945,
       "self_seconds": 0.0033215000000000002,
       "total_calls": 2945
@@ -123,7 +123,7 @@
       "cumulative_seconds": 4.3453241,
       "function": "read_bytes",
       "line": 1015,
-      "path": "C:\\Users\\YOGA Pro16\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\pathlib.py",
+      "path": "[USER_HOME]\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\pathlib.py",
       "primitive_calls": 1431,
       "self_seconds": 0.004314500000000001,
       "total_calls": 1431

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="58" failures="0" skipped="0" tests="58" time="15.246" timestamp="2026-10-25T22:44:01.156588+08:00" hostname="YOGA"><testcase classname="tests.test_research_reconciliation" name="test_missing_artifact_is_unresolved_not_failed_or_successful_and_never_reruns" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="58" failures="0" skipped="0" tests="58" time="15.246" timestamp="2026-10-25T22:44:01.156588+08:00" hostname="[HOST]"><testcase classname="tests.test_research_reconciliation" name="test_missing_artifact_is_unresolved_not_failed_or_successful_and_never_reruns" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_missing_artifact_is_unresolved_not_failed_or_successful_and_never_reruns&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -23,7 +23,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_missing_artifact_is_un
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -32,9 +32,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_completed_artifact_is_recovered_without_inventing_original_worker_exit" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_completed_artifact_is_recovered_without_inventing_original_worker_exit" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_completed_artifact_is_recovered_without_inventing_original_worker_exit&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -59,7 +59,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_completed_artifact_is_
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -68,9 +68,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_delayed_prestart_child_cannot_cross_completed_reconciliation_fence" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_delayed_prestart_child_cannot_cross_completed_reconciliation_fence" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_delayed_prestart_child_cannot_cross_completed_reconciliation_fence&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -95,7 +95,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_delayed_prestart_child
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -104,9 +104,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_reconciliation_refuses_real_os_lease_without_fencing_or_guessing_liveness[plan]" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_reconciliation_refuses_real_os_lease_without_fencing_or_guessing_liveness[plan]" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_reconciliation_refuses_real_os_lease_without_fencing_or_guessing_liveness[plan]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -131,7 +131,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_reconciliation_refuses
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -140,9 +140,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_reconciliation_refuses_real_os_lease_without_fencing_or_guessing_liveness[global]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_reconciliation_refuses_real_os_lease_without_fencing_or_guessing_liveness[global]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_reconciliation_refuses_real_os_lease_without_fencing_or_guessing_liveness[global]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -167,7 +167,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_reconciliation_refuses
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -176,9 +176,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_recorded_unsuccessful_outcome_is_never_upgraded_by_a_complete_late_artifact[TIMED_OUT]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_recorded_unsuccessful_outcome_is_never_upgraded_by_a_complete_late_artifact[TIMED_OUT]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_recorded_unsuccessful_outcome_is_never_upgraded_by_a_complete_late_artifact[TIMED_OUT]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -203,7 +203,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_recorded_unsuccessful_
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -212,9 +212,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_recorded_unsuccessful_outcome_is_never_upgraded_by_a_complete_late_artifact[FAILED]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_recorded_unsuccessful_outcome_is_never_upgraded_by_a_complete_late_artifact[FAILED]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_recorded_unsuccessful_outcome_is_never_upgraded_by_a_complete_late_artifact[FAILED]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -239,7 +239,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_recorded_unsuccessful_
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -248,9 +248,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_recorded_unsuccessful_outcome_is_never_upgraded_by_a_complete_late_artifact[BUSY]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_recorded_unsuccessful_outcome_is_never_upgraded_by_a_complete_late_artifact[BUSY]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_recorded_unsuccessful_outcome_is_never_upgraded_by_a_complete_late_artifact[BUSY]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -275,7 +275,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_recorded_unsuccessful_
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -284,9 +284,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[source]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[source]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualification_fails_closed_without_changing_original_artifacts[source]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -311,7 +311,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualificatio
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -320,9 +320,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[manifest]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[manifest]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualification_fails_closed_without_changing_original_artifacts[manifest]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -347,7 +347,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualificatio
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -356,9 +356,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[config]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[config]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualification_fails_closed_without_changing_original_artifacts[config]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -383,7 +383,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualificatio
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -392,9 +392,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[context]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[context]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualification_fails_closed_without_changing_original_artifacts[context]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -419,7 +419,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualificatio
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -428,9 +428,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[duplicate]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[duplicate]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualification_fails_closed_without_changing_original_artifacts[duplicate]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -455,7 +455,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualificatio
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -464,9 +464,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[checksum]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[checksum]" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualification_fails_closed_without_changing_original_artifacts[checksum]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -491,7 +491,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualificatio
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -500,9 +500,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[missing_checksum]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[missing_checksum]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualification_fails_closed_without_changing_original_artifacts[missing_checksum]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -527,7 +527,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualificatio
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -536,9 +536,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[unknown_directory]" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[unknown_directory]" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualification_fails_closed_without_changing_original_artifacts[unknown_directory]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -563,7 +563,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualificatio
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -572,9 +572,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[running]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[running]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualification_fails_closed_without_changing_original_artifacts[running]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -599,7 +599,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualificatio
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -608,9 +608,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[forged_response]" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[forged_response]" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualification_fails_closed_without_changing_original_artifacts[forged_response]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -635,7 +635,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualificatio
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -644,9 +644,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[request]" time="0.004"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_candidate_qualification_fails_closed_without_changing_original_artifacts[request]" time="0.004"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualification_fails_closed_without_changing_original_artifacts[request]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -671,7 +671,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_candidate_qualificatio
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -680,9 +680,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_reconciliation_crash_after_first_record_resumes_append_only" time="0.004"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_reconciliation_crash_after_first_record_resumes_append_only" time="0.004"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_reconciliation_crash_after_first_record_resumes_append_only&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -707,7 +707,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_reconciliation_crash_a
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -716,9 +716,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_frozen_and_finished_plans_are_noops" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_reconciliation" name="test_frozen_and_finished_plans_are_noops" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_frozen_and_finished_plans_are_noops&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -743,7 +743,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_frozen_and_finished_pl
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -752,9 +752,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_frozen_plan_runs_both_declared_cases_and_never_silently_repeats" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_frozen_plan_runs_both_declared_cases_and_never_silently_repeats" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_frozen_plan_runs_both_declared_cases_and_never_silently_repeats&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -779,7 +779,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_frozen_plan_runs_both_
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -788,9 +788,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_real_worker_deadline_is_recorded_and_cannot_automatically_retry" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_real_worker_deadline_is_recorded_and_cannot_automatically_retry" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_real_worker_deadline_is_recorded_and_cannot_automatically_retry&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -815,7 +815,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_real_worker_deadline_i
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -824,9 +824,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_interrupted_state_never_claims_process_liveness_or_restarts" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_interrupted_state_never_claims_process_liveness_or_restarts" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_interrupted_state_never_claims_process_liveness_or_restarts&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -851,7 +851,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_interrupted_state_neve
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -860,9 +860,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_active_os_lease_rejects_concurrent_run_and_releases_after_context" time="0.004"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_active_os_lease_rejects_concurrent_run_and_releases_after_context" time="0.004"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_active_os_lease_rejects_concurrent_run_and_releases_after_context&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -887,7 +887,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_active_os_lease_reject
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -896,9 +896,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_global_lease_covers_direct_service_and_planned_workers" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_global_lease_covers_direct_service_and_planned_workers" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_global_lease_covers_direct_service_and_planned_workers&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -923,7 +923,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_global_lease_covers_di
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -932,9 +932,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_audit_rejects_forged_completion_and_mutated_event_payload" time="0.004"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_audit_rejects_forged_completion_and_mutated_event_payload" time="0.004"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_audit_rejects_forged_completion_and_mutated_event_payload&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -959,7 +959,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_audit_rejects_forged_c
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -968,9 +968,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_legacy_audit_database_is_rejected_without_replacement" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_legacy_audit_database_is_rejected_without_replacement" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_legacy_audit_database_is_rejected_without_replacement&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -995,7 +995,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_legacy_audit_database_
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1004,9 +1004,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_worker_exit_failure_cannot_become_success_from_response_file" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_worker_exit_failure_cannot_become_success_from_response_file" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_exit_failure_cannot_become_success_from_response_file&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1031,7 +1031,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_exit_failure_ca
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1040,9 +1040,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes0]" time="0.004"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes0]" time="0.004"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes0]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1067,7 +1067,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_unknown_tools_unbounde
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1076,9 +1076,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes1]" time="0.004"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes1]" time="0.004"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes1]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1103,7 +1103,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_unknown_tools_unbounde
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1112,9 +1112,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes2]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes2]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes2]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1139,7 +1139,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_unknown_tools_unbounde
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1148,9 +1148,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes3]" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes3]" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes3]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1175,7 +1175,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_unknown_tools_unbounde
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1184,9 +1184,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes4]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes4]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes4]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1211,7 +1211,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_unknown_tools_unbounde
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1220,9 +1220,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes5]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes5]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes5]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1247,7 +1247,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_unknown_tools_unbounde
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1256,9 +1256,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes6]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes6]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes6]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1283,7 +1283,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_unknown_tools_unbounde
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1292,9 +1292,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes7]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes7]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes7]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1319,7 +1319,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_unknown_tools_unbounde
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1328,9 +1328,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes8]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes8]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_unknown_tools_unbounded_inputs_and_unreviewed_grids_are_rejected[changes8]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1355,7 +1355,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_unknown_tools_unbounde
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1364,9 +1364,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_invalid_assets_and_dates_cannot_be_frozen" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_invalid_assets_and_dates_cannot_be_frozen" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_invalid_assets_and_dates_cannot_be_frozen&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1391,7 +1391,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_invalid_assets_and_dat
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1400,9 +1400,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_plan_integrity_identity_and_source_mismatch_fail_closed" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_plan_integrity_identity_and_source_mismatch_fail_closed" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_plan_integrity_identity_and_source_mismatch_fail_closed&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1427,7 +1427,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_plan_integrity_identit
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1436,9 +1436,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_optional_model_text_is_isolated_from_numeric_evidence" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_optional_model_text_is_isolated_from_numeric_evidence" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_optional_model_text_is_isolated_from_numeric_evidence&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1463,7 +1463,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_optional_model_text_is
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1472,9 +1472,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_optional_model_cannot_introduce_uncomputed_figures_or_promotion[The future return is 99%]" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_optional_model_cannot_introduce_uncomputed_figures_or_promotion[The future return is 99%]" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_optional_model_cannot_introduce_uncomputed_figures_or_promotion[The future return is 99%]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1499,7 +1499,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_optional_model_cannot_
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1508,9 +1508,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_optional_model_cannot_introduce_uncomputed_figures_or_promotion[Guaranteed alpha is available]" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_workflow" name="test_optional_model_cannot_introduce_uncomputed_figures_or_promotion[Guaranteed alpha is available]" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_optional_model_cannot_introduce_uncomputed_figures_or_promotion[Guaranteed alpha is available]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1535,7 +1535,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_optional_model_cannot_
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1544,9 +1544,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_worker_refuses_unauthorized_or_terminal_dispatch_before_creating_artifact[unknown_plan]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_worker_refuses_unauthorized_or_terminal_dispatch_before_creating_artifact[unknown_plan]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_refuses_unauthorized_or_terminal_dispatch_before_creating_artifact[unknown_plan]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1571,7 +1571,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_refuses_unautho
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1580,9 +1580,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_worker_refuses_unauthorized_or_terminal_dispatch_before_creating_artifact[changed_config]" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_worker_refuses_unauthorized_or_terminal_dispatch_before_creating_artifact[changed_config]" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_refuses_unauthorized_or_terminal_dispatch_before_creating_artifact[changed_config]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1607,7 +1607,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_refuses_unautho
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1616,9 +1616,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_worker_refuses_unauthorized_or_terminal_dispatch_before_creating_artifact[finished_plan]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_worker_refuses_unauthorized_or_terminal_dispatch_before_creating_artifact[finished_plan]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_refuses_unauthorized_or_terminal_dispatch_before_creating_artifact[finished_plan]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1643,7 +1643,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_refuses_unautho
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1652,9 +1652,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_worker_refuses_unauthorized_or_terminal_dispatch_before_creating_artifact[context_removed]" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_worker_refuses_unauthorized_or_terminal_dispatch_before_creating_artifact[context_removed]" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_refuses_unauthorized_or_terminal_dispatch_before_creating_artifact[context_removed]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1679,7 +1679,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_refuses_unautho
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1688,9 +1688,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_duplicate_pending_attempt_cannot_create_second_experiment_after_parent_loss" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_duplicate_pending_attempt_cannot_create_second_experiment_after_parent_loss" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_duplicate_pending_attempt_cannot_create_second_experiment_after_parent_loss&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1715,7 +1715,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_duplicate_pending_atte
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1724,9 +1724,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_unidentified_partial_experiment_directory_cannot_be_treated_as_no_prior_attempt" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_unidentified_partial_experiment_directory_cannot_be_treated_as_no_prior_attempt" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_unidentified_partial_experiment_directory_cannot_be_treated_as_no_prior_attempt&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1751,7 +1751,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_unidentified_partial_e
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1760,9 +1760,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_worker_request_is_bound_to_one_pending_canonical_call[ordinal]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_worker_request_is_bound_to_one_pending_canonical_call[ordinal]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_request_is_bound_to_one_pending_canonical_call[ordinal]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1787,7 +1787,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_request_is_boun
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1796,9 +1796,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_worker_request_is_bound_to_one_pending_canonical_call[attempt]" time="0.004"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_worker_request_is_bound_to_one_pending_canonical_call[attempt]" time="0.004"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_request_is_bound_to_one_pending_canonical_call[attempt]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1823,7 +1823,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_request_is_boun
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1832,9 +1832,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_worker_request_is_bound_to_one_pending_canonical_call[response]" time="0.004"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_worker_request_is_bound_to_one_pending_canonical_call[response]" time="0.004"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_request_is_bound_to_one_pending_canonical_call[response]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1859,7 +1859,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_request_is_boun
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1868,9 +1868,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_worker_request_is_bound_to_one_pending_canonical_call[extra]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_worker_request_is_bound_to_one_pending_canonical_call[extra]" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_request_is_bound_to_one_pending_canonical_call[extra]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1895,7 +1895,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_request_is_boun
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1904,9 +1904,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_worker_request_is_bound_to_one_pending_canonical_call[noncanonical]" time="0.004"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_worker_request_is_bound_to_one_pending_canonical_call[noncanonical]" time="0.004"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_request_is_bound_to_one_pending_canonical_call[noncanonical]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1931,7 +1931,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_request_is_boun
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1940,9 +1940,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_worker_request_is_bound_to_one_pending_canonical_call[recorded_outcome]" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_worker_request_is_bound_to_one_pending_canonical_call[recorded_outcome]" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_request_is_bound_to_one_pending_canonical_call[recorded_outcome]&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -1967,7 +1967,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_worker_request_is_boun
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -1976,9 +1976,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_unsealed_other_attempt_is_not_authoritative_absence_of_a_previous_run" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_unsealed_other_attempt_is_not_authoritative_absence_of_a_previous_run" time="0.003"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_unsealed_other_attempt_is_not_authoritative_absence_of_a_previous_run&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -2003,7 +2003,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_unsealed_other_attempt
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -2012,9 +2012,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_active_global_lease_blocks_worker_before_artifact_creation" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_active_global_lease_blocks_worker_before_artifact_creation" time="0.002"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_active_global_lease_blocks_worker_before_artifact_creation&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -2039,7 +2039,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_active_global_lease_bl
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -2048,9 +2048,9 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_experiment_store_redirect_is_refused_before_creating_artifacts" time="0.004"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase><testcase classname="tests.test_research_dispatch" name="test_experiment_store_redirect_is_refused_before_creating_artifacts" time="0.004"><error message="failed on setup with &quot;FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'&quot;">fixturedef = &lt;FixtureDef argname='tmp_path' scope='function' baseid=''&gt;
 request = &lt;SubRequest 'tmp_path' for &lt;Function test_experiment_store_redirect_is_refused_before_creating_artifacts&gt;&gt;
 
     @pytest.hookimpl(wrapper=True)
@@ -2075,7 +2075,7 @@ request = &lt;SubRequest 'tmp_path' for &lt;Function test_experiment_store_redir
 ..\renaissance-20261024\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
+self = WindowsPath('[WORKSPACE]/runtime/renaissance-recovery-20261025/runtime/pytest-reconciliation-001')
 mode = 448, parents = False, exist_ok = False
 
     def mkdir(self, mode=0o777, parents=False, exist_ok=False):
@@ -2084,6 +2084,6 @@ mode = 448, parents = False, exist_ok = False
         """
         try:
 &gt;           os.mkdir(self, mode)
-E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: '[WORKSPACE]\\runtime\\renaissance-recovery-20261025\\runtime\\pytest-reconciliation-001'
 
-C:\Users\YOGA Pro16\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase></testsuite></testsuites>
+[USER_HOME]\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1311: FileNotFoundError</error></testcase></testsuite></testsuites>

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="656" viewBox="0 0 1260 656" role="img" aria-labelledby="title desc">
+<title id="title">How often did the strategy beat SPY?</title>
+<desc id="desc">Five non-overlapping 63-session windows for AAPL, MSFT and JPM. With one-way slippage of either five or ten basis points the strategy beat SPY in windows two and five.</desc>
+<rect width="1260" height="656" rx="22" fill="#0c1529"/>
+<g font-family="Inter,Segoe UI,Arial,sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="38" y="56" fill="#f4f7ff" font-size="32" font-weight="650">Two of five windows beat SPY</text>
+<text x="38" y="92" fill="#b7c8e0" font-size="21">AAPL · MSFT · JPM   /   63 sessions per window   /   10 bp fee per side</text>
+<text x="1216" y="55" fill="#7ddcca" font-size="18" font-weight="600" text-anchor="end" letter-spacing="2">OUT OF SAMPLE</text>
+<text x="40" y="137" font-size="16" fill="#b9cde6" letter-spacing="2">WINDOW END</text>
+<text x="248" y="137" font-size="17" text-anchor="middle" fill="#b9cde6">-15%</text><path d="M248 154v430" stroke="#26364e" stroke-width="1"/><text x="358" y="137" font-size="17" text-anchor="middle" fill="#b9cde6">-10%</text><path d="M358 154v430" stroke="#26364e" stroke-width="1"/><text x="468" y="137" font-size="17" text-anchor="middle" fill="#b9cde6">-5%</text><path d="M468 154v430" stroke="#26364e" stroke-width="1"/><text x="578" y="137" font-size="17" text-anchor="middle" fill="#b9cde6">0%</text><path d="M578 154v430" stroke="#8594b0" stroke-width="2"/><text x="688" y="137" font-size="17" text-anchor="middle" fill="#b9cde6">5%</text><path d="M688 154v430" stroke="#26364e" stroke-width="1"/><text x="798" y="137" font-size="17" text-anchor="middle" fill="#b9cde6">10%</text><path d="M798 154v430" stroke="#26364e" stroke-width="1"/><text x="908" y="137" font-size="17" text-anchor="middle" fill="#b9cde6">15%</text><path d="M908 154v430" stroke="#26364e" stroke-width="1"/>
+<text x="1000" y="137" fill="#57e1c2" font-size="20" font-weight="600" text-anchor="end">5 bp</text><text x="1108" y="137" fill="#aca9ff" font-size="20" font-weight="600" text-anchor="end">10 bp</text><text x="1216" y="137" fill="#f5c37b" font-size="20" font-weight="600" text-anchor="end">SPY</text>
+<path d="M38 154h1180" stroke="#273751"/><path d="M38 240h1180" stroke="#273751"/><path d="M38 326h1180" stroke="#273751"/><path d="M38 412h1180" stroke="#273751"/><path d="M38 498h1180" stroke="#273751"/><path d="M38 584h1180" stroke="#273751"/>
+<g transform="translate(0 198)">
+<text x="39" y="-5" fill="#eaf1ff" font-size="22" font-weight="600">W1</text>
+<text x="39" y="19" fill="#adc1e0" font-size="16">2025-09-18</text>
+<rect x="578.00" y="-25" width="207.42" height="12" rx="3" fill="#57e1c2"/><rect x="578.00" y="-7" width="205.47" height="12" rx="3" fill="#aca9ff"/><rect x="578.00" y="11" width="234.93" height="12" rx="3" fill="#f5c37b"/>
+<text x="1000" y="8" font-size="22" text-anchor="end" font-weight="600" fill="#57e1c2">9.43%</text><text x="1108" y="8" font-size="22" text-anchor="end" font-weight="600" fill="#aca9ff">9.34%</text><text x="1216" y="8" font-size="22" text-anchor="end" font-weight="600" fill="#f5c37b">10.68%</text>
+</g>
+<g transform="translate(0 284)">
+<text x="39" y="-5" fill="#eaf1ff" font-size="22" font-weight="600">W2</text>
+<text x="39" y="19" fill="#adc1e0" font-size="16">2025-12-17</text>
+<rect x="578.00" y="-25" width="103.79" height="12" rx="3" fill="#57e1c2"/><rect x="578.00" y="-7" width="102.06" height="12" rx="3" fill="#aca9ff"/><rect x="578.00" y="11" width="29.79" height="12" rx="3" fill="#f5c37b"/>
+<text x="1000" y="8" font-size="22" text-anchor="end" font-weight="600" fill="#57e1c2">4.72%</text><text x="1108" y="8" font-size="22" text-anchor="end" font-weight="600" fill="#aca9ff">4.64%</text><text x="1216" y="8" font-size="22" text-anchor="end" font-weight="600" fill="#f5c37b">1.35%</text>
+</g>
+<g transform="translate(0 370)">
+<text x="39" y="-5" fill="#eaf1ff" font-size="22" font-weight="600">W3</text>
+<text x="39" y="19" fill="#adc1e0" font-size="16">2026-03-20</text>
+<rect x="296.26" y="-25" width="281.74" height="12" rx="3" fill="#57e1c2"/><rect x="294.31" y="-7" width="283.69" height="12" rx="3" fill="#aca9ff"/><rect x="483.65" y="11" width="94.35" height="12" rx="3" fill="#f5c37b"/>
+<text x="1000" y="8" font-size="22" text-anchor="end" font-weight="600" fill="#57e1c2">−12.81%</text><text x="1108" y="8" font-size="22" text-anchor="end" font-weight="600" fill="#aca9ff">−12.89%</text><text x="1216" y="8" font-size="22" text-anchor="end" font-weight="600" fill="#f5c37b">−4.29%</text>
+</g>
+<g transform="translate(0 456)">
+<text x="39" y="-5" fill="#eaf1ff" font-size="22" font-weight="600">W4</text>
+<text x="39" y="19" fill="#adc1e0" font-size="16">2026-06-22</text>
+<rect x="516.75" y="-25" width="61.25" height="12" rx="3" fill="#57e1c2"/><rect x="515.78" y="-7" width="62.22" height="12" rx="3" fill="#aca9ff"/><rect x="578.00" y="11" width="288.62" height="12" rx="3" fill="#f5c37b"/>
+<text x="1000" y="8" font-size="22" text-anchor="end" font-weight="600" fill="#57e1c2">−2.78%</text><text x="1108" y="8" font-size="22" text-anchor="end" font-weight="600" fill="#aca9ff">−2.83%</text><text x="1216" y="8" font-size="22" text-anchor="end" font-weight="600" fill="#f5c37b">13.12%</text>
+</g>
+<g transform="translate(0 542)">
+<text x="39" y="-5" fill="#eaf1ff" font-size="22" font-weight="600">W5</text>
+<text x="39" y="19" fill="#adc1e0" font-size="16">2026-09-21</text>
+<rect x="578.00" y="-25" width="220.00" height="12" rx="3" fill="#57e1c2"/><rect x="578.00" y="-7" width="217.59" height="12" rx="3" fill="#aca9ff"/><rect x="578.00" y="11" width="119.27" height="12" rx="3" fill="#f5c37b"/>
+<text x="1000" y="8" font-size="22" text-anchor="end" font-weight="600" fill="#57e1c2">10.00%</text><text x="1108" y="8" font-size="22" text-anchor="end" font-weight="600" fill="#aca9ff">9.89%</text><text x="1216" y="8" font-size="22" text-anchor="end" font-weight="600" fill="#f5c37b">5.42%</text>
+</g>
+<text x="39" y="622" fill="#aec0de" font-size="18">Reconstructed price returns · Each window starts with fresh cash · SPY excludes trading costs</text>
+<text x="1216" y="622" fill="#e0ebfe" font-size="18" text-anchor="end">AlphaMosaic</text>
+</g></svg>

@@ -1,0 +1,54 @@
+name: Bug report
+description: Report a reproducible problem with a host, connector, research result or CLI.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. For security concerns, use [private reporting](https://github.com/SiriZhao/alpha-mosaic/security).
+        Replace private holdings with example symbols. Omit tokens, contact details, local paths, host settings, full logs and raw provider data.
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where did the problem appear?
+      options:
+        - Codex
+        - Claude Code
+        - OpenCode
+        - Installer or upgrade
+        - MCP client or transport
+        - CLI or local terminal
+        - Research calculation or report
+        - Other or unsure
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Versions and platform
+      description: Include the AlphaMosaic version or commit, operating system and relevant host version, if known.
+      placeholder: AlphaMosaic 0.5.0, Windows 11, Codex, local stdio
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Give a minimal prompt, command or sequence of tool calls. Mention if you reopened an existing report.
+      placeholder: |
+        1. Compare AAPL and MSFT in a new study.
+        2. Ask to change slippage on the same snapshot.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you expect, and what happened?
+      description: Include only the relevant redacted error or status. For calculations, explain which result looks wrong and why.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Research context, if relevant
+      description: Include the provider, last trading date, UTC cutoff, evidence type and cache status when available. Keep the report itself private.

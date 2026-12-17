@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1224">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="description" content="An open-source Skill and local MCP tools for US equity research in Codex, Claude Code and OpenCode. Explore a five-window historical replay.">
+<title>AlphaMosaic — Quant research in your agent</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'%3E%3Cpath fill='%239a9fff' d='M0 20 18 11 36 20 18 29Z'/%3E%3Cpath fill='%2354e4c1' d='M21 10 39 1 57 10 39 19Z'/%3E%3Cpath fill='%23dffaff' d='M21 30 39 21 57 30 39 39Z'/%3E%3C/svg%3E">
+<style>
+:root {
+  --ink:#0b1224; --mint:#54e4c1; --violet:#9a9fff; --white:#f4f8ff; --muted:#b5c2d9;
+  --paper:#f5f7fa; --rule:#d0d9e6; --text:#46546a; --green:#087562; --purple:#5a60c9;
+  --mono:"Cascadia Mono","SFMono-Regular",Consolas,monospace;
+  --sans:"Segoe UI Variable","Segoe UI",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:18px}
+body{margin:0;background:var(--ink);color:var(--white);font:16px/1.58 var(--sans);-webkit-font-smoothing:antialiased}
+body,button,code{font-variant-numeric:tabular-nums}
+h1,h2,h3,p,figure,dl,dd{margin:0}
+h1,h2{ text-wrap:balance }
+p{text-wrap:pretty}
+a{color:inherit;text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:.28em}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+svg{display:block;flex-shrink:0}
+a,button,summary{-webkit-tap-highlight-color:transparent}
+:is(a,button,summary):focus-visible{outline:3px solid #fb9f55;outline-offset:4px}
+::selection{color:var(--ink);background:var(--mint)}
+.wrap{width:min(1160px,89%);margin:auto}
+.flex{display:flex;align-items:center}
+.mono{font-family:var(--mono)}
+.icon{width:18px;height:18px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.skip{position:absolute;left:-100vw;top:10px}
+.skip:focus{left:10px;background:var(--ink);padding:10px;z-index:2}
+header{height:84px;justify-content:space-between;border-bottom:1px solid #2a3650}
+.brand{gap:10px;font-size:23px;letter-spacing:-.95px;font-weight:650;line-height:1.1}
+.brand:hover{text-decoration:none}
+.brand svg{width:39px;height:29px}
+.brand small{font:12px var(--mono);color:var(--muted);letter-spacing:0;padding-top:4px}
+header nav{gap:30px;font-size:14px;font-weight:500;color:#d1d9ea}
+header nav a:hover,.subtle:hover,footer a:hover{color:var(--mint)}
+#lang{border-left:1px solid #37435b;padding-left:25px;gap:8px;min-height:32px;color:var(--white)}
+#lang:hover{color:var(--mint)}
+.repo,.subtle,.link{gap:8px}
+.repo svg{width:19px;height:19px}
+.hero{min-height:568px;display:grid;grid-template-columns:55% 45%;align-items:center;padding:52px 0 65px}
+.eyebrow{display:flex;align-items:center;gap:13px;font:500 12px/1.4 var(--mono);letter-spacing:1.6px;text-transform:uppercase;color:var(--mint)}
+.eyebrow:before{content:"";width:31px;height:2px;background:currentColor}
+h1{font-weight:640;font-size:clamp(56px,6vw,86px);letter-spacing:-.063em;line-height:1.04;margin:25px 0 22px}
+h1 em{font:italic 1.04em/1.05 Georgia,"Times New Roman",serif;letter-spacing:-.065em;color:var(--mint)}
+.lede{max-width:525px;font-size:19px;line-height:1.57;color:var(--muted);letter-spacing:-.2px}
+.actions{display:flex;align-items:center;gap:26px;margin-top:31px;flex-wrap:wrap}
+.primary,.subtle,.link,#copy{display:inline-flex;align-items:center;font-weight:600;font-size:15px}
+.primary{background:var(--mint);color:var(--ink);border-radius:7px;min-height:50px;padding:12px 21px;gap:18px}
+.primary:hover{background:#87f7dc;text-decoration:none}
+.subtle{color:var(--white);min-height:42px}
+.subtle .icon{color:var(--mint)}
+.hosts{font-size:14px;letter-spacing:.1px;font-weight:500;color:#b6c4db;display:flex;gap:16px;align-items:center;margin-top:31px}
+.hosts span{color:var(--violet);font:14px var(--mono)}
+.art{width:112%;margin-left:-7%;position:relative;pointer-events:none}
+.art svg{width:100%;height:auto;overflow:visible}
+.hero-copy{position:relative;z-index:1}
+.study{background:var(--paper);color:var(--ink);padding:76px 0 72px}
+.study .eyebrow{color:var(--green)}
+h2{font-size:clamp(36px,4.2vw,57px);letter-spacing:-.056em;line-height:1.1;font-weight:630;margin:16px 0 18px}
+.study-intro{justify-content:space-between;gap:24px;align-items:end}
+.study-intro p{max-width:760px;font-size:18px;color:var(--text)}
+.link{color:var(--green);padding-bottom:4px;white-space:nowrap}
+.study-body{display:grid;grid-template-columns:30% minmax(0,1fr);gap:5.5%;border-block:1px solid var(--rule);margin-top:40px;padding:35px 0}
+.caption{font-size:14px;font-weight:600;color:var(--text)}
+.switch{display:flex;gap:4px;background:#e3e9f1;padding:4px;border-radius:8px;width:100%;margin:10px 0 23px}
+.switch button{font-weight:600;min-height:40px;font-size:15px;flex:1;border-radius:5px;color:var(--text)}
+.switch button:hover{background:#f9fbff}
+.switch button[aria-pressed=true]{background:var(--ink);color:var(--mint)}
+.metric{font-size:clamp(46px,4.5vw,65px);font-weight:610;line-height:1.14;letter-spacing:-.065em}
+#net{color:var(--green);margin-bottom:4px}
+dl>div{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--rule);align-items:baseline}
+dl{font-size:15px;color:var(--text);margin-top:16px}
+dl>div:last-child{border:0;padding-bottom:0}
+dd{font:500 15px var(--mono);color:var(--ink)}
+.chart{min-width:0}
+.chart-title{justify-content:space-between;flex-wrap:wrap;gap:8px}
+h3{font-size:21px;line-height:1.25;letter-spacing:-.035em;font-weight:650}
+.legend{gap:20px;color:var(--text);font-size:14px}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend span:before{content:"";height:11px;width:11px;border-radius:2px;background:#0b967d}
+.legend span:last-child:before{background:var(--purple)}
+.plot{height:215px;position:relative;margin:27px 0 46px 50px}
+.grid{position:absolute;inset:0;pointer-events:none}
+.grid span{height:1px;background:var(--rule);position:absolute;width:100%;left:0}
+.grid span:nth-child(3){background:#8994a6}
+.grid span b{font:12px var(--mono);position:absolute;right:calc(100% + 12px);top:-.65em;color:var(--text)}
+.windows{display:flex;position:relative;height:100%;isolation:isolate}
+.window{position:relative;width:20%;display:flex;justify-content:center;gap:5%;align-items:center}
+.window::before{content:"";position:absolute;inset:0 4%;z-index:-1}
+.window:hover::before{background:#c2cce533}
+.window[aria-pressed=true]::before{background:#96a8cf32;border-inline:1px dashed #a9b7cf}
+.bar{width:24%;max-width:34px;height:var(--h);position:relative;transform:translateY(-50%);background:#0b967d;border-radius:3px 3px 0 0}
+.bar.spy{background:var(--purple)}
+.bar.negative{transform:translateY(50%);border-radius:0 0 3px 3px}
+.window .label{position:absolute;top:calc(100% + 7px);line-height:1.75;font-family:var(--mono);font-size:13px;color:var(--text)}
+.window[aria-pressed=true] .label{font-weight:700;color:var(--ink);border-bottom:2px solid var(--green)}
+.readout{display:grid;grid-template-columns:1fr auto;align-items:center;gap:16px;margin-top:17px;border-top:1px solid var(--rule);padding-top:15px}
+.dates{font:13px/1.7 var(--mono);white-space:nowrap}
+.pair{justify-content:end;gap:28px}
+.pair span{display:block;font-size:13px;color:var(--text)}
+.pair strong{font-size:21px;letter-spacing:-.035em;line-height:1.3}
+.pair div:first-child strong{color:var(--green)}
+.pair div:nth-child(2) strong{color:var(--purple)}
+.conclusion{margin:26px 0 12px;font-size:20px;line-height:1.48;font-weight:560;letter-spacing:-.025em;max-width:925px}
+.limit{color:var(--text);font-size:15px;max-width:940px}
+summary{cursor:pointer;display:flex;align-items:center;gap:8px;color:var(--green);font-weight:600;font-size:15px;width:fit-content;min-height:44px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";color:inherit;font:20px var(--mono)}
+details[open] summary::before{content:"−"}
+details p{margin:8px 0;max-width:940px;font-size:15px;color:var(--text)}
+details code{font:13px var(--mono);overflow-wrap:anywhere}
+.setup{padding:80px 0 89px;display:grid;grid-template-columns:36% minmax(0,1fr);gap:8%;align-items:start}
+.setup p{font-size:17px;line-height:1.58;color:var(--muted)}
+.setup .primary{margin-top:25px}
+.setup h2{max-width:395px}
+.terminal{margin-top:24px;min-width:0}
+.tabs{display:flex;align-items:end;border-bottom:1px solid #33405c;gap:26px;color:#afbed9}
+.tabs button{font-size:16px;line-height:1.5;border-bottom:3px solid transparent;padding:14px 0 12px;margin-bottom:-1px;font-weight:600}
+.tabs button:hover{color:var(--white)}
+.tabs button[aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
+.terminal p{font-size:15px;line-height:1.62}
+.terminal .prompt{color:var(--white);border-left:2px solid var(--violet);padding-left:14px;margin-top:17px}
+.shell{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:11px;background:#121e36;border:1px solid #354362;border-radius:9px;margin:22px 0;padding:20px 16px;align-items:start}
+.shell>span{font-family:var(--mono);color:var(--mint)}
+.shell code{font:14px/1.8 var(--mono);overflow-wrap:anywhere;color:#f2f6ff;user-select:all}
+#copy{border:1px solid #4a5d7c;padding:8px 12px;gap:7px;border-radius:5px;color:var(--mint);font-size:13px}
+#copy:hover{background:#243650}
+#copy .icon{width:16px;height:16px}
+.setup .subtle{font-size:14px;margin-top:12px;color:var(--mint)}
+footer{justify-content:space-between;gap:15px;border-top:1px solid #2a3650;color:var(--muted);padding:26px 0 32px;font-size:14px;flex-wrap:wrap}
+footer nav{gap:22px;flex-wrap:wrap}
+:lang(zh) h1{font-size:clamp(48px,5.4vw,78px);letter-spacing:-.045em;line-height:1.16}
+:lang(zh) h1 em{font:inherit;letter-spacing:inherit}
+:lang(zh) h2{letter-spacing:-.04em;line-height:1.24}
+:lang(zh) p{line-height:1.8;letter-spacing:0}
+@media(max-width:1050px){
+  .hero{min-height:525px}
+  .hero .lede{font-size:17px}
+  .setup{grid-template-columns:35% 60%;gap:5%}
+  .study-body{grid-template-columns:28% minmax(0,1fr);gap:5%}
+  .readout{grid-template-columns:1fr;gap:10px}
+  .pair{justify-content:space-between}
+  .pair div:last-child{text-align:right}
+  .readout>div:first-child{display:flex;align-items:baseline;gap:15px}
+  .tabs{gap:20px}
+  .study-intro{display:block}
+  .link{margin-top:15px}
+}
+@media(max-width:820px){
+  header{height:71px} header nav{gap:18px}
+  header .brand small,header .optional{display:none}
+  #lang{padding-left:16px}
+  .hero{padding:43px 0;grid-template-columns:57% 43%;min-height:460px}
+  .art{width:120%;margin-left:-13%}
+  h1{font-size:clamp(43px,6.8vw,56px)}
+  .hero .lede{font-size:16px}
+  .actions{gap:15px;margin-top:24px}.primary{gap:10px;padding:10px 15px}
+  .hosts{font-size:13px;gap:9px;margin-top:22px}
+  .study{padding:54px 0}
+  .study-intro p{font-size:16px}
+  .study-body{display:block;margin-top:20px;padding:24px 0 28px}
+  .stats{display:grid;grid-template-columns:42% 51%;gap:7%}
+  dl{margin:0}
+  .chart{margin-top:25px;padding-top:20px;border-top:1px solid var(--rule)}
+  .setup{display:block;padding:58px 0}
+  .setup h2{max-width:none}
+  .terminal{margin-top:22px}
+}
+@media(max-width:680px){
+  .wrap{width:88%}
+  .hero{display:flex;flex-direction:column;align-items:start;padding:42px 0 0}
+  .hero-copy{width:100%}
+  h1,:lang(zh) h1{font-size:clamp(40px,11.8vw,64px);margin:18px 0}
+  .art{width:min(94%,407px);margin:8px auto 20px}
+  .eyebrow{gap:10px;font-size:11px;letter-spacing:1.3px}
+  .eyebrow:before{width:22px}
+  .hosts{font-size:14px;gap:11px;margin-top:17px}
+  .primary,.subtle{font-size:14px}
+  .actions{gap:18px}
+  .study{padding:46px 0}
+  h2{font-size:clamp(34px,8.5vw,46px);margin:14px 0 16px}
+  .study-intro p,.setup p{font-size:16px}
+  .chart-title{align-items:baseline}
+  .plot{margin-left:38px;height:175px}
+  .grid span b{font-size:11px;right:calc(100% + 6px)}
+  .pair{gap:10px}
+  .dates{font-size:12px}
+  .conclusion{font-size:18px}
+  .setup{padding:43px 0 50px}
+  .shell{grid-template-columns:10px minmax(0,1fr);padding:16px}
+  #copy{grid-column:2;justify-self:end}
+  .tabs{gap:0;justify-content:space-between}
+  .tabs button{font-size:14px}
+  header nav .navguide{display:none}
+  .brand{font-size:20px;gap:6px}
+  .brand svg{width:29px;height:24px}
+  .repo span{display:none}
+  header nav{gap:14px}
+  #lang{padding-left:14px}
+  .setup .primary{margin-top:17px}
+}
+@media(max-width:520px){
+  .stats{display:block}
+  .stats-top{display:flex;flex-direction:column}
+  .switch{margin:8px 0 17px}
+  .metric{font-size:50px}
+  dl{margin-top:9px}
+  .chart-title{display:block}.legend{margin-top:10px}
+  .readout>div:first-child{display:block}
+  .pair strong{font-size:19px}
+}
+@media(max-width:370px){
+  .brand{font-size:18px}.hosts{font-size:12px}.actions{gap:12px}
+  .tabs button{font-size:12px}.pair span{font-size:12px}
+  h1{font-size:10.8vw}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+<noscript><style>.switch,.chart,.tabs,#lang,#copy{display:none}.study-body{display:block;max-width:540px}</style></noscript>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+  <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M7 5h12v12"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v18m-7-7 7 7 7-7"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="clip" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16h-1V3h13v1"/></symbol>
+</svg>
+<a class="skip" href="#main" data-zh="跳至主要内容">Skip to content</a>
+<header class="wrap flex" id="top">
+  <a class="brand flex" href="#top">
+    <svg aria-hidden="true" viewBox="0 0 60 40">
+      <path fill="#9a9fff" d="M0 20 18 11 36 20 18 29Z"/>
+      <path fill="#54e4c1" d="M21 10 39 1 57 10 39 19Z"/>
+      <path fill="#dffaff" d="M21 30 39 21 57 30 39 39Z"/>
+    </svg>AlphaMosaic <small>v0.5.0</small>
+  </a>
+  <nav class="flex">
+    <a class="optional" href="#replay" data-zh="历史回放">Replay</a>
+    <a class="navguide" href="https://github.com/SiriZhao/alpha-mosaic/blob/main/docs/guide.md" data-zh="接入指南">Guide</a>
+    <a class="repo flex" href="https://github.com/SiriZhao/alpha-mosaic" aria-label="GitHub">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 .7a11.6 11.6 0 0 0-3.68 22.6c.58.11.79-.25.79-.56v-2.17c-3.23.7-3.91-1.37-3.91-1.37-.52-1.34-1.29-1.69-1.29-1.69-1.05-.72.08-.71.08-.71 1.16.08 1.78 1.2 1.78 1.2 1.04 1.77 2.71 1.26 3.37.96.1-.75.41-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.73 0-1.27.45-2.3 1.2-3.12-.12-.29-.52-1.47.1-3.07 0 0 .98-.31 3.19 1.19a11.1 11.1 0 0 1 5.82 0c2.21-1.5 3.18-1.19 3.18-1.19.63 1.6.23 2.78.11 3.07.74.82 1.19 1.85 1.19 3.12 0 4.46-2.72 5.43-5.31 5.72.42.37.79 1.07.79 2.16v3.18c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/>
+      </svg><span>GitHub</span>
+    </a>
+    <button id="lang" class="flex" lang="zh-CN">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></svg>
+      <span>中文</span>
+    </button>
+  </nav>
+</header>
+<main id="main">
+  <section class="hero wrap">
+    <div class="hero-copy">
+      <div class="eyebrow" data-zh="开源项目　/　Skill + MCP">Open source　/　Skill + MCP</div>
+      <h1><span data-zh="让你的 Agent">Quant research</span><br><em data-zh="做量化研究。">in your agent.</em></h1>
+      <p class="lede" data-zh="用现有模型研究美股。Skill 引导模型提出假设、检验证据。MCP 在本地用同一份数据选股、分析风险、回放策略。">Your model leads the research. A native Skill guides it through US equities, while local MCP tools rank stocks, measure risk and replay strategies on the same data.</p>
+      <div class="actions">
+        <a class="primary" href="#connect"><span data-zh="接入你的 Agent">Connect your agent</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a>
+        <a class="subtle" href="#replay"><span data-zh="探索历史回放">Explore replay</span><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+      </div>
+      <p class="hosts">Codex <span>/</span> Claude Code <span>/</span> OpenCode</p>
+    </div>
+    <div class="art" aria-hidden="true">
+      <svg viewBox="0 0 570 440" id="landscape">
+        <defs>
+          <radialGradient id="mist">
+            <stop stop-color="#337a90" stop-opacity=".25"/><stop offset="1" stop-color="#16273e" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="fog">
+            <stop stop-color="#fff"/><stop offset=".73" stop-color="#fff"/><stop offset="1" stop-color="#000"/>
+          </radialGradient>
+          <radialGradient id="glow">
+            <stop stop-color="#bcfff2" stop-opacity=".55"/><stop offset="1" stop-color="#54e4c1" stop-opacity="0"/>
+          </radialGradient>
+          <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse" x="9" y="3">
+            <circle cx="1" cy="1" r=".9" fill="#576d99"/>
+          </pattern>
+          <mask id="fade"><rect width="570" height="440" fill="url(#fog)"/></mask>
+        </defs>
+        <ellipse cx="285" cy="220" rx="305" ry="239" fill="url(#mist)"/>
+        <rect width="570" height="440" fill="url(#dots)" mask="url(#fade)" opacity=".57"/>
+        <g id="tiles"></g>
+      </svg>
+    </div>
+  </section>
+  <section id="replay" class="study">
+    <div class="wrap">
+      <div class="study-intro flex">
+        <div>
+          <div class="eyebrow" data-zh="01　/　历史回放">01　/　Historical replay</div>
+          <h2 data-zh="策略跑输 SPY，原因是滑点吗？">Did slippage explain the gap to SPY?</h2>
+          <p data-zh="用 AAPL、MSFT 和 JPM 回放多因子策略。保持单边费率 10 个基点，切换滑点，逐窗比较策略与 SPY 的表现。">Replay a multi-factor strategy on AAPL, MSFT and JPM. Switch slippage and select a window to compare with SPY. Fees stay at 10 basis points each way.</p>
+        </div>
+        <a class="link" href="https://github.com/SiriZhao/alpha-mosaic/blob/main/docs/research-walkthrough.md"><span data-zh="查看研究过程">Read the study</span><svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+      </div>
+      <noscript>
+        <p>JavaScript enables the chart and host selector. The figures below use 5 bp of slippage. See the study for all five windows and the guide for other hosts.</p>
+      </noscript>
+      <div class="study-body">
+        <div class="stats">
+          <div class="stats-top">
+            <div class="caption" id="cost-label" data-zh="单边滑点">One-way slippage</div>
+            <div class="switch" role="group" aria-labelledby="cost-label">
+              <button data-cost="5" aria-pressed="true" data-zh="5 个基点">5 bp</button>
+              <button data-cost="10" aria-pressed="false" data-zh="10 个基点">10 bp</button>
+            </div>
+            <div id="net" class="metric" aria-live="polite" aria-describedby="net-label">+6.85%</div>
+            <p class="caption" id="net-label" data-zh="样本外复合净收益率">Compounded net return</p>
+          </div>
+          <dl>
+            <div><dt data-zh="SPY 复合收益率">SPY return</dt><dd id="benchmark">+28.04%</dd></div>
+            <div><dt data-zh="模拟交易成本">Simulated costs</dt><dd id="costs">$1,477.33</dd></div>
+            <div><dt data-zh="最大回撤">Max drawdown</dt><dd id="drawdown">−20.80%</dd></div>
+            <div><dt data-zh="模拟成交笔数">Simulated fills</dt><dd id="fills">34</dd></div>
+            <div><dt data-zh="跑赢 SPY 的窗口数">Wins vs SPY</dt><dd id="wins">2 / 5</dd></div>
+          </dl>
+        </div>
+        <figure class="chart">
+          <figcaption class="chart-title flex">
+            <h3 id="window-label" data-zh="样本外测试窗口">Out-of-sample windows</h3>
+            <div class="legend flex"><span data-zh="策略">Strategy</span><span>SPY</span></div>
+          </figcaption>
+          <div class="plot">
+            <div class="grid" aria-hidden="true">
+              <span style="top:0"><b>+16%</b></span><span style="top:25%"><b>+8%</b></span>
+              <span style="top:50%"><b>0%</b></span><span style="top:75%"><b>−8%</b></span><span style="top:100%"><b>−16%</b></span>
+            </div>
+            <div class="windows" role="group" aria-labelledby="window-label"></div>
+          </div>
+          <div class="readout" aria-live="polite" aria-atomic="true">
+            <div><div id="window-name" class="caption"></div><div class="dates"></div></div>
+            <div class="pair flex">
+              <div><span data-zh="策略">Strategy</span><strong id="return"></strong></div>
+              <div><span>SPY</span><strong id="spy"></strong></div>
+              <div><span data-zh="差值（百分点）">Gap (pp)</span><strong id="gap"></strong></div>
+            </div>
+          </div>
+        </figure>
+      </div>
+      <p class="conclusion" data-zh="滑点从 5 个基点翻倍至 10 个基点，策略净收益率下降 0.43 个百分点。原本它就已落后 SPY 21.19 个百分点。两次回放的最大差距都出现在第 4 窗。">Doubling slippage cut net return by 0.43 percentage points. The strategy already trailed SPY by 21.19 points. Window four had the widest gap in both runs.</p>
+      <p class="limit" data-zh="本页展示已保存的历史模拟结果。两个情景的评估状态均为 DEGRADED。模拟结果不代表实盘收益，也无法证明策略具备超额收益能力。">This page compares two saved historical simulations. Both evaluations are DEGRADED. They show no live performance or demonstrated alpha.</p>
+      <details>
+        <summary data-zh="核对数据来源、计算方法与局限">Check the sources, method and limits</summary>
+        <p data-zh="Market History 为每个标的提供了 502 根未复权美元日线，最后交易日为 2026-12-16。每窗用前 126 个交易日生成信号，从 10 万美元模拟现金开始。五个完整窗口各含 63 个交易日，合计 315 日，最后一个窗口于 2026-09-21 结束。末尾 61 个交易日没有纳入评分。">Market History supplied 502 unadjusted USD daily bars per symbol through 2026-12-16. Each window starts with 126 prior sessions for signals and $100,000 in simulated cash. The five complete 63-session windows score 315 sessions through 2026-09-21. The final 61 sessions remain unscored.</p>
+        <p data-zh="按窗口复合收益率、加总交易成本。SPY 按每窗首日开盘到末日收盘的价格收益率计算，未扣交易成本。策略按下一交易日开盘价近似成交。固定股票池有幸存者偏差风险，重建历史未核实公司行动与退市事件。">Returns compound across windows. Costs add across resets. SPY uses frictionless price returns from each window’s first open to its last close. Fills approximate next-session opens. The fixed stock list carries survivorship risk. Corporate actions and delistings remain unverified in the reconstructed history.</p>
+        <p data-zh="本例直接通过本地 stdio MCP 核验，未调用模型。使用时，宿主模型负责解释和反驳，所存笔记标为 MODEL_INFERENCE，不会参与行情或因子计算。">We verified this example through local stdio MCP without a model call. In your workspace, the host model interprets and challenges the evidence. Saved notes carry the MODEL_INFERENCE label and never enter market data or factor calculations.</p>
+        <p><span data-zh="原始工作区运行 ID">Original workspace run</span> <code>5cea2b9b0d97469dbfe7f808c3990a86</code> · <span data-zh="研究截止时间">Cutoff</span> <code>2026-12-17 12:17 UTC</code></p>
+      </details>
+    </div>
+  </section>
+  <section class="setup wrap" id="connect">
+    <div>
+      <div class="eyebrow" data-zh="02　/　工作区配置">02　/　Workspace setup</div>
+      <h2 data-zh="接入 Agent">Connect your agent.</h2>
+      <p data-zh="准备好 uv，将连接器下载到可信的项目文件夹。选择宿主，在该文件夹中运行所示命令，安装 Skill 并配置本地 MCP。">With uv installed, save the connector in a trusted project folder. Choose a host and run the command there to install the Skill and configure local MCP.</p>
+      <a class="primary" href="https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.5.0/alphamosaic-agent-0.5.0.pyz"><svg class="icon" aria-hidden="true"><use href="#download"/></svg><span data-zh="下载连接器 .pyz">Download connector .pyz</span></a>
+    </div>
+    <div class="terminal">
+      <div class="tabs" role="group" aria-label="Agent">
+        <button data-host="codex" aria-pressed="true">Codex</button>
+        <button data-host="claude" aria-pressed="false">Claude Code</button>
+        <button data-host="opencode" aria-pressed="false">OpenCode</button>
+        <button data-host="all" aria-pressed="false" data-zh="全部">All hosts</button>
+      </div>
+      <div class="shell">
+        <span aria-hidden="true">$</span>
+        <code id="command">uv run --no-project --python 3.12 python alphamosaic-agent-0.5.0.pyz --host codex</code>
+        <button id="copy"><svg class="icon" aria-hidden="true"><use href="#clip"/></svg><span aria-live="polite">Copy</span></button>
+      </div>
+      <p id="use" aria-live="polite">Open the trusted project in a new Codex session and invoke $alphamosaic.</p>
+      <p class="prompt" data-zh="试着问：“比较 AAPL、MSFT 和 JPM。等权持有时，哪只股票对组合风险贡献最大？”">Try asking “Compare AAPL, MSFT and JPM. Which stock contributes most to risk at equal weights?”</p>
+      <a class="subtle" href="https://github.com/SiriZhao/alpha-mosaic/blob/main/docs/guide.md"><span data-zh="接入与排错指南">Connection guide</span><svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+    </div>
+  </section>
+</main>
+<footer class="wrap flex">
+  <span data-zh="AlphaMosaic 0.5.0 · 仅供研究与模拟评估">AlphaMosaic 0.5.0 · Research and paper evaluation only</span>
+  <nav class="flex">
+    <a href="https://github.com/SiriZhao/alpha-mosaic">GitHub</a>
+    <a href="https://github.com/SiriZhao/alpha-mosaic/blob/main/docs/research-walkthrough.md" data-zh="研究示例">Walkthrough</a>
+    <a href="https://github.com/SiriZhao/alpha-mosaic/blob/main/docs/guide.md" data-zh="接入指南">Guide</a>
+    <a href="#top" data-zh="返回顶部 ↑">Back to top ↑</a>
+  </nav>
+</footer>
+<script>
+"use strict";
+const $ = selector => document.querySelector(selector);
+const all = selector => Array.from(document.querySelectorAll(selector));
+
+// Decorative isometric mosaic. Heights are geometric, independent of the study.
+function drawMark() {
+  const svg = $("#tiles");
+  function shape(name, attributes) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    svg.append(node);
+  }
+  const tile = (x, y, half) => "M"+x+" "+(y-half/2)+" l"+half+" "+half/2+" -"+half+" "+half/2+" -"+half+" -"+half/2+"Z";
+  const path = (d, fill, stroke, opacity) => shape("path", {d, fill, stroke, opacity, "stroke-width":.7});
+  for (let n = -1; n <= 11; n++) {
+    for (let m = -1; m <= 11; m++) {
+      const x = 285 + (n-m)*24, y = 166 + (n+m)*12;
+      if (x > 15 && x < 555) path(tile(x,y,24),"none","#5773a0",.39);
+    }
+  }
+  for (let n = 0; n <= 10; n++) {
+    for (let m = 0; m <= 10; m++) {
+      const peak = (a,b,w) => Math.exp(-((n-a)**2 + (m-b)**2)/w);
+      const mint = peak(6,3,5), violet = peak(3,7,6), ice = peak(8,8,4);
+      const h = Math.round(6 + 152*mint + 98*violet + 64*ice + 5*Math.cos(n+m));
+      const x = 285 + (n-m)*24, base = 166 + (n+m)*12, y = base-h;
+      const tint = mint > .12 ? 171 : violet > .12 ? 242 : ice > .18 ? 194 : 220;
+      const light = Math.round(17 + 12*((n*13+m*17)%7)/7 + 38*mint + 55*violet + 57*ice);
+      const color = l => "hsl("+tint+" 65% "+l+"%)";
+      const rim = color(14 + light*.32);
+      path("M"+(x-22)+" "+y+"l22 11v"+h+"l-22 -11Z",color(9+light*.27),rim,.97);
+      path("M"+(x+22)+" "+y+"l-22 11v"+h+"l22 -11Z",color(6+light*.16),rim,.97);
+      const pin = mint === 1 || violet === 1 || ice === 1;
+      path(tile(x,y,22),pin ? "#defaff" : color(light),color(light+10),1);
+      if (pin) {
+        const top = y - (mint === 1 ? 63 : 76);
+        shape("circle",{cx:x,cy:y,r:51,fill:"url(#glow)"});
+        shape("path",{d:"M"+x+" "+y+"V"+top,stroke:"#ccfbff","stroke-dasharray":"3 4"});
+        shape("circle",{cx:x,cy:top,r:8,stroke:"#dbfcff",fill:"none",opacity:.4});
+        shape("circle",{cx:x,cy:top,r:3,fill:"#dbfcff"});
+      }
+    }
+  }
+}
+drawMark();
+
+// Original workspace run 5cea2b9b0d97469dbfe7f808c3990a86
+// [first session, last session, strategy at 5 bp, strategy at 10 bp, SPY]
+const folds = [
+  ["2025-06-20","2025-09-18",0.09428283754420042,0.09339639969530089,0.10678832848691422],
+  ["2025-09-19","2025-12-17",0.047178170908073414,0.04638907916614965,0.013543097851524077],
+  ["2025-12-18","2026-03-20",-0.12806474009062585,-0.12894999784724936,-0.042886658795749155],
+  ["2026-03-23","2026-06-22",-0.027841194279599746,-0.02828342511170001,0.131192632666707],
+  ["2026-06-23","2026-09-21",0.1000017399042159,0.09890339687842942,0.05421538964755834]
+];
+const scenarios = {
+  5:  {column:2, costs:"$1,477.33", drawdown:"−20.80%", fills:34},
+  10: {column:3, costs:"$1,967.30", drawdown:"−20.96%", fills:33}
+};
+let zh = false, slippage = 5, selected = 3, host = "codex";
+const words = all("[data-zh]").map(el => [el, el.textContent]);
+const compound = column => folds.reduce((gross, row) => gross * (1 + row[column]), 1) - 1;
+const signed = fraction => (fraction < 0 ? "−" : "+") + (Math.abs(fraction)*100).toFixed(2);
+const percent = fraction => signed(fraction) + "%";
+const windowButtons = folds.map((row, index) => {
+  const button = document.createElement("button");
+  button.className = "window";
+  for (const className of ["bar", "bar spy", "label"]) {
+    const el = document.createElement("span");
+    el.className = className;
+    button.append(el);
+  }
+  button.lastChild.textContent = "W0" + (index+1);
+  button.onclick = () => { selected = index; renderStudy(); };
+  $(".windows").append(button);
+  return button;
+});
+
+function renderStudy() {
+  const {column, costs, drawdown, fills} = scenarios[slippage];
+  for (const button of all("[data-cost]")) {
+    button.setAttribute("aria-pressed", Number(button.dataset.cost) === slippage);
+  }
+  $("#net").textContent = percent(compound(column));
+  $("#benchmark").textContent = percent(compound(4));
+  $("#costs").textContent = costs;
+  $("#drawdown").textContent = drawdown;
+  $("#fills").textContent = fills;
+  $("#wins").textContent = folds.filter(row => row[column] > row[4]).length + " / " + folds.length;
+  windowButtons.forEach((button, index) => {
+    const row = folds[index], net = row[column], spy = row[4];
+    const title = zh ? "第 " + (index+1) + " 窗" : "Window 0" + (index+1);
+    const dates = row[0] + " → " + row[1];
+    button.setAttribute("aria-pressed", index === selected);
+    button.setAttribute("aria-label", title + ", " + dates + (zh ? "，策略 " : ", strategy ") + percent(net) + ", SPY " + percent(spy));
+    [net, spy].forEach((value, i) => {
+      const bar = button.children[i];
+      bar.style.setProperty("--h", Math.abs(value)/.32*100 + "%");
+      bar.classList.toggle("negative", value < 0);
+    });
+    if (index === selected) {
+      $("#window-name").textContent = title;
+      $(".dates").textContent = dates;
+      $("#return").textContent = percent(net);
+      $("#spy").textContent = percent(spy);
+      $("#gap").textContent = signed(net-spy);
+    }
+  });
+}
+for (const button of all("[data-cost]")) {
+  button.onclick = () => { slippage = Number(button.dataset.cost); renderStudy(); };
+}
+
+const instructions = {
+  codex: ["Open the trusted project in a new Codex session and invoke $alphamosaic.", "在新的 Codex 会话中打开可信项目，输入 $alphamosaic。"],
+  claude: ["Open the project in Claude Code, approve its MCP server and invoke /alphamosaic.", "在 Claude Code 中打开项目，批准项目的 MCP 服务，输入 /alphamosaic。"],
+  opencode: ["Open the project in OpenCode, check opencode mcp list and ask for alphamosaic.", "在 OpenCode 中打开项目，用 opencode mcp list 检查连接，然后要求使用 alphamosaic。"],
+  all: ["Open a new session in your preferred host. All three share this workspace’s research history.", "在所选宿主中打开新会话。三个宿主共用当前工作区的研究记录。"]
+};
+let resetCopy;
+function renderHost() {
+  for (const button of all("[data-host]")) {
+    button.setAttribute("aria-pressed", button.dataset.host === host);
+  }
+  $("#command").textContent = "uv run --no-project --python 3.12 python alphamosaic-agent-0.5.0.pyz --host " + host;
+  $("#use").textContent = instructions[host][Number(zh)];
+  clearTimeout(resetCopy);
+  $("#copy span").textContent = zh ? "复制" : "Copy";
+}
+for (const button of all("[data-host]")) {
+  button.onclick = () => { host = button.dataset.host; renderHost(); };
+}
+$("#copy").onclick = async () => {
+  const command = $("#command").textContent;
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(command);
+    copied = true;
+  } catch {
+    if ($("#command").textContent !== command) return;
+    const selection = window.getSelection();
+    selection.selectAllChildren($("#command"));
+    try { copied = document.execCommand("copy"); } catch { copied = false; }
+    if (copied) selection.removeAllRanges();
+  }
+  if ($("#command").textContent !== command) return;
+  $("#copy span").textContent = copied ? (zh ? "已复制" : "Copied") : (zh ? "请手动复制" : "Copy manually");
+  clearTimeout(resetCopy);
+  resetCopy = setTimeout(() => { $("#copy span").textContent = zh ? "复制" : "Copy"; }, 2400);
+};
+$("#lang").onclick = () => {
+  zh = !zh;
+  document.documentElement.lang = zh ? "zh-CN" : "en";
+  document.title = zh ? "AlphaMosaic — 让你的 Agent 做量化研究" : "AlphaMosaic — Quant research in your agent";
+  $("#lang").lang = zh ? "en" : "zh-CN";
+  $("#lang span").textContent = zh ? "English" : "中文";
+  for (const [el, en] of words) el.textContent = zh ? el.dataset.zh : en;
+  for (const a of all('a[href*="/docs/guide"]')) a.href = a.href.replace(/guide(\.zh-CN)?\.md$/, zh ? "guide.zh-CN.md" : "guide.md");
+  renderStudy();
+  renderHost();
+};
+renderStudy();
+renderHost();
+</script>
+</body>
+</html>

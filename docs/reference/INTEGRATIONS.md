@@ -28,7 +28,7 @@ Alpha Mosaic does not add frameworks to the base dependency set just to increase
 - Use PyPortfolioOpt only through the optional adapter. It computes from supplied dated prices and never promotes fixture or reconstructed input to real investment evidence.
 - Keep Danelfin separate as a commercial capability. Do not represent configuration as a successful call or score validation.
 
-Qlib, VectorBT, FinRL, Riskfolio-Lib, and Alphalens are reviewed candidates, not delivered integrations. See [the dated project and license review](docs/INTEGRATION_LANDSCAPE_2026-11-30.md) for current upstream versions, selection reasons, and evidence links.
+Qlib, VectorBT, FinRL, Riskfolio-Lib, and Alphalens are reviewed candidates, not delivered integrations. See [the dated project and license review](../INTEGRATION_LANDSCAPE_2026-11-30.md) for current upstream versions, selection reasons, and evidence links.
 
 ## Status meanings
 
@@ -51,4 +51,4 @@ AI or commercial opinions may be attached only as separate, timestamped evidence
 
 ## ChatGPT
 
-Local stdio and remote MCP are separate connection modes. ChatGPT requires its currently supported custom MCP setup and an authorized endpoint or tunnel. This repository has not been connected to a live ChatGPT workspace; status is `NOT_VERIFIED`. Follow [CHATGPT_CONNECTION.md](docs/CHATGPT_CONNECTION.md) and the [official OpenAI guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).
+Local stdio and remote MCP are separate connection modes. ChatGPT requires its currently supported custom MCP setup and an authorized endpoint or tunnel. This repository has not been connected to a live ChatGPT workspace; status is `NOT_VERIFIED`. Follow [CHATGPT_CONNECTION.md](../CHATGPT_CONNECTION.md) and the [official OpenAI guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).

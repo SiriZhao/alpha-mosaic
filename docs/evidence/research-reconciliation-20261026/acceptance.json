@@ -9,7 +9,7 @@
     "tests": "397",
     "time": "174.769",
     "timestamp": "2026-10-26T18:17:02.047834+08:00",
-    "hostname": "YOGA"
+    "hostname": "[HOST]"
   },
   "ruff": "PASSED",
   "pyright": "PASSED",
@@ -31,7 +31,7 @@
   },
   "base_wheel": {
     "status": "PASSED",
-    "package_path": "E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic\\runtime\\renaissance-20261024\\runtime\\reconciliation-final-wheel-env\\Lib\\site-packages\\alphamosaic\\__init__.py",
+    "package_path": "[WORKSPACE]\\runtime\\renaissance-20261024\\runtime\\reconciliation-final-wheel-env\\Lib\\site-packages\\alphamosaic\\__init__.py",
     "python": "3.12.14",
     "optional": {
       "openbb-core": "NOT_INSTALLED",

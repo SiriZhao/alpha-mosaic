@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 name = "alphamosaic"
 version = "0.5.0"
 description = "Agent-native quantitative research hub with Skills, MCP, and evidence-first integrations"
-readme = "README.md"
+readme = "docs/package.md"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
 authors = [{name = "AlphaMosaic contributors"}]
@@ -17,6 +17,12 @@ dependencies = [
   "anyio>=4.9,<5",
   "certifi>=2026.10.19",
 ]
+
+[project.urls]
+Repository = "https://github.com/SiriZhao/alpha-mosaic"
+Documentation = "https://github.com/SiriZhao/alpha-mosaic/blob/main/docs/guide.md"
+Changelog = "https://github.com/SiriZhao/alpha-mosaic/blob/main/CHANGELOG.md"
+Issues = "https://github.com/SiriZhao/alpha-mosaic/issues"
 
 [project.optional-dependencies]
 openbb = ["openbb-core[pandas]==2.0.1", "openbb-nasdaq==2.0.0", "pillow>=13,<14"]
@@ -35,7 +41,15 @@ packages = ["src/alphamosaic"]
 force-include = { "plugins/alphamosaic" = "alphamosaic/agent_package", "skills/alphamosaic" = "alphamosaic/native_skill" }
 
 [tool.hatch.build.targets.sdist]
-only-include = ["install.py", "skills", "src", "tests", "scripts", "docs", "plugins", ".github", ".streamlit", "pyproject.toml", "alphamosaic.example.toml", "uv.lock", "README.md", "README.zh-CN.md", "INTEGRATIONS.md", "LICENSE", "AGENTS.md", "ARCHITECTURE.md", "CURRENT_STATE.md", "NEXT_STEPS.md", "CURRENT_STATE_AUDIT.md", "ALPHA_MOSAIC_DELIVERY_REPORT.md", "DATA_MODEL.md", "BACKTEST_ASSUMPTIONS.md", "STRATEGY_GUIDE.md", "RISK_ANALYTICS.md", "REPRODUCIBILITY.md", "RESEARCH_METHODOLOGY.md", "SECURITY.md", "CONTRIBUTING.md", "TESTING.md", "ROADMAP.md", "CHANGELOG.md"]
+only-include = [
+  "install.py", "skills", "src", "tests", "scripts", "plugins", ".github", ".streamlit",
+  "pyproject.toml", "alphamosaic.example.toml", "uv.lock", "README.md", "README.zh-CN.md",
+  "LICENSE", "CITATION.cff", "AGENTS.md", "ARCHITECTURE.md", "CURRENT_STATE.md", "NEXT_STEPS.md",
+  "SECURITY.md", "CONTRIBUTING.md", "CHANGELOG.md", "docs/assets", "docs/package.md",
+  "docs/guide.md", "docs/guide.zh-CN.md", "docs/reference", "docs/research-walkthrough.md",
+  "docs/CHATGPT_CONNECTION.md", "docs/INTEGRATION_LANDSCAPE_2026-11-30.md",
+  "docs/evidence/20261217-v050-5cea2b9b/acceptance.json",
+]
 exclude = ["**/__pycache__", "**/*.pyc"]
 
 [tool.ruff]

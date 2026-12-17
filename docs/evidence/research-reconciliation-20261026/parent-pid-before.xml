@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="16.732" timestamp="2026-10-26T18:09:16.302696+08:00" hostname="YOGA"><testcase classname="tests.test_reconciliation_process" name="test_terminated_parent_preserves_sealed_child_artifact_and_reconciles_without_retry" time="12.242"><failure message="AssertionError: assert (42824 == 42560)&#10; +  where 42560 = &lt;Popen: returncode: None args: ['E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic...&gt;.pid">tmp_path = WindowsPath('E:/CSDIY/Vibe Coding Project/AlphaMosaic/runtime/renaissance-20261024/runtime/pytest-reconciliation-process-001/test_terminated_parent_preserv0')
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="16.732" timestamp="2026-10-26T18:09:16.302696+08:00" hostname="[HOST]"><testcase classname="tests.test_reconciliation_process" name="test_terminated_parent_preserves_sealed_child_artifact_and_reconciles_without_retry" time="12.242"><failure message="AssertionError: assert (42824 == 42560)&#10; +  where 42560 = &lt;Popen: returncode: None args: ['[WORKSPACE]...&gt;.pid">tmp_path = WindowsPath('[WORKSPACE]/runtime/renaissance-20261024/runtime/pytest-reconciliation-process-001/test_terminated_parent_preserv0')
 
     def test_terminated_parent_preserves_sealed_child_artifact_and_reconciles_without_retry(tmp_path: Path) -&gt; None:
         service = ApplicationService(tmp_path)
@@ -46,6 +46,6 @@
                     time.sleep(.02)
 &gt;           assert ready["parent_pid"] == process.pid and process.poll() is None
 E           AssertionError: assert (42824 == 42560)
-E            +  where 42560 = &lt;Popen: returncode: None args: ['E:\\CSDIY\\Vibe Coding Project\\AlphaMosaic...&gt;.pid
+E            +  where 42560 = &lt;Popen: returncode: None args: ['[WORKSPACE]...&gt;.pid
 
 tests\test_reconciliation_process.py:61: AssertionError</failure></testcase></testsuite></testsuites>

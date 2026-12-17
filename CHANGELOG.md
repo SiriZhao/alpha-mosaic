@@ -2,6 +2,8 @@
 
 ## 0.5.0 - 2026-12-17
 
+- Published bilingual guides and a five-window study comparing two slippage assumptions against SPY. Archived older engineering reports separately and removed local identifiers from historical evidence in the public tree.
+
 - Added one native research Skill and project-scoped MCP configuration for Codex, Claude Code and OpenCode. A portable connector carries the wheel, locked dependencies and Skill resources.
 - Added a ten-tool host-model profile with asynchronous research, verified evidence sections, local scenario comparisons and persistent inference notes. No external model is invoked by these tools.
 - Retained the full MCP profile, optional terminal and legacy integration package. Added real client discovery and live Codex protocol probes.

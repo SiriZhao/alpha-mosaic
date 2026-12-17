@@ -113,7 +113,7 @@ def create_server(
             extended: bool = False, freeze: bool = False, strategy: str = "multi_factor",
             fee_bps: float = 10, slippage_bps: float = 5,
         ) -> dict[str, Any]:
-            """Start a study of 1..10 US tickers or omit symbols for discovery (limit 1..10). Return up to top (1..5) candidates. Extended requests longer history. Freeze paper signals only with explicit consent. Price strategies include multi_factor, diversified_tilt, momentum, trend, equal_weight and buy_and_hold. Costs are one-way basis points (0..1000)."""
+            """Start a study of 1..10 US tickers or omit symbols for discovery (limit 1..10). Return up to top (1..5) candidates. Extended requests longer history. Freeze paper signals only with explicit consent. Strategies include multi_factor, diversified_tilt, price_strength, filing_strength, earnings_core, filing_strength_buffer and earnings_core_buffer. Filing strategies need SEC contact and dated 10-Ks. Buffer rules retain eligible prior targets within 1.5 times the new position count. Selection baskets freeze only on request. Costs are one-way basis points (0..1000)."""
             if symbols is not None:
                 checked = _symbols(symbols, minimum=1, maximum=10)
                 if isinstance(checked, dict):
@@ -124,7 +124,7 @@ def create_server(
             strategy = strategy.lower()
             available = application.study_strategies()
             if strategy not in available:
-                return {"status": "INVALID_INPUT", "diagnostics": ["price strategy required"],
+                return {"status": "INVALID_INPUT", "diagnostics": ["registered study strategy required"],
                         "available": sorted(available)}
             key = repr(("agent", symbols, limit, top, extended, freeze, strategy, fee_bps, slippage_bps))
             try:
@@ -156,10 +156,11 @@ def create_server(
         @server.tool(annotations=_local_read())
         async def research_evidence(
             run_id: str,
-            section: Literal["overview", "stock", "portfolio", "strategy", "sources"] = "overview",
+            section: Literal["overview", "stock", "portfolio", "strategy", "sources", "selection", "forward"] = "overview",
             symbol: str | None = None,
+            followup_run_id: str | None = None,
         ) -> dict[str, Any]:
-            """Read one verified section from a completed study without fetching data. Supply symbol for stock, optionally for sources. Cite run_id and evidence_refs. Ratios are fractions."""
+            """Read one verified section from a completed study without fetching data. Supply symbol for stock, optionally for sources. Selection shows the latest basket. Forward accepts a later followup_run_id for a frozen basket only. Cite run_id and evidence_refs. Ratios are fractions."""
             if not re.fullmatch("[a-f0-9]{32}", run_id):
                 return {"status": "INVALID_INPUT", "diagnostics": ["invalid run id"]}
             if symbol is not None:
@@ -168,6 +169,12 @@ def create_server(
                     return {"status": "INVALID_INPUT", "diagnostics": ["symbol only for stock or sources"]}
             elif section == "stock":
                 return {"status": "INVALID_INPUT", "diagnostics": ["stock requires symbol"]}
+            if followup_run_id is not None and (
+                section != "forward" or not re.fullmatch("[a-f0-9]{32}", followup_run_id)
+            ):
+                return {"status": "INVALID_INPUT", "diagnostics": ["invalid forward study reference"]}
+            if section == "forward":
+                return await asyncio.to_thread(application.selection_forward, run_id, followup_run_id)
             try:
                 return await asyncio.to_thread(application.research_evidence, run_id, section, symbol)
             except (ValueError, OSError, KeyError, TypeError):
@@ -179,7 +186,7 @@ def create_server(
             run_id: str, strategy: str | None = None, fee_bps: float | None = None,
             slippage_bps: float | None = None,
         ) -> dict[str, Any]:
-            """Replay the same verified universe and cutoff with optional price strategy or one-way cost changes (0..1000 bps). Omitted inputs stay unchanged. Delta is scenario minus baseline. No fetch, report writes or paper signals."""
+            """Replay the same verified universe and cutoff with optional study strategy (filing selectors need saved filings) or one-way cost changes (0..1000 bps). Omitted inputs stay unchanged. Delta is scenario minus baseline. No fetch, report writes or paper signals."""
             if not re.fullmatch("[a-f0-9]{32}", run_id):
                 return {"status": "INVALID_INPUT", "diagnostics": ["invalid run id"]}
             try:

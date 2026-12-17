@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 - 2026-12-18
+
+- Added optional price, 10-K and profitability rankings alongside diversified tilts. Kept the multi-factor default. Exposed selection evidence in CLI, MCP, local reports and the terminal.
+- Added two optional rank buffers to reduce turnover. Scenario comparisons now include turnover differences.
+- Added a verified 63-session prospective paper basket, paired SPY comparisons and a passive same-universe control. Missing inputs and incomplete observations remain explicit.
+- Published the historical member study, sensitivity tables, checksummed input manifests and a bilingual offline explorer. No tested rule established persistent outperformance.
+
 ## 0.5.0 - 2026-12-17
 
 - Published bilingual guides and a five-window study comparing two slippage assumptions against SPY. Archived older engineering reports separately and removed local identifiers from historical evidence in the public tree.

@@ -87,7 +87,7 @@ wheels = [
 
 [[package]]
 name = "alphamosaic"
-version = "0.5.0"
+version = "0.6.0"
 source = { editable = "." }
 dependencies = [
     { name = "anyio" },
@@ -126,6 +126,7 @@ dev = [
     { name = "hypothesis" },
     { name = "pip-audit" },
     { name = "playwright" },
+    { name = "pyarrow" },
     { name = "pyright" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
@@ -162,6 +163,7 @@ dev = [
     { name = "hypothesis", specifier = ">=6,<7" },
     { name = "pip-audit", specifier = ">=2.9,<3" },
     { name = "playwright", specifier = ">=1.55,<2" },
+    { name = "pyarrow", specifier = ">=26,<27" },
     { name = "pyright", specifier = ">=1.1.400,<2" },
     { name = "pytest", specifier = ">=8.4,<10" },
     { name = "pytest-asyncio", specifier = ">=1,<2" },

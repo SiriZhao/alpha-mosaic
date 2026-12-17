@@ -9,6 +9,7 @@ import pandas as pd
 
 from alphamosaic.backtesting.models import ReplayConfig, ReplayDataset, ReplayResult
 from alphamosaic.backtesting.replay import PaperReplayEngine, validate_dataset
+from alphamosaic.backtesting.selection import FILING_SELECTORS, SELECTORS
 from alphamosaic.backtesting.strategies import StrategyRegistry
 from alphamosaic.core.contracts import DataQuality, HistoricalBar
 from alphamosaic.evaluation.analytics import benchmark_metrics, returns_metrics
@@ -158,6 +159,8 @@ def walk_forward(
     benchmarks: dict[str, list[HistoricalBar]] | None = None,
 ) -> dict[str, Any]:
     validate_dataset(data)
+    if strategy in SELECTORS and train_sessions < 126:
+        raise ValueError("stock selection requires 126 trailing sessions")
     if train_sessions < config.lookback + 1 or test_sessions < 10:
         raise ValueError("train must cover lookback; test >=10 sessions")
     sessions = [b.session for b in next(iter(data.bars.values()))]
@@ -453,6 +456,9 @@ def experiment(
     }
     for item in registry.list():
         name = item["name"]
+        if name in FILING_SELECTORS and len({f.symbol for f in data.annual_filings}) < 2:
+            results[name] = {"status": "BLOCKED", "reason": "NEED_TWO_DATED_10K_HISTORIES"}
+            continue
         required = requirements.get(name)
         if required and not any(
             s.metric == required
@@ -479,6 +485,9 @@ def experiment(
                 "reason": str(exc),
                 "decision_frequency": "WEEKLY",
             }
+            continue
+        if name in SELECTORS and not replay.fills:
+            results[name] = {"status": "BLOCKED", "reason": "NO_EXECUTED_SELECTION"}
             continue
         replays[name] = replay
         results[name] = {

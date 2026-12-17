@@ -6,9 +6,10 @@ from typing import Literal, Protocol, cast
 import numpy as np
 
 from alphamosaic.backtesting.models import DatedSignal, ReplayConfig, TargetAllocation
+from alphamosaic.backtesting.selection import SELECTORS, select
 from alphamosaic.backtesting.tilts import diversified_weights, multi_factor_weights
 from alphamosaic.backtesting.weekly_strategy import WeeklyBaselineStrategy
-from alphamosaic.core.contracts import HistoricalBar
+from alphamosaic.core.contracts import AnnualFiling, HistoricalBar
 from alphamosaic.portfolio.construction import constrain_weights, inverse_volatility
 
 
@@ -23,6 +24,11 @@ class Strategy(Protocol):
 
 
 STRATEGIES = {
+    "filing_strength_buffer": "Retain eligible prior filing_strength targets inside 1.5 times the new position count. Refill by rank.",
+    "earnings_core_buffer": "Retain eligible prior earnings_core targets inside 1.5 times the new position count. Refill by rank.",
+    "earnings_core": "Two profitable years, rank lower annual income at half weight plus profitability and earlier trend. One security per issuer.",
+    "price_strength": "Top half by 125-session momentum excluding the last 21 sessions. At least two eligible names.",
+    "filing_strength": "Top half by price strength, reported income and its yearly change scaled by assets. Requires dated original 10-K comparisons.",
     "buy_and_hold": "Equal weight, first eligible session then hold; cash-funded",
     "momentum": "Positive trailing 63-session price return; rank and equal weight",
     "trend": "SMA20 > SMA60 and close > SMA60; equal weight",
@@ -60,7 +66,17 @@ class BaselineStrategy:
         signals: list[DatedSignal],
         at: datetime,
         config: ReplayConfig,
+        *,
+        filings: list[AnnualFiling] | None = None,
+        prior_target: tuple[str, ...] = (),
     ) -> TargetAllocation:
+        if self.name in SELECTORS:
+            # A standalone allocation with no filing evidence cannot hold any shares.
+            # The replay engine and experiment report the missing input explicitly.
+            return select(
+                {s: [b.close for b in bars[-126:]] for s, bars in history.items()},
+                filings or [], at, config, self.name, prior_target=prior_target,
+            ).target
         if self.name in {"diversified_tilt", "multi_factor"}:
             length = max(60, config.lookback + 1)
             closes = {

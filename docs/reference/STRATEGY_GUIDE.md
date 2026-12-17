@@ -1,5 +1,9 @@
 # Fixed baseline strategies
 
+## Daily stock selection
+
+`price_strength`, `filing_strength` and `earnings_core` use the same [selection function](../../src/alphamosaic/backtesting/selection.py) for a current basket and historical decisions. Each holds the top half, rounded up, capped at ten before portfolio constraints. The two filing rules require a dated original 10-K with same-accession comparisons. Missing coverage is visible. The optional `filing_strength_buffer` and `earnings_core_buffer` preserve eligible targets in the first 1.5 times the position count, rounding up. Ties break by symbol. Only an explicit freeze starts a 63-session observation. Read the [CLI guide](../guide.md#stock-selection) and [historical evaluation](selection-study.md) for the separate 21-session research schedule and risk limits.
+
 ## Calendar-week rules (continuation)
 
 The registry also includes weekly_equal_weight, weekly_momentum and weekly_trend. They require an explicit ReplayConfig.decision_frequency=WEEKLY. WeeklyStrategyParameters records lookback_weeks (default12), trend_short_weeks4 and trend_long_weeks12. A constructor cannot override the parameters recorded in the replay configuration. Bounds are2..104 weeks with short<long. Registry callers and the terminal use the recorded configuration as the sole authority.

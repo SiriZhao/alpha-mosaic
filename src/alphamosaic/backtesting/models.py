@@ -6,7 +6,13 @@ from typing import Literal, Self
 
 from pydantic import Field, field_validator, model_validator
 
-from alphamosaic.core.contracts import Contract, CorporateAction, HistoricalBar, SecurityIdentity
+from alphamosaic.core.contracts import (
+    AnnualFiling,
+    Contract,
+    CorporateAction,
+    HistoricalBar,
+    SecurityIdentity,
+)
 from alphamosaic.core.weekly_features import DerivedWeeklyClose
 
 
@@ -63,6 +69,7 @@ class ReplayDataset(Contract):
     identities: dict[str, SecurityIdentity]
     actions: list[CorporateAction] = Field(default_factory=list)
     signals: list[DatedSignal] = Field(default_factory=list)
+    annual_filings: list[AnnualFiling] = Field(default_factory=list, exclude_if=lambda rows: not rows)
     opening_evidence: list[OpeningExecutionEvidence] = Field(default_factory=list)
     cutoff: datetime
     mode: Literal["STRICT_PIT", "RECONSTRUCTED_DIAGNOSTIC"] = "STRICT_PIT"

@@ -18,6 +18,7 @@ from alphamosaic import __version__
 from alphamosaic.backtesting.diagnostic import trend_diagnostic
 from alphamosaic.backtesting.models import ReplayConfig, ReplayDataset
 from alphamosaic.backtesting.replay import PaperReplayEngine
+from alphamosaic.backtesting.selection import FILING_SELECTORS, SELECTORS, select
 from alphamosaic.backtesting.strategies import StrategyRegistry
 from alphamosaic.core.contracts import (
     DataBatch,
@@ -38,6 +39,7 @@ from alphamosaic.integrations.lean import LeanAdapter
 from alphamosaic.integrations.registry import IntegrationRegistry
 from alphamosaic.portfolio.forward import ForwardPaperStore
 from alphamosaic.portfolio.risk import assess_risk, portfolio_snapshot
+from alphamosaic.portfolio.selection_forward import check_basket, freeze_basket
 from alphamosaic.providers.market import MarketDataProvider
 from alphamosaic.providers.openbb import OpenBBDataProvider
 from alphamosaic.providers.protocol import DataProvider
@@ -374,6 +376,17 @@ class ApplicationService:
             "decisions": decisions,
         }
 
+    def _for_selector(self, strategy: str) -> "ApplicationService":
+        # Only explicit filing strategies opt into the adapter. Keep the shared
+        # provider (including its SEC consent and the extended price route) intact.
+        if (strategy in FILING_SELECTORS and not self._provider_injected
+                and isinstance(self.provider, MarketDataProvider) and not self.provider.fundamentals):
+            return ApplicationService(
+                home=self.home, fundamentals=True,
+                extended=self.settings.market.source == "market_history_extended",
+            )
+        return self
+
     def run_backtest(
         self,
         symbol: str,
@@ -384,7 +397,8 @@ class ApplicationService:
         compare_analytics: bool = False,
     ) -> dict[str, Any]:
         started = time.monotonic()
-        if strategy.lower() not in {i["name"] for i in StrategyRegistry().list()}:
+        strategy = strategy.lower()
+        if strategy not in {i["name"] for i in StrategyRegistry().list()}:
             return {"status": "BLOCKED", "diagnostics": ["unknown baseline strategy"]}
         if strategy.lower() in {"quality", "value", "ai_rating", "signal_consensus"}:
             return {
@@ -399,8 +413,8 @@ class ApplicationService:
         end = completed_session(utc_now())
         start = end - timedelta(days=750)
         requested = list(dict.fromkeys([*symbols, "SPY", "QQQM"]))
-        batches = self._histories(requested, start, end)
-        return self._replay(symbols, batches, utc_now(), strategy.lower(), config,
+        batches = self._for_selector(strategy)._histories(requested, start, end)
+        return self._replay(symbols, batches, utc_now(), strategy, config,
                             out_of_sample, compare_analytics, started)
 
     def _replay(
@@ -434,7 +448,32 @@ class ApplicationService:
                                       or batches[s].bars[-1].data_quality not in qualities):
                 failures[s] = "INCOMPATIBLE_OR_MISSING_BENCHMARK"
         valid_batches = {s: batches[s] for s in symbols if batches[s].identity is not None}
+        filings = []
+        if strategy in FILING_SELECTORS:
+            for symbol, batch in valid_batches.items():
+                facts = batch.fundamentals
+                if facts is None:
+                    continue
+                if (facts.symbol != symbol or facts.known_at > cutoff
+                        or facts.data_quality in {DataQuality.MODEL_INFERENCE, DataQuality.MISSING}
+                        or (facts.data_quality != DataQuality.FIXTURE and facts.currency != "USD")
+                        or any(r.symbol != symbol or (r.source == "FIXTURE") != (facts.data_quality == DataQuality.FIXTURE)
+                               or (r.source != "FIXTURE" and facts.provenance.get("cik", "").lstrip("0") != str(r.cik))
+                               for r in facts.annual_filings)):
+                    return {"status": "BLOCKED", "diagnostics": ["INVALID_FILING_IDENTITY_OR_CUTOFF"],
+                            "broker_enabled": False}
+                filings.extend(facts.annual_filings)
+        if strategy in SELECTORS:
+            if len(symbols) < 2 or any(len(b.bars) < 126 for b in valid_batches.values()):
+                return {"status": "BLOCKED", "diagnostics": ["NEED_TWO_STOCKS_AND_126_SESSIONS"],
+                        "broker_enabled": False}
+            if strategy in FILING_SELECTORS and len({f.symbol for f in filings}) < 2:
+                return {"status": "BLOCKED", "diagnostics": ["NEED_TWO_DATED_10K_HISTORIES"],
+                        "provider_failures": {s: "MISSING_ANNUAL_FILINGS" for s in symbols
+                                              if not any(f.symbol == s for f in filings)},
+                        "broker_enabled": False}
         data = ReplayDataset(
+            annual_filings=filings,
             bars={s: item.bars for s, item in valid_batches.items()},
             identities={
                 s: item.identity for s, item in valid_batches.items() if item.identity is not None
@@ -449,6 +488,15 @@ class ApplicationService:
             )
             summary = summarize(replay, benchmarks, cutoff=data.cutoff)
             result = {"replay": replay.model_dump(mode="json"), **summary}
+            if strategy in SELECTORS:
+                result["selection"] = select(
+                    {s: [bar.close for bar in rows[-126:]] for s, rows in data.bars.items()},
+                    data.annual_filings, cutoff, config, strategy,
+                    prior_target=tuple(replay.signals[-1].weights) if replay.signals else (),
+                ).report()
+                if not replay.fills:
+                    return {"status": "BLOCKED", "diagnostics": ["NO_EXECUTED_SELECTION"],
+                            "selection": result["selection"], "broker_enabled": False}
             if out_of_sample:
                 result["walk_forward"] = walk_forward(data, config, strategy.lower(), benchmarks=benchmarks)
             if compare_analytics:
@@ -837,6 +885,10 @@ class ApplicationService:
         started = time.monotonic()
         strategy = strategy.lower()
         config = self._study_config(strategy, fee_bps, slippage_bps)
+        service = self._for_selector(strategy)
+        if service is not self:
+            return service.study(symbols, limit=limit, top=top, strategy=strategy, fee_bps=fee_bps,
+                                 slippage_bps=slippage_bps, freeze=freeze)
         if not 1 <= top <= 5 or not 1 <= limit <= 10:
             raise ValueError("study requires top 1..5 and limit 1..10")
         if symbols is not None:
@@ -855,7 +907,22 @@ class ApplicationService:
         ledger = analytics.pop("replay", None)
         complete = bool(ledger and decisions and all(d.fused_signal.sources for d in decisions))
         frozen = []
-        if freeze and scan.acceptance == "REAL_DATA" and complete:
+        selection = analytics.get("selection", evaluation.get("selection"))
+        selection_forward = None
+        if strategy in SELECTORS:
+            selection_forward = {"status": "NOT_FROZEN", "return": None}
+            if freeze:
+                if scan.acceptance == "REAL_DATA" and complete and selection and selection["weights"]:
+                    try:
+                        selection_forward = freeze_basket(
+                            selection["weights"], universe, batches, scan.cutoff,
+                            utc_now(), fee_bps, slippage_bps,
+                        )
+                    except (KeyError, ValueError):
+                        selection_forward["reason"] = "INVALID_FORWARD_INPUTS"
+                else:
+                    selection_forward["reason"] = "REQUIRES_REAL_COMPLETE_RANKED_STUDY"
+        elif freeze and scan.acceptance == "REAL_DATA" and complete:
             store = ForwardPaperStore(self.home / "paper")
             for decision in decisions:
                 signal = decision.fused_signal
@@ -882,6 +949,8 @@ class ApplicationService:
             "research": [row.model_dump(mode="json") for row in decisions],
             "portfolio": portfolio_snapshot({s: batches[s] for s in universe}, scan.cutoff),
             "strategy": evaluation, "frozen_signal_ids": frozen, "freeze_requested": freeze,
+            **({"selection": selection, "selection_forward": selection_forward}
+               if strategy in SELECTORS else {}),
             "broker_enabled": False, "alpha_status": "NO_DEMONSTRATED_ALPHA",
             "warnings": scan.warnings, "version": __version__,
         }
@@ -929,7 +998,7 @@ class ApplicationService:
     @staticmethod
     def _study_config(strategy: str, fee_bps: float, slippage_bps: float) -> ReplayConfig:
         if strategy not in ApplicationService.study_strategies():
-            raise ValueError("study requires a registered price-based strategy")
+            raise ValueError("study requires a registered study strategy")
         return ReplayConfig(
             fee_bps=fee_bps, slippage_bps=slippage_bps,
             decision_frequency="WEEKLY" if strategy.startswith("weekly_") else "DAILY",
@@ -966,7 +1035,7 @@ class ApplicationService:
             strategy = strategy.lower()
         if ((strategy is not None and strategy not in self.study_strategies())
                 or any(value is not None and not 0 <= value <= 1000 for value in (fee_bps, slippage_bps))):
-            return {"status": "INVALID_INPUT", "diagnostics": ["price strategy and 0..1000 bps required"]}
+            return {"status": "INVALID_INPUT", "diagnostics": ["study strategy and 0..1000 bps required"]}
         study = self.study_report(run_id)
         if study.get("status") == "NO_REPORT":
             return {"status": "MISSING", "run_id": run_id, "diagnostics": ["NO_REPORT"], "broker_enabled": False}
@@ -1005,6 +1074,21 @@ class ApplicationService:
         )
         return {key: result[key] for key in ("status", "run_id", "acceptance", "cutoff")}
 
+    def selection_forward(self, run_id: str, followup_run_id: str | None = None) -> dict[str, Any]:
+        """Read two immutable snapshots, never advance an account or request new prices."""
+        base = {"section": "forward", "run_id": run_id, "return": None,
+                "broker_enabled": False, "alpha_status": "NO_DEMONSTRATED_ALPHA"}
+        try:
+            anchor = self.study_report(run_id)
+            later = self.study_report(followup_run_id) if followup_run_id is not None else None
+            if anchor.get("status") == "NO_REPORT" or (later and later.get("status") == "NO_REPORT"):
+                return {**base, "status": "MISSING"}
+            original = self._study_batches(self._study_scan(anchor))
+            updated = self._study_batches(self._study_scan(later)) if later else None
+            return check_basket(anchor, original, later, updated)
+        except (OSError, ValueError, TypeError, KeyError, IndexError, OverflowError):
+            return {**base, "status": "BLOCKED", "diagnostics": ["INVALID_OR_INCOMPATIBLE_STUDIES"]}
+
     def research_evidence(
         self, run_id: str, section: str = "overview", symbol: str | None = None,
     ) -> dict[str, Any]:
@@ -1015,6 +1099,8 @@ class ApplicationService:
         if study.get("status") == "NO_REPORT":
             return {"status": "MISSING", "run_id": run_id, "section": section,
                     "diagnostics": ["NO_REPORT"], "broker_enabled": False}
+        if section == "forward" and symbol is None:
+            return self.selection_forward(run_id)
         report = self._study_scan(study) if section in {"stock", "sources"} else None
         return project_evidence(study, section, symbol, report)
 

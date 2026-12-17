@@ -1,4 +1,24 @@
-# 量化研究候选 · 2026-12-17
+# AlphaMosaic 0.6.0 · 选股和前向观察 · 2026-12-18
+
+[研究方法与实测](docs/reference/selection-study.md) · [交互页面](https://sirizhao.github.io/alpha-mosaic/#selection) · [本地验收摘要](docs/evidence/20261218-v060-selection/acceptance.json) · [发行说明](docs/releases/v0.6.0.md) · [待验证事项](NEXT_STEPS.md)
+
+## 收益与风险
+
+- `HISTORICAL_RECONSTRUCTED`，`NO_DEMONSTRATED_ALPHA`。基于原 AAPL、MSFT、JPM 价格快照与已申报的 10-K，`filing_strength` 在五个 63 日窗口扣费复合收益 42.32%，对照 SPY 28.04%，赢 4 窗。最大回撤 23.39%。去掉末窗后策略落后 7.28 个百分点。
+- 2015–2025 年标普历史成分池主候选年化 9.50%，SPY 13.46%，赢 17/43 窗。96 项主比较均未通过预设筛选。120 项追加分析和 60 项换手试验均为探索。换手缓冲在 60 组中全部降低换手，42 组净收益改善，20 组增加胜场。未改变默认策略。
+- 四份公开 CSV 共 292 行，分别从保存的研究和 SHA-256 固定的归档复算，文件逐字节一致。另一套计算按证券数量和现金重建，核对 528 行主候选排名、12 条路径与同期 SPY。两种方法使用相同的整理后数据，不提供独立数据认证。
+- `NOT_VERIFIED` 包括严格时点数据、退市清算、真实成交与独立前向表现。此次未冻结用户信号，未连接账户。未配置 SEC 联系身份，Companyfacts 在线链路未实测。真实申报来自已校验的 SEC 历史归档，单独检查五种新规则，原始仅含行情的报告无法离线增加年报。
+
+## 本地软件验收
+
+- Python 3.12.14，uv 锁文件、Ruff 和 Pyright 通过。完整离线测试 **645 passed, 2 skipped**。单独显式启用的 Yahoo 与 Market History 网络测试 **2 passed**。两轮各有 4 条日历依赖弃用警告。100 日三资产固定样本重复回放一致，仅为软件验证。锁定依赖的 pip-audit 当次未报告已知漏洞。
+- 0.6.0 基础 wheel 在空目录独立安装，依赖一致性、doctor、固定样本股息与对账、周线实验通过。接入包嵌入的 wheel 与单独构建的 wheel 字节一致。干净环境通过 stdio 检查精简版 10 个和完整版 39 个工具，五条新规则的选股证据与存档一致，CLI 与 MCP 的情景差额和未冻结状态一致。30 个报告文件校验值不变。
+- Codex 0.178.0、Claude Code 2.1.351、OpenCode 1.19.6 分别在隔离项目通过 Skill 发现和 MCP 连接。Codex 通过原生协议完成 100 日公开行情研究，并核对滑点情景。宿主付费模型调用 `NOT_RUN`，自然语言自动选用和远程 ChatGPT 接入 `NOT_VERIFIED`。
+- 中英文离线页在 Chrome 159、320/390/768/1360 像素视口下核验 2,336 个组合。未发现横向溢出和主动远端请求。页面随包分发。远程构建与部署记录见 [GitHub Actions](https://github.com/SiriZhao/alpha-mosaic/actions)，最终文件摘要见 [SHA-256 清单](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.6.0/SHA256SUMS-0.6.0.txt)。
+
+---
+
+# 量化研究候选 · 2026-12-17（历史记录）
 
 基于本地 `origin/main` 的 `c9d09401cba9453a5cccca06515bb2aae2a0b560`，分支 `codex/quant-research-20261217`。保留 0.5.0 包版本，下面是本地候选的验证记录，不替换已发布版本。详见[研究报告](docs/reference/quant-study.md)、[完整汇总](docs/reference/quant-summary.csv)及[待验证事项](NEXT_STEPS.md)。
 
@@ -20,11 +40,11 @@
 
 ## 发行范围
 
-本页保留 0.5.0 的原始软件验收。公开发行版在此基础上调整了包元数据、说明文档和源码包内容，未修改研究引擎、原生 Skill 或 MCP 实现。发行文件的实际哈希以 [v0.5.0 的 SHA-256 清单](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.5.0/SHA256SUMS-0.5.0.txt) 为准。另见 [公开页面验收](https://github.com/SiriZhao/alpha-mosaic/actions) 和 [版本发布记录](https://github.com/SiriZhao/alpha-mosaic/releases/tag/v0.5.0)。
+本页保留 0.5.0 的原始软件验收。公开发行版在此基础上调整了包元数据、说明文档和源码包内容，未修改研究引擎、原生 Skill 或 MCP 实现。发行文件的实际哈希以 [v0.5.0 发行页的 SHA-256 清单](https://github.com/SiriZhao/alpha-mosaic/releases/tag/v0.5.0) 为准。另见 [公开页面验收](https://github.com/SiriZhao/alpha-mosaic/actions) 和 [版本发布记录](https://github.com/SiriZhao/alpha-mosaic/releases/tag/v0.5.0)。
 
 ## 真实宿主
 
-执行 `python scripts/verify_agent_hosts.py --bundle dist/alphamosaic-agent-0.5.0.pyz --live`，每轮新建项目、宿主配置和缓存。首次本地验收时的候选包 SHA-256 为 `2ec3a6ba3f3a90a247a50aed1e7508e872d27e3d0739023cebb663daba252317`。
+当时使用 [0.5.0 的接入包与验证命令](https://github.com/SiriZhao/alpha-mosaic/blob/v0.5.0/CURRENT_STATE.md) 执行 `--live` 检查，每轮新建项目、宿主配置和缓存。首次本地验收时的候选包 SHA-256 为 `2ec3a6ba3f3a90a247a50aed1e7508e872d27e3d0739023cebb663daba252317`。
 
 | Windows 客户端 | 实际检查 | 边界 |
 |---|---|---|

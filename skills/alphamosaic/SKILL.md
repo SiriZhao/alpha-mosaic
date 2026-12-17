@@ -14,6 +14,7 @@ description: 用 AlphaMosaic 的日线证据研究美股个股、候选比较、
 - **追问或回看**。沿用本轮 `run_id`。若只知道上次研究的主题，先用 `research_recall` 找回匹配报告。仅在明确需要新行情或变更股票池时重跑。[笔记与前向复核](references/review.md) 说明怎样读写论点和区分纸面观察。
 - **情景追问**。调整费率、滑点或策略时用 `research_scenario` 对原始股票池复算。以同一份快照对照成本、成交、回撤和样本外结果，明确把反事实情景与已发生的市场观测区分开。
 - **新研究**。调用一次 `research_start`。指定股票时传 `symbols`（1–10 个不同的美股代码），发现候选时省略它，用 `limit` 控制当前样本（1–10，默认 5）。`top` 控制精选数（1–5，默认 3）。常规使用 `extended=false`、`freeze=false`。用户要求较长历史或滚动样本外验证时可用 `extended=true`，预计每个未缓存标的和基准间隔约 31 秒，最多约两年。只有明确要求跟踪未来表现才开启冻结。
+- **选股与前向跟踪**。价格排名用 `price_strength`，年报与动量用 `filing_strength`，两年连续盈利的探索规则用 `earnings_core`。两条财报规则的 `_buffer` 版本在限定名次内保留上期目标。至少两只股票并留足 126 日预热期。年报缺失时保留缺口。用 `research_evidence` 的 `selection` 查看真实入选权重与排除原因。只有显式冻结后才能在 `forward` 读取 63 日观察，未到期保留空值。
 - **等待**。保存 `job_id`，用 `research_status` 续查。`QUEUED`、`RUNNING` 时逐步拉长间隔，利用等待时间独立核查重要论点。15 分钟仍未返回则留下编号以便续查，不重复提交。用户要求取消时，只对排队任务调用 `cancel_queued_job` 并核对结果。
 - **定位**。`READY` 或 `DEGRADED` 且有 `run_id` 时，按需调用 `research_evidence`。新报告先读 `overview`，核对 `cutoff`、`acceptance`、样本与排除项。已有报告直接读相关分区。`FAILED`、`CANCELLED` 或没有报告编号时保留实际状态。未连接 MCP 时说明缺少哪项证据，可继续分析用户已给材料。
 

@@ -311,6 +311,11 @@ def test_walk_forward_and_ablation_and_ai_blocker():
     assert folds[0]["test_end"] < folds[1]["test_start"]
     assert result["ablation"]["removed_signal"] == "trend"
     assert result["strategies"]["ai_rating"]["status"] == "BLOCKED"
+    assert result["strategies"]["price_strength"]["status"] == "COMPUTED"
+    for strategy in ("filing_strength", "earnings_core"):
+        assert result["strategies"][strategy] == {
+            "status": "BLOCKED", "reason": "NEED_TWO_DATED_10K_HISTORIES",
+        }
     assert len(result["slippage_sensitivity"]) == 3
     assert result["parameter_sensitivity"]["selection"] == "NONE"
     assert [case["lookback"] for case in result["parameter_sensitivity"]["cases"]] == [42, 63, 126]

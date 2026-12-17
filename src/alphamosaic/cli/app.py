@@ -345,7 +345,7 @@ def study(
     fee_bps: float = typer.Option(10, min=0, max=1000),
     slippage_bps: float = typer.Option(5, min=0, max=1000),
     extended: bool = typer.Option(False, help="Request up to two years from Market History. Allow 31 seconds per uncached series."),
-    freeze: bool = typer.Option(False, help="Record directional signals for prospective paper observation."),
+    freeze: bool = typer.Option(False, help="Freeze the latest selection basket or, for other strategies, directional paper signals."),
     full: bool = False,
 ) -> None:
     """Scan, research and replay one frozen universe. Save Markdown, JSON and checksums."""
@@ -369,6 +369,7 @@ def study(
             "universe": study["universe"], "exclusions": study["exclusions"],
             "ranking": [{k: row[k] for k in ("ticker", "rank", "score", "factor_coverage", "missing_fields")} for row in study["ranking"]],
             "strategy": strategy, "observations": result.get("observations"),
+            **{key: study[key] for key in ("selection", "selection_forward") if key in study},
             "total_execution_cost_usd": result.get("total_execution_cost_usd"),
             "metrics": result.get("metrics"), "benchmark_status": result.get("benchmark_status"),
             "walk_forward_status": walk.get("status"), "folds": len(walk.get("folds", [])),
@@ -396,10 +397,19 @@ def study_report(run_id: str) -> None:
         raise typer.Exit(2)
 
 
+@app.command("study-forward")
+def study_forward(run_id: str, followup_run_id: str | None = None) -> None:
+    """Inspect an explicitly frozen selection, optionally against a later verified run."""
+    result = ApplicationService().selection_forward(run_id, followup_run_id)
+    output(result)
+    if result["status"] not in {"PENDING_HORIZON", "OBSERVED_DIAGNOSTIC"}:
+        raise typer.Exit(2)
+
+
 @app.command("study-scenario")
 def study_scenario(
     run_id: str,
-    strategy: str | None = typer.Option(None, help="Price strategy, e.g. diversified_tilt."),
+    strategy: str | None = typer.Option(None, help="Registered study strategy. A filing replay needs saved 10-K history."),
     fee_bps: float | None = typer.Option(None, min=0, max=1000),
     slippage_bps: float | None = typer.Option(None, min=0, max=1000),
 ) -> None:

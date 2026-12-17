@@ -7,7 +7,7 @@
 准备好 [uv](https://docs.astral.sh/uv/)，进入想让 Agent 做研究的目录。在下面两种方式中任选一种，把路径换成下载的接入包或源码所在位置。
 
 ```bash
-uv run --no-project --python 3.12 python /path/to/alphamosaic-agent-0.5.0.pyz --host all
+uv run --no-project --python 3.12 python /path/to/alphamosaic-agent-0.6.0.pyz --host all
 ```
 
 ```bash
@@ -65,10 +65,26 @@ uv run --locked --no-dev alphamosaic study-scenario RUN_ID --strategy diversifie
 
 在 `scenario.walk_forward` 下查看 `benchmark_consistency` 的同窗胜负及 `same_universe_control` 的同池买入持有对照。负的 `strategy_minus_passive` 表示当期主动规则跑输了同成本被动持有。少于 20 个 63 日窗口时仅报告描述性结果。详见[方法、实测与限制](reference/quant-study.md)。
 
+### 选股与前向观察
+
+```bash
+uv run --locked --no-dev alphamosaic study AAPL,MSFT,JPM --extended --strategy price_strength --full
+uv run --locked --no-dev alphamosaic study AAPL,MSFT,JPM --extended --strategy filing_strength --full
+uv run --locked --no-dev alphamosaic study-scenario RUN_ID --strategy earnings_core
+```
+
+至少提供两只股票、126 个对齐交易日，另留出后续成交日期。`price_strength` 按剔除最近 21 个交易日的价格动量排序。`filing_strength` 加入按总资产缩放的净利润及变化额。探索规则 `earnings_core` 要求连续两年盈利，较低一年的美元利润占一半权重。后两项依赖原始 10-K。采集前在本机将 `ALPHAMOSAIC_SEC_USER_AGENT` 设为真实姓名和联系邮箱。用第二条命令的研究编号执行第三条，只有价格的存档无法离线补齐年报。查看 `selection.ranked`、`excluded`、`weights` 和成交状态。扫描用的 `--top` 单独控制精研名单。
+
+要减少换股，选用 `--strategy filing_strength_buffer` 或 `--strategy earnings_core_buffer`。优先保留上次目标中仍符合条件、排名在本次名额 1.5 倍以内的股票（向上取整），空位按本期排名补齐。每个独立回放窗口重新开始。小股票池中，合格的旧目标可能全部保留。与同名无缓冲版本比较 `delta.turnover`、交易成本、收益和回撤，用 `selection.buffer` 查上期目标及本次实际保留的代码。
+
+要跟踪这五种选股规则的组合，可在新研究时显式加 `--freeze`。用 `alphamosaic study-forward RUN_ID` 查首个开盘和第 63 个收盘的日期。届时在相同股票池再运行一次扩展研究，执行 `alphamosaic study-forward RUN_ID --followup-run-id LATER_ID`。两份报告都要通过完整性验证。未到期收益保留为空。结果按可分股买入持有、双边扣费，与同池等权和 SPY 比较，单次观察不能证明超额能力。MCP 通过 `research_evidence` 的 `selection` 和 `forward` 分区读取，后者可带 `followup_run_id`。见[研究设计、费用与缺口](reference/selection-study.md)。
+
+### 本地安装包
+
 也可在 Python 3.12 虚拟环境里安装本地构建产物。
 
 ```bash
-python -m pip install ./dist/alphamosaic-0.5.0-py3-none-any.whl
+python -m pip install ./dist/alphamosaic-0.6.0-py3-none-any.whl
 alphamosaic doctor
 alphamosaic analyze AAPL
 alphamosaic compare AAPL,MSFT,JPM
@@ -127,8 +143,8 @@ uv run --no-sync pytest -q -W error::RuntimeWarning
 uv run --no-sync python scripts/mcp_smoke.py
 uv lock --check
 uv build
-uv run --no-project --script install.py --build-bundle dist/alphamosaic-agent-0.5.0.pyz
-uv run --no-sync python scripts/verify_agent_hosts.py --bundle dist/alphamosaic-agent-0.5.0.pyz
+uv run --no-project --script install.py --build-bundle dist/alphamosaic-agent-0.6.0.pyz
+uv run --no-sync python scripts/verify_agent_hosts.py --bundle dist/alphamosaic-agent-0.6.0.pyz
 ```
 
 真实验收需显式执行 `uv run --no-sync python scripts/live_acceptance.py --live --home runtime/new-run`。每次指定全新目录。验收会请求公开行情，在本机启停临时认证服务，保存纸面观察、校验结果和运行耗时。离线用例中的 `FIXTURE` 仅验证软件行为。参阅[架构](../ARCHITECTURE.md)、[贡献](../CONTRIBUTING.md)和[安全说明](../SECURITY.md)。

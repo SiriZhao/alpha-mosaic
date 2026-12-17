@@ -7,7 +7,7 @@
 With [uv](https://docs.astral.sh/uv/) available, run **one** command from the folder you want to open in your IDE. Substitute the path to the release connector or source checkout.
 
 ```bash
-uv run --no-project --python 3.12 python /path/to/alphamosaic-agent-0.5.0.pyz --host all
+uv run --no-project --python 3.12 python /path/to/alphamosaic-agent-0.6.0.pyz --host all
 ```
 
 ```bash
@@ -60,10 +60,26 @@ uv run --locked --no-dev alphamosaic study-scenario RUN_ID --strategy diversifie
 
 Use a saved run ID. Both this command and MCP `research_scenario` verify and reuse the original data offline. They leave the study and forward signals unchanged. The default remains `multi_factor`. The optional `diversified_tilt` adjusts an equal-weight core using prior trend, short reversal and downside deviation. Inspect `scenario.walk_forward.benchmark_consistency` and `same_universe_control` together. Negative `strategy_minus_passive` means the active strategy trailed a buy-and-hold replay with the same costs. See the [historical study and evidence limits (Chinese)](reference/quant-study.md).
 
+### Stock selection
+
+```bash
+uv run --locked --no-dev alphamosaic study AAPL,MSFT,JPM --extended --strategy price_strength --full
+uv run --locked --no-dev alphamosaic study AAPL,MSFT,JPM --extended --strategy filing_strength --full
+uv run --locked --no-dev alphamosaic study-scenario RUN_ID --strategy earnings_core
+```
+
+Use at least two stocks and 126 aligned sessions. Allow further sessions for execution. `price_strength` skips the most recent 21 sessions in its momentum calculation. `filing_strength` also ranks profitability and the change in profit, scaled by assets. The exploratory `earnings_core` requires two profitable years and gives the lower dollar profit half the weight. The last two require original 10-Ks. Set `ALPHAMOSAIC_SEC_USER_AGENT` locally to your real name and contact email before collecting filings. A saved price-only study cannot supply those facts offline. Check `selection.ranked`, `excluded`, `weights` and the replay status. The scan's `--top` controls the research shortlist separately.
+
+To test less frequent replacement, use `--strategy filing_strength_buffer` or `--strategy earnings_core_buffer`. A prior target can stay if still eligible and ranked within 1.5 times the position count, rounded up. The remaining slots go to the highest-ranked names. The replay keeps no positions between folds. Small pools may retain every eligible incumbent. Compare `delta.turnover`, execution costs, returns and drawdowns with the corresponding rule without the buffer. See `selection.buffer` for the previous target and retained symbols.
+
+To observe one of these five baskets prospectively, add `--freeze` to a new eligible study. Save the ID. Run `alphamosaic study-forward RUN_ID` for its entry and end sessions. After the 63rd close, run another extended study on the same stocks and use `alphamosaic study-forward RUN_ID --followup-run-id LATER_ID`. Both reports must pass integrity checks. A missing observation stays null. The result compares a fractional buy-and-hold basket after both trading costs with same-pool equal weight and SPY. It cannot certify alpha. MCP exposes `research_evidence` sections `selection` and `forward` with optional `followup_run_id` for the latter. See the [study design, costs and exclusions](reference/selection-study.md).
+
+### Local wheel
+
 To install a local build in a fresh Python 3.12 virtual environment, use the wheel directly.
 
 ```bash
-python -m pip install ./dist/alphamosaic-0.5.0-py3-none-any.whl
+python -m pip install ./dist/alphamosaic-0.6.0-py3-none-any.whl
 alphamosaic doctor
 alphamosaic analyze AAPL
 alphamosaic compare AAPL,MSFT,JPM
@@ -127,8 +143,8 @@ uv run --no-sync pytest -q -W error::RuntimeWarning
 uv run --no-sync python scripts/mcp_smoke.py
 uv lock --check
 uv build
-uv run --no-project --script install.py --build-bundle dist/alphamosaic-agent-0.5.0.pyz
-uv run --no-sync python scripts/verify_agent_hosts.py --bundle dist/alphamosaic-agent-0.5.0.pyz
+uv run --no-project --script install.py --build-bundle dist/alphamosaic-agent-0.6.0.pyz
+uv run --no-sync python scripts/verify_agent_hosts.py --bundle dist/alphamosaic-agent-0.6.0.pyz
 ```
 
 For opt-in live acceptance run `uv run --no-sync python scripts/live_acceptance.py --live --home runtime/new-run` with a new directory. It retrieves public data, creates local paper records, exercises both MCP transports and stores timings and checksums. Fixture runs establish software behavior only.

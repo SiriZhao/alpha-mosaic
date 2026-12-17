@@ -1,0 +1,23 @@
+{
+  "retrieved_at": "2026-12-17T15:55:14.614916+00:00",
+  "sha256": {
+    "sec/financial_statements/sub/2026q1.parquet": "a8d4ed5ed1eb1e356ecea60e7b616c66adddc1ecca18a70ab60f1e71b76207c9",
+    "sec/financial_statements/sub/2026q2.parquet": "975d97b0a501b033ffb87784d00d1b36dbc6916e7e4586ee897107234bc3bdac",
+    "sec/financial_statements/sub/2026q3.parquet": "de2441c68783dc40cef83a32f5f494cd7edb7e5d59cbba97d1654b9156d516c8",
+    "sec/financial_statements/num/2026q1.parquet": "dce1030ef001a6397ece4d99037a02a915d9eea8f122736d6458d34333b6f498",
+    "sec/financial_statements/num/2026q2.parquet": "c784e00d1672942d4daeb42dd5922079c8860678b1de152b7d8039d02a960031",
+    "sec/financial_statements/num/2026q3.parquet": "f6640543e3ecf88f5d1a0c07166860e7aa269b16e963f204e2163a7991942c66",
+    "wikicik/20260130.parquet": "b05dcce3ead6796fbe69401b5ff12aa23bc664ed7e9d564297bc20a86cedf509",
+    "wikicik/20260227.parquet": "3270dc2fbd07c38ae6bf091c42ec01359619d97a73d95e264f9c4e723ed36161",
+    "wikicik/20260331.parquet": "d01a58e9f18412fe27958763d4eb1a3178c6476745ce0131c8cd2a761d7ddbb4",
+    "wikicik/20260430.parquet": "30bcd29a5497db8acf22d9bb4f9040e16b34fdf85b5c593251ace05647adad8d",
+    "wikicik/20260529.parquet": "426df50582dbfb266b20bd6eff0b24dc5418298ca7b635925fa8fa5d6f8b261d",
+    "wikicik/20260630.parquet": "c5573c0fa914141da80c7031da5e5615e8e299a029121002be1c637001e82e25",
+    "wikicik/20260731.parquet": "fc34b9d9f6ca4db7febbde96568a784e9570538822ea631dfb2d866cbdf08959",
+    "wikicik/20260831.parquet": "c16ef6db03ce70134995f9b3bcd145ddb12ee94fd9ba089511625ec9f0b06293",
+    "wikicik/20260930.parquet": "a81919d2cc1ec9c0c4b83192d218ecbacd786fa125c40bf924d1abf5a60e6095",
+    "wikicik/20261030.parquet": "b0bf89dbfeb9e19eb57d22ee124b5ad8a3a11c9ae9c2115317324db528fa5758",
+    "wikicik/20261130.parquet": "8f06f8648f33f11f3700dac6f3c1299638311b2141293c2234ee3891c6b840be",
+    "wikicik/20261216.parquet": "0f602ca3e96d3aeb68bd307f1d613ffcd92a1e655c960412ea3b8f45daaf7a9e"
+  }
+}

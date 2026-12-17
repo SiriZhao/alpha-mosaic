@@ -14,6 +14,7 @@ import httpx
 from pydantic import BaseModel
 
 from alphamosaic.core.contracts import (
+    AnnualFiling,
     CompanyFundamentals,
     DataQuality,
     FinancialField,
@@ -37,6 +38,63 @@ def _known(filed: date) -> datetime:
     # Companyfacts has a filing date without an acceptance time. Wait until
     # the following New York midnight, including during daylight saving.
     return datetime.combine(filed + timedelta(days=1), datetime.min.time(), _EASTERN).astimezone(UTC)
+
+
+def annual_history(
+    symbol: str, cik: int, usgaap: dict[str, Any], cutoff: datetime, observed: datetime
+) -> list[AnnualFiling]:
+    """Keep contemporaneous comparatives, never splice a later restatement into an earlier year."""
+    if cutoff.utcoffset() is None or observed.utcoffset() is None:
+        raise ValueError("timezone-aware cutoff and retrieval required")
+    groups: dict[str, dict[tuple[str, date], set[float]]] = {}
+    filings: dict[str, set[date]] = {}
+    for tag in ("NetIncomeLoss", "Assets"):
+        for item in usgaap.get(tag, {}).get("units", {}).get("USD", []):
+            try:
+                if item.get("form") != "10-K" or item.get("fp") != "FY":
+                    continue
+                filed = date.fromisoformat(item["filed"])
+                if _known(filed) > min(cutoff, observed):
+                    continue
+                accession = str(item["accn"])
+                end = date.fromisoformat(item["end"])
+                if end > filed or isinstance(item["val"], bool):
+                    continue
+                if tag == "NetIncomeLoss":
+                    length = (end - date.fromisoformat(item["start"])).days
+                    if not 349 <= length <= 379:
+                        continue
+                elif item.get("start"):
+                    continue
+                amount = float(item["val"])
+                if not math.isfinite(amount):
+                    continue
+                filings.setdefault(accession, set()).add(filed)
+                groups.setdefault(accession, {}).setdefault((tag, end), set()).add(amount)
+            except (KeyError, TypeError, ValueError, OverflowError):
+                continue
+    rows = []
+    for accession, group in groups.items():
+        if len(filings[accession]) != 1:
+            continue
+        period = max(day for _, day in group)
+        priors = [day for tag, day in group
+                  if tag == "NetIncomeLoss" and 350 <= (period - day).days <= 380]
+        if len(priors) != 1:
+            continue
+        prior = priors[0]
+        try:
+            (assets,) = group["Assets", period]
+            (income,) = group["NetIncomeLoss", period]
+            (previous,) = group["NetIncomeLoss", prior]
+            rows.append(AnnualFiling(
+                symbol=symbol, cik=cik, accession=accession, period=period, prior_period=prior,
+                filed=next(iter(filings[accession])), assets=assets, income=income,
+                prior_income=previous, source="SEC_COMPANYFACTS", retrieved_at=observed,
+            ))
+        except (KeyError, ValueError):
+            continue
+    return sorted(rows, key=lambda row: (row.period, row.filed, row.accession))
 
 
 class SecEdgarAdapter:
@@ -283,6 +341,7 @@ class SecEdgarAdapter:
         ) for name, number in values.items()}
         observed = utc_now()
         return CompanyFundamentals(
+            annual_filings=annual_history(symbol, cik, usgaap, cutoff, observed),
             symbol=symbol, source="SEC EDGAR companyfacts", source_url=f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json",
             observed_at=observed, known_at=known, as_of=max(observed, cutoff),
             currency="USD", data_quality=DataQuality.HISTORICAL, adjustment_policy="NOT_APPLICABLE",

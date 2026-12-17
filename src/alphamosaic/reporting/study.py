@@ -36,6 +36,29 @@ def render_study(study: dict[str, Any]) -> str:
                       "", *[f"- {line}" for line in signal["rationale"]],
                       "- 风险项 " + " / ".join(decision["downside_risks"]),
                       "- 缺失字段 " + ", ".join(next(r["missing_fields"] for r in study["ranking"] if r["ticker"] == decision["symbol"]))])
+    selection = study.get("selection")
+    if selection:
+        forward = study["selection_forward"]
+        lines.extend([
+            "", "## 截止日选股", "",
+            "下表是截止时可用数据形成的研究篮子。历史窗口会按各自的日期重新排序。", "",
+            "| 标的 | 目标占比 | 排名分 | 跳过最近 21 日的动量 | 年报编号 |",
+            "|---|---:|---:|---:|---|",
+        ])
+        for item in selection["ranked"]:
+            symbol = item["symbol"]
+            lines.append(
+                f"| {symbol} | {_pct(selection['weights'].get(symbol, 0.0))} | {item['score']:.3f} | "
+                f"{_pct(item['momentum_125_skip_21'])} | {item.get('accession', '—')} |"
+            )
+        if buffer := selection.get("buffer"):
+            kept = "、".join(buffer["retained"]) or "无"
+            lines.append(f"\n按上期研究目标保留 {kept}。本次保留范围至第 {buffer['rank_limit']} 名。")
+        for name, reason in selection["excluded"].items():
+            lines.append(f"\n排除 {name} · {reason}")
+        lines.extend(["", f"前向观察 `{forward['status']}`。"])
+        if forward["status"] == "PENDING_HORIZON":
+            lines.append(f"固定篮子从 {forward['entry_session']} 开盘观察至 {forward['end_session']} 收盘。到期前收益为空。")
     risk = study["portfolio"]
     if risk["status"] == "COMPUTED":
         shock = risk["worst_5_session_window"]

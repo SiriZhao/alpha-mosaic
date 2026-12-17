@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "alphamosaic"
-version = "0.5.0"
+version = "0.6.0"
 description = "Agent-native quantitative research hub with Skills, MCP, and evidence-first integrations"
 readme = "docs/package.md"
 requires-python = ">=3.12,<3.13"
@@ -31,7 +31,7 @@ portfolio = ["PyPortfolioOpt>=1.5.6,<2"]
 terminal = ["streamlit>=1.50,<2", "plotly>=6,<7", "pillow>=13,<14"]
 
 [dependency-groups]
-dev = ["ruff>=0.14,<1", "pyright>=1.1.400,<2", "pytest>=8.4,<10", "pytest-asyncio>=1,<2", "pytest-cov>=7,<8", "build>=1.3,<2", "hypothesis>=6,<7", "playwright>=1.55,<2", "pip-audit>=2.9,<3"]
+dev = ["pyarrow>=26,<27", "ruff>=0.14,<1", "pyright>=1.1.400,<2", "pytest>=8.4,<10", "pytest-asyncio>=1,<2", "pytest-cov>=7,<8", "build>=1.3,<2", "hypothesis>=6,<7", "playwright>=1.55,<2", "pip-audit>=2.9,<3"]
 
 [project.scripts]
 alphamosaic = "alphamosaic.cli.app:app"
@@ -46,9 +46,10 @@ only-include = [
   "pyproject.toml", "alphamosaic.example.toml", "uv.lock", "README.md", "README.zh-CN.md",
   "LICENSE", "CITATION.cff", "AGENTS.md", "ARCHITECTURE.md", "CURRENT_STATE.md", "NEXT_STEPS.md",
   "SECURITY.md", "CONTRIBUTING.md", "CHANGELOG.md", "docs/assets", "docs/package.md",
-  "docs/guide.md", "docs/guide.zh-CN.md", "docs/reference", "docs/research-walkthrough.md",
-  "docs/CHATGPT_CONNECTION.md", "docs/INTEGRATION_LANDSCAPE_2026-11-30.md",
+  "docs/README.md", "docs/guide.md", "docs/guide.zh-CN.md", "docs/reference", "docs/releases/v0.6.0.md", "site/index.html", "docs/research-walkthrough.md",
+  "docs/DIVIDEND_PAYMENT_ACCOUNTING_DESIGN.md", "docs/CHATGPT_CONNECTION.md", "docs/INTEGRATION_LANDSCAPE_2026-11-30.md",
   "docs/evidence/20261217-v050-5cea2b9b/acceptance.json",
+  "docs/evidence/20261218-v060-selection/acceptance.json",
 ]
 exclude = ["**/__pycache__", "**/*.pyc"]
 

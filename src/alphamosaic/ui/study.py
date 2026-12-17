@@ -7,6 +7,7 @@ from typing import Any
 
 import streamlit as st
 
+from alphamosaic.backtesting.selection import SELECTORS
 from alphamosaic.core.service import ApplicationService
 from alphamosaic.screening.universe import normalize_symbols
 
@@ -93,6 +94,23 @@ def _show_report(report: dict[str, Any]) -> None:
         st.caption(
             f"{params['strategy']} · 手续费 {params['fee_bps']} bp · 滑点 {params['slippage_bps']} bp · 使用排序前股票池"
         )
+        if selection := report.get("selection"):
+            st.write("截止日选股")
+            st.caption("历史窗口按各自的日期重新排名。缺少合格年报的股票不会进入财报选股组合。")
+            st.dataframe([{
+                "股票": row["symbol"], "目标权重": _pct(selection["weights"].get(row["symbol"], 0.0)),
+                "排名分": row["score"], "较早价格动量": _pct(row["momentum_125_skip_21"]),
+                "申报编号": row.get("accession", "—"),
+            } for row in selection["ranked"]], hide_index=True, width="stretch")
+            if buffer := selection.get("buffer"):
+                kept = "、".join(buffer["retained"]) or "无"
+                st.caption(f"换股缓冲保留上期目标中的 {kept}。本次保留范围至第 {buffer['rank_limit']} 名。")
+            if selection["excluded"]:
+                st.json(selection["excluded"])
+            forward = report["selection_forward"]
+            st.write(f"前向观察 · {forward['status']}")
+            if forward.get("entry_session"):
+                st.caption(f"首次开盘 {forward['entry_session']}，第 63 次收盘 {forward['end_session']}。")
         result = strategy.get("result", {})
         if result:
             st.write(f"历史纸面回放 · {strategy['acceptance']} · {result['observations']} 个交易日")
@@ -203,6 +221,10 @@ def market_study(service: ApplicationService, executor: ThreadPoolExecutor) -> N
         top = columns[1].number_input("个股研究数量", 1, 5, 3)
         fee = columns[2].number_input("手续费（bp）", 0.0, 1000.0, 10.0)
         slip = columns[3].number_input("滑点（bp）", 0.0, 1000.0, 5.0)
+        st.caption("price_strength 仅使用价格。filing_strength、earnings_core 及其 _buffer 版本还需要配置 SEC 联系方式。选股至少需要两只股票和 126 个交易日。")
+        extended = (st.checkbox("使用 Market History 扩展历史（每个未缓存代码可能需 31 秒）")
+                    if source == "market_history" else False)
+        freeze_selection = st.checkbox("冻结选股篮子，供后续 63 个交易日的纸面观察（仅选股策略）")
         submit = st.form_submit_button("开始研究", type="primary", disabled=busy)
     if submit and not busy:
         try:
@@ -213,11 +235,13 @@ def market_study(service: ApplicationService, executor: ThreadPoolExecutor) -> N
             st.error("请填写 1 至 10 个有效美股代码。")
         else:
             state.pop("study_result", None)
+            runner = ApplicationService(home=service.home, extended=True) if extended else service
             state.study_job = executor.submit(
-                service.study,
+                runner.study,
                 symbols,
                 top=int(top),
                 strategy=str(strategy),
+                freeze=bool(freeze_selection and strategy in SELECTORS),
                 fee_bps=float(fee),
                 slippage_bps=float(slip),
             )
@@ -247,3 +271,9 @@ def market_study(service: ApplicationService, executor: ThreadPoolExecutor) -> N
             st.error("报告 ID 不正确或文件完整性校验失败。")
     if "study_result" in state:
         _show_report(state.study_result)
+        if (state.study_result.get("selection_forward") or {}).get("status") == "PENDING_HORIZON":
+            with st.form("compare_selection"):
+                followup = st.text_input("后续同池研究 ID").strip().lower()
+                evaluate = st.form_submit_button("核对固定篮子")
+            if evaluate:
+                st.json(service.selection_forward(state.study_result["run_id"], followup))

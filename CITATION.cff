@@ -4,7 +4,7 @@ title: "AlphaMosaic"
 type: software
 authors:
   - name: "AlphaMosaic contributors"
-version: 0.5.0
+version: 0.6.0
 license: Apache-2.0
 repository-code: "https://github.com/SiriZhao/alpha-mosaic"
 url: "https://sirizhao.github.io/alpha-mosaic/"

@@ -14,6 +14,8 @@ Sequence:
 
 Use only a registered, configured, task-appropriate framework. On data or engine failure, report the error and do not substitute fixture or cached data. Historical retrieved prices are not necessarily PIT, survivorship-free, or complete for corporate actions. A successful software calculation is not demonstrated alpha or investment advice.
 
+For stock selection distinguish price_strength, filing_strength and the exploratory earnings_core. Inspect dated 10-K coverage for filing rules, net SPY wins, drawdown and a same-universe control. Report a frozen basket only when requested and observed. An incomplete horizon has no return.
+
 Do not use TradingAgents as a numerical backtest or portfolio optimizer. If its narrative is requested, submit a separately bounded Agent task and retain its sources and `MODEL_INFERENCE` classification.
 
 Output: immutable run/input identifiers if supplied; engine and status; strategy assumptions; gross/net metrics and benchmark basis; costs/turnover; sample and data limitations; validation boundaries; and `NO_ACTION` when evidence is not adequate.

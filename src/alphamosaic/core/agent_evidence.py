@@ -215,6 +215,13 @@ def project_evidence(
     elif section == "portfolio":
         refs.append("study.json#/portfolio")
         payload = {"portfolio": study["portfolio"]}
+    elif section == "selection":
+        if study.get("selection"):
+            refs.extend(["study.json#/selection", "study.json#/selection_forward"])
+            payload = {"selection": study["selection"],
+                       "forward_status": study["selection_forward"]["status"]}
+        else:
+            payload = {"status": "MISSING", "diagnostics": ["NO_SELECTION_EVIDENCE"]}
     elif section == "strategy":
         payload = _strategy(study, refs)
     elif section == "sources" and report:
@@ -310,6 +317,7 @@ def _scenario_metrics(evaluation: Record, parameters: Record) -> Record:
         "benchmarks": _comparisons(result.get("benchmarks", {})),
         "net_return_after_costs": result.get("net_return_after_costs"),
         "total_execution_cost_usd": result.get("total_execution_cost_usd"),
+        "turnover": result.get("turnover"),
         "fill_count": result.get("fill_count"), "observations": result.get("observations"),
         "walk_forward": {
             **_pick(walk, "status", "reason", "observations", "folds_with_fills", "unscored_trailing_sessions"),
@@ -348,7 +356,7 @@ def scenario_comparison(
                 and first["fold_count"] == second["fold_count"]):
             pooled = _difference(first["pooled_metrics"], second["pooled_metrics"], _METRICS)
         delta = {
-            **_difference(old, new, ("net_return_after_costs", "total_execution_cost_usd", "fill_count")),
+            **_difference(old, new, ("net_return_after_costs", "total_execution_cost_usd", "fill_count", "turnover")),
             "metrics": _difference(old["metrics"], new["metrics"], _METRICS),
             "pooled_metrics": pooled,
         }

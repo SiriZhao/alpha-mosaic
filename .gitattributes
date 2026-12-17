@@ -1,3 +1,8 @@
+# Reproducible aggregate inputs and an identical offline/Pages document.
+docs/reference/selection-*.csv text eol=lf
+scripts/selection_*.json text eol=lf
+site/index.html text eol=lf
+
 # Preserve pytest's original diagnostic whitespace in archived evidence.
 docs/evidence/dividend-payment-20261025/*.xml whitespace=-blank-at-eol
 docs/evidence/research-dispatch-20261025/*before.xml whitespace=-blank-at-eol

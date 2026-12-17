@@ -4,6 +4,7 @@
 
 ## Follow the evidence
 
+- [历史成分股选股检验](reference/selection-study.md) covers dated 10-Ks, market comparisons, sensitivities and data limitations. [Original protocol](reference/selection-protocol.md) · [Five windows](reference/selection-snapshot.csv) · [Main comparisons](reference/selection-summary.csv) · [Exploration](reference/selection-sensitivity.csv) · [Turnover](reference/selection-buffer.csv)
 - [What changed when we doubled slippage?](research-walkthrough.md) follows one study from a user question to five matched test windows.
 - [The native Skill](../skills/alphamosaic/SKILL.md) describes how the model can investigate, challenge and revisit a thesis.
 - [Architecture](../ARCHITECTURE.md) maps both MCP profiles and the CLI to one application service.
@@ -18,4 +19,4 @@
 | Comparability | [Risk metrics](reference/RISK_ANALYTICS.md), [replay assumptions](reference/BACKTEST_ASSUMPTIONS.md) and [dividend accounting](DIVIDEND_PAYMENT_ACCOUNTING_DESIGN.md) |
 | Development | [Contributing](../CONTRIBUTING.md), [testing](reference/TESTING.md) and [security](../SECURITY.md) |
 
-The [release notes](releases/v0.5.0.md) describe the current connector. Earlier [engineering reports](archive/) and [evidence](evidence/) describe their original revisions and may use previous commands or paths.
+The [release notes](releases/v0.6.0.md) describe the current connector. Earlier [engineering reports](https://github.com/SiriZhao/alpha-mosaic/tree/v0.6.0/docs/archive) and [evidence](evidence/) describe their original revisions and may use previous commands or paths.

@@ -19,11 +19,11 @@ No extra model key, brokerage connection or always-on server is needed. Your usu
 
 ## Connect a workspace
 
-1. Download [the 0.5.0 connector](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.5.0/alphamosaic-agent-0.5.0.pyz) into your research folder. [Verify its SHA-256](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.5.0/SHA256SUMS-0.5.0.txt).
+1. Download [the 0.6.0 connector](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.6.0/alphamosaic-agent-0.6.0.pyz) into your research folder. [Verify its SHA-256](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.6.0/SHA256SUMS-0.6.0.txt).
 2. With [uv](https://docs.astral.sh/uv/) on your PATH, run this command **in that folder**.
 
 ```sh
-uv run --no-project --python 3.12 python alphamosaic-agent-0.5.0.pyz --host all
+uv run --no-project --python 3.12 python alphamosaic-agent-0.6.0.pyz --host all
 ```
 
 3. Open the folder in your IDE. Review the project configuration and start a new session.
@@ -35,6 +35,14 @@ uv run --no-project --python 3.12 python alphamosaic-agent-0.5.0.pyz --host all
 | OpenCode | `--host opencode` | Ask to use `alphamosaic`. Check with `opencode mcp list`. |
 
 The connector stages the Skill and a locked Python environment, leaving global IDE settings alone. The host starts the tools when needed. [Install from source, configure providers or disconnect](docs/guide.md).
+
+## How often did the strategy beat SPY?
+
+Use the [selection explorer](https://sirizhao.github.io/alpha-mosaic/#selection) or [download its offline copy](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.6.0/alphamosaic-research-0.6.0.html). Change the historical universe, start year, cost and selection rule. The display pairs compound returns with drawdowns and counts of 63-session wins. None of the 96 primary comparisons cleared the historical screen. The exploratory rule and shifted starts are reported separately.
+
+On the original [five-window sample](docs/reference/selection-snapshot.csv), the filing and momentum rule returned 42.32% net against 28.04% for SPY. Omitting the last window leaves 14.17% against 21.45%.
+
+Version 0.6 adds price and dated 10-K rankings, two turnover controls, plus an optional 63-session paper observation for a locked basket. The default remains `multi_factor`. [Run a comparison](docs/guide.md#stock-selection) · [Methods and results](docs/reference/selection-study.md) · [Release notes](docs/releases/v0.6.0.md)
 
 ## One question, two cost assumptions
 

@@ -21,7 +21,8 @@ from alphamosaic.backtesting.models import (
     TargetAllocation,
 )
 from alphamosaic.backtesting.opening import require_opening_evidence
-from alphamosaic.backtesting.strategies import Strategy
+from alphamosaic.backtesting.selection import FILING_SELECTORS
+from alphamosaic.backtesting.strategies import BaselineStrategy, Strategy
 from alphamosaic.backtesting.weekly_strategy import WeeklyBaselineStrategy
 from alphamosaic.core.contracts import DataQuality, HistoricalBar
 from alphamosaic.portfolio.construction import constrain_weights
@@ -121,6 +122,20 @@ def validate_dataset(data: ReplayDataset) -> list[str]:
             raise ValueError("fixture and observed signal evidence cannot be mixed")
         if data.mode == "STRICT_PIT" and not signal.pit_verified:
             raise ValueError("signal availability is not certified PIT")
+    filing_ids = set()
+    issuers = {}
+    for row in data.annual_filings:
+        if row.symbol not in data.bars or row.retrieved_at > data.cutoff or row.known_at > data.cutoff:
+            raise ValueError("filing symbol or cutoff mismatch")
+        if (row.source == "FIXTURE") != (qualities == {DataQuality.FIXTURE}):
+            raise ValueError("filing fixture/observed mismatch")
+        if data.mode == "STRICT_PIT" and row.source != "FIXTURE":
+            raise ValueError("reconstructed filings cannot enter strict replay")
+        if issuers.setdefault(row.symbol, row.cik) != row.cik:
+            raise ValueError("unexpected filing issuer change")
+        if (row.symbol, row.accession) in filing_ids:
+            raise ValueError("duplicate accession in filing panel")
+        filing_ids.add((row.symbol, row.accession))
     for action in data.actions:
         if action.data_quality not in observation_qualities:
             raise ValueError("corporate action evidence must be observed or explicitly FIXTURE, never inference/missing")
@@ -248,6 +263,10 @@ class PaperReplayEngine:
             raise ValueError("WEEKLY decisions require a registered weekly strategy")
         flags = validate_dataset(data)
         _validate_payment_terms(data, config)
+        if name in FILING_SELECTORS:
+            if not data.annual_filings:
+                raise ValueError("NO_ELIGIBLE_10K_HISTORY")
+            flags.append("ANNUAL_FILING_RECONSTRUCTION_NOT_ANALYST_ESTIMATES")
         flags.append("DAILY_OPEN_FILL_APPROXIMATION_NO_AUCTION_OR_ORDER_BOOK_DATA")
         flags.append("SIGNAL_SESSION_VOLUME_PROXY_V1_NOT_VERIFIED_OPEN_LIQUIDITY")
         if data.mode == "RECONSTRUCTED_DIAGNOSTIC":
@@ -628,7 +647,13 @@ class PaperReplayEngine:
             if submitted >= next_open:
                 raise ValueError("look-ahead: history not available before next open")
             available_signals = [s for s in data.signals if s.known_at <= at <= s.valid_until]
-            if use_features and isinstance(strategy, WeeklyBaselineStrategy):
+            if name in FILING_SELECTORS and isinstance(strategy, BaselineStrategy):
+                target = strategy.allocation(
+                    history, available_signals, at, config,
+                    filings=[r for r in data.annual_filings if r.known_at <= at],
+                    prior_target=tuple(signals[-1].weights) if signals else (),
+                )
+            elif use_features and isinstance(strategy, WeeklyBaselineStrategy):
                 from alphamosaic.data.weekly_features import derive_raw_weekly_closes
                 target = strategy.allocation_features(derive_raw_weekly_closes(data, decision_at=at), at, config)
             elif reconstructed_weeks is not None and isinstance(strategy, WeeklyBaselineStrategy):

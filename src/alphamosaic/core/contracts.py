@@ -1,10 +1,14 @@
 """Evidence contracts. Missing financial values stay null; timestamps are aware UTC."""
 
-from datetime import UTC, date, datetime
+import math
+from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
 from typing import Literal, Self
+from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+_NY = ZoneInfo("America/New_York")
 
 
 def utc_now() -> datetime:
@@ -156,7 +160,56 @@ class FinancialField(Contract):
     definition: str
 
 
+class AnnualFiling(Contract):
+    """A single as-filed US-GAAP 10-K with its own comparative period (USD)."""
+
+    symbol: str = Field(pattern=r"^[A-Z][A-Z0-9.-]{0,14}$")
+    cik: int = Field(gt=0, lt=10**10, strict=True)
+    accession: str = Field(pattern=r"^\d{10}-\d{2}-\d{6}$")
+    period: date
+    prior_period: date
+    filed: date
+    accepted_at: datetime | None = None
+    retrieved_at: datetime
+    assets: float = Field(gt=0, strict=True)
+    income: float = Field(strict=True)
+    prior_income: float = Field(strict=True)
+    source: Literal["SEC_COMPANYFACTS", "SEC_FSDS", "FIXTURE"]
+
+    @field_validator("retrieved_at", "accepted_at")
+    @classmethod
+    def aware(cls, value: datetime | None) -> datetime | None:
+        if value is None:
+            return None
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("filing timestamp requires timezone")
+        return value.astimezone(UTC)
+
+    @property
+    def known_at(self) -> datetime:
+        # A filing date carries no intraday trading rights. Wait a full local date.
+        midnight = datetime.combine(self.filed + timedelta(days=1), datetime.min.time(), _NY)
+        return max(midnight.astimezone(UTC), self.accepted_at or midnight.astimezone(UTC))
+
+    @model_validator(mode="after")
+    def validate_filing(self) -> Self:
+        if not 350 <= (self.period - self.prior_period).days <= 380:
+            raise ValueError("non-comparable fiscal years")
+        if not 0 <= (self.filed - self.period).days <= 460 or self.known_at > self.retrieved_at:
+            raise ValueError("invalid publication chronology")
+        if self.accepted_at is not None and not (
+            self.period <= self.accepted_at.astimezone(_NY).date() <= self.filed
+        ):
+            raise ValueError("acceptance date outside filing period")
+        if not all(math.isfinite(x) for x in (
+            self.income / self.assets, (self.income - self.prior_income) / self.assets
+        )):
+            raise ValueError("nonfinite annual ratios")
+        return self
+
+
 class CompanyFundamentals(Evidence):
+    annual_filings: list[AnnualFiling] = Field(default_factory=list, exclude_if=lambda rows: not rows)
     fiscal_period: date | None = None
     revenue: float | None = None
     net_income: float | None = None

@@ -17,6 +17,12 @@ PAGES = (
     "docs/guide.md",
     "docs/guide.zh-CN.md",
     "docs/research-walkthrough.md",
+    "docs/README.md",
+    "docs/reference/selection-study.md",
+    "docs/reference/selection-protocol.md",
+    "docs/reference/STRATEGY_GUIDE.md",
+    "docs/releases/v0.6.0.md",
+    "docs/package.md",
     "skills/alphamosaic/SKILL.md",
     "CONTRIBUTING.md",
     "ARCHITECTURE.md",
@@ -58,7 +64,7 @@ def local_target_exists(page: str, url: str) -> bool:
 def check() -> list[str]:
     version = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))["project"]["version"]
     bundle = f"alphamosaic-agent-{version}.pyz"
-    downloads = {f"{RELEASES}v{version}/{name}" for name in (bundle, f"SHA256SUMS-{version}.txt")}
+    downloads = {f"{RELEASES}v{version}/{name}" for name in (bundle, f"SHA256SUMS-{version}.txt", f"alphamosaic-research-{version}.html")}
     errors = []
     for page in PAGES:
         path = ROOT / page
@@ -73,7 +79,7 @@ def check() -> list[str]:
         for url in sorted(targets):
             if not local_target_exists(page, url):
                 errors.append(f"{page}: broken relative link {url}")
-            if url.startswith(RELEASES) and url.endswith((".pyz", ".txt")) and url not in downloads:
+            if url.startswith(RELEASES) and url.endswith((".pyz", ".txt", ".html")) and url not in downloads:
                 errors.append(f"{page}: unexpected release URL {url}")
         # Include command examples here, even though they are excluded from link checks.
         for filename in sorted(set(BUNDLE.findall(text)) - {bundle}):

@@ -1,0 +1,135 @@
+{
+  "version": "0.6.0",
+  "recorded_at": "2026-12-17T16:41:57.945683+00:00",
+  "scope": "LOCAL_RELEASE_VALIDATION",
+  "historical_data": {
+    "quality": "HISTORICAL_RECONSTRUCTED",
+    "tables": {
+      "selection-buffer.csv": {
+        "rows": 60,
+        "sha256": "dcaeefb4d7e0dee045a0cfdb0f240996ebffb87ae2dc96a9776f7dbb1be4e906"
+      },
+      "selection-sensitivity.csv": {
+        "rows": 120,
+        "sha256": "6f55f448be60fd7be7f763ac671f7d274040800bee701fbb9e614e6f0952b68b"
+      },
+      "selection-snapshot.csv": {
+        "rows": 16,
+        "sha256": "a2eca8b6b201921f039e7c77d54e0b83e8b28a55146c87268564335067fe7327"
+      },
+      "selection-summary.csv": {
+        "rows": 96,
+        "sha256": "bd77403fd1ff59a71b10ba60ef7ae9f065b99b544a4eb98f3237cecc4f32c312"
+      }
+    },
+    "matched_csv_files": 4,
+    "rank_checks": 528,
+    "reference_ledger_paths": 12,
+    "primary_passes": 0,
+    "primary_rows": 96,
+    "independent_point_in_time": "NOT_VERIFIED",
+    "filing_source": "SEC_FSDS",
+    "live_companyfacts": "NOT_RUN",
+    "frozen_user_baskets": 0,
+    "demonstrated_alpha": false
+  },
+  "local_software": {
+    "python": "3.12.14",
+    "offline_pytest": {
+      "tests": 647,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2
+    },
+    "explicit_live_market_pytest": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "ruff": "PASS",
+    "pyright": "PASS",
+    "dependency_audit": "NO_KNOWN_VULNERABILITIES_AT_CHECK",
+    "clean_wheel": {
+      "status": "PASSED",
+      "source_kind": "INSTALLED_PACKAGE",
+      "acceptance": "FIXTURE",
+      "broker_enabled": false,
+      "optional": {
+        "openbb-core": "NOT_INSTALLED",
+        "quantstats": "NOT_INSTALLED",
+        "streamlit": "NOT_INSTALLED",
+        "plotly": "NOT_INSTALLED"
+      }
+    },
+    "fixture_benchmark": {
+      "status": "PASSED",
+      "sessions": 100,
+      "assets": 3,
+      "data_quality": "FIXTURE",
+      "fills": 12,
+      "exact_repeat": true,
+      "optimization": "BASELINE_ONLY_NO_SPEEDUP_CLAIM"
+    },
+    "stdio": {
+      "agent_tools": 10,
+      "full_tools": 39,
+      "immutable_files_checked": 30,
+      "selection_profiles_checked": 5,
+      "cli_mcp_parity": "PASS"
+    },
+    "browser": {
+      "engine": "Chrome 159",
+      "widths": [
+        320,
+        390,
+        768,
+        1360
+      ],
+      "languages": [
+        "en",
+        "zh-CN"
+      ],
+      "checked_cases": 2336,
+      "horizontal_overflow": false,
+      "external_requests": 0
+    }
+  },
+  "clients": {
+    "codex": {
+      "version": "0.178.0",
+      "skill": "skills/list",
+      "mcp": "CONNECTED",
+      "status": "PASS"
+    },
+    "claude": {
+      "version": "2.1.351",
+      "skill": "initialize.commands",
+      "mcp": "CONNECTED",
+      "status": "PASS"
+    },
+    "opencode": {
+      "version": "1.19.6",
+      "skill": "debug skill",
+      "mcp": "CONNECTED",
+      "status": "PASS"
+    }
+  },
+  "codex_live": {
+    "status": "PASS",
+    "acceptance": "REAL_DATA",
+    "study_status": "COMPLETED",
+    "as_of": "2026-12-17T16:29:49.044498+00:00",
+    "observations": 100,
+    "delta_reconciled": true,
+    "freeze": false
+  },
+  "local_sha256": {
+    "alphamosaic-0.6.0-py3-none-any.whl": "0558521906ff84b2ee40a856600bec770dfa8f63ba0f3b17ec86234765000c97",
+    "alphamosaic-agent-0.6.0.pyz": "2eae5d94669bb179a35c88d6008c96dc499235a59cfef1491664c82dd18635f0",
+    "alphamosaic-research-0.6.0.html": "9b185a3be7dd3239cd986f27b7067de3a3ad1a8e43f15f5efe707425bb82929e"
+  },
+  "model_turns": "NOT_RUN",
+  "remote_chatgpt": "NOT_VERIFIED",
+  "broker_enabled": false
+}

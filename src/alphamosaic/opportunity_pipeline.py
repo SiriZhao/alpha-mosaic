@@ -15,6 +15,7 @@ from alphamosaic.core.contracts import (
     SignalDirection,
     Status,
 )
+from alphamosaic.data.validation import completed_session
 from alphamosaic.screening.archetypes import OpportunityArchetypeRegistry
 from alphamosaic.screening.universe import UniverseManager, UniversePool
 
@@ -88,17 +89,24 @@ class OpportunityDiscoveryPipeline:
         mode = mode.upper()
         if mode not in {"FAST", "DEEP"}:
             raise ValueError("mode must be FAST or DEEP")
-        if not 1 <= deep <= min(3, top):
-            raise ValueError("deep must be between 1 and top (maximum 3)")
+        if not (1 <= universe_limit <= 100 and 1 <= top <= 10 and 1 <= deep <= 3):
+            raise ValueError("expected universe_limit 1..100, top 1..10 and deep 1..3")
+        deep = min(top, deep)
         started = datetime.now(UTC)
         started_clock = time.perf_counter()
-        config_key = f"{mode}|{universe_limit}|{top}|{deep}|{pool.value}|{','.join(sorted(symbols or []))}"
+        if symbols is not None:
+            symbols = UniverseManager(self.service.provider).specified(symbols).symbols
+            if not symbols:
+                raise ValueError("empty watchlist")
+        config_key = self.service.settings.market.model_dump_json() + f"{mode}|{universe_limit}|{top}|{deep}|{pool.value}|{','.join(sorted(symbols or []))}"
         checkpoint = self.root / "checkpoints" / (hashlib.sha256(config_key.encode()).hexdigest() + ".json")
         if resume and checkpoint.exists():
             cached = OpportunityPipelineReport.model_validate_json(checkpoint.read_text(encoding="utf-8"))
             # A checkpoint is valid only for the same UTC data date; never replay
             # a stale market snapshot under a new cutoff.
-            if cached.initial_cutoff.date() == datetime.now(UTC).date():
+            age = (started - cached.initial_cutoff).total_seconds()
+            if (0 <= age < self.service.settings.market.cache_ttl and cached.summaries
+                    and completed_session(cached.initial_cutoff) == completed_session(started)):
                 return cached.model_copy(update={"resume_count": cached.resume_count + 1})
         manager = UniverseManager(self.service.provider)
         if symbols:
@@ -107,7 +115,7 @@ class OpportunityDiscoveryPipeline:
             universe = manager.discover(universe_limit)
         else:
             universe = manager.discover_pool(pool, universe_limit)
-        scan = self.service.scan(universe_limit=len(universe.symbols), top=top, universe=universe, persist=True, evaluate=False)
+        scan = self.service.scan(universe_limit=max(1, len(universe.symbols)), top=top, universe=universe, persist=True, evaluate=False)
         summaries: list[OpportunitySummary] = []
         deep_outcomes: dict[str, Any] = {}
         if mode == "DEEP":
@@ -129,7 +137,7 @@ class OpportunityDiscoveryPipeline:
             verdict = outcome.get("verdict") if isinstance(outcome, dict) else None
             direction = verdict.get("verdict") if isinstance(verdict, dict) else None
             no_action: list[str] = []
-            provider_statuses = {"openbb": scan.status.value}
+            provider_statuses = {candidate.source: scan.status.value}
             if decision is not None:
                 provider_statuses.update({item.source: item.status.value for item in decision.outcomes})
                 if all(item.status in {Status.NOT_CONFIGURED, Status.UNAVAILABLE, Status.TIMEOUT, Status.NETWORK_ERROR} for item in decision.outcomes if item.source != "OpenBB/Nasdaq"):
@@ -154,7 +162,7 @@ class OpportunityDiscoveryPipeline:
                 catalysts=["No primary-source catalyst feed connected"], trend=trend,
                 scenarios={"bear": "Trend reversal or data-quality failure", "base": "Signal persists within stated horizon", "bull": "Independent fundamentals and catalyst confirmation"},
                 holding_horizon="2-16 weeks (archetype dependent)", invalidations=["stale data", "identity or adjustment mismatch", "trend reversal"],
-                factors=candidate.factors, evidence_ids=[], provider_statuses=provider_statuses,
+                factors=candidate.factors, evidence_ids=[f.evidence_id for f in candidate.factor_evidence.values() if f.status == "AVAILABLE"], provider_statuses=provider_statuses,
                 no_action_reasons=no_action, rerank_reason=deep_reason,
                 archetype_gaps={item.value: ["verified prerequisites unavailable"] for item in self.registry.categorize(candidate.factors)},
                 archetype_scores={item.value: None for item in self.registry.categorize(candidate.factors)},
@@ -196,5 +204,7 @@ class OpportunityDiscoveryPipeline:
             report = report.model_copy(update={"status": "DEGRADED"})
         self._write(report)
         checkpoint.parent.mkdir(parents=True, exist_ok=True)
-        checkpoint.write_text(report.model_dump_json(indent=2), encoding="utf-8")
+        stage = checkpoint.with_suffix(f".{report.run_id}.tmp")
+        stage.write_text(report.model_dump_json(), encoding="utf-8")
+        stage.replace(checkpoint)
         return report

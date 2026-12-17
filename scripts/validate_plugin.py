@@ -18,7 +18,7 @@ def main() -> int:
     plugin = json.loads((PLUGIN / "plugin.json").read_text(encoding="utf-8"))
     mcp = json.loads((PLUGIN / "mcp.json").read_text(encoding="utf-8"))
     assert plugin["name"] == "alphamosaic"
-    assert plugin["version"] == "0.3.0-rc1"
+    assert plugin["version"] == "0.4.0"
     server = mcp["mcpServers"]["alphamosaic-local"]
     assert server["type"] == "stdio"
     assert server["command"] == "alphamosaic"

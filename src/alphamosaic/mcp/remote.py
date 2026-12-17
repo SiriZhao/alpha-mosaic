@@ -9,7 +9,7 @@ from typing import Any
 from starlette.applications import Starlette
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
-from starlette.routing import Mount, Route
+from starlette.routing import Route
 
 from alphamosaic.mcp.server import create_server
 
@@ -25,7 +25,7 @@ class SecurityMiddleware(BaseHTTPMiddleware):
         if request.url.path == "/health":
             return await call_next(request)
         supplied = request.headers.get("authorization", "")
-        if not hmac.compare_digest(supplied, f"Bearer {self.token}"):
+        if not supplied.isascii() or not hmac.compare_digest(supplied, f"Bearer {self.token}"):
             return JSONResponse({"status": "BLOCKED", "diagnostics": ["authentication required"]}, status_code=401)
         key = request.client.host if request.client else "unknown"
         now = time.monotonic()
@@ -40,18 +40,19 @@ class SecurityMiddleware(BaseHTTPMiddleware):
 
 def create_remote_app(token: str | None = None, requests_per_minute: int = 60) -> Starlette:
     bearer = token or os.environ.get("ALPHAMOSAIC_MCP_TOKEN")
-    if not bearer or len(bearer) < 16:
+    if not bearer or len(bearer) < 16 or not bearer.isascii() or any(c.isspace() for c in bearer):
         raise ValueError("ALPHAMOSAIC_MCP_TOKEN must be supplied and at least 16 characters")
     server = create_server()
-    mcp_app = server.streamable_http_app(
-        streamable_http_path="/", stateless_http=False, max_request_body_size=4 * 1024 * 1024,
+    app = server.streamable_http_app(
+        streamable_http_path="/mcp", stateless_http=False, json_response=True, max_request_body_size=4 * 1024 * 1024,
         session_idle_timeout=1800, max_sessions=100,
     )
 
     async def health(_request):  # type: ignore[no-untyped-def]
-        return JSONResponse({"status": "READY", "service": "AlphaMosaic MCP", "authenticated": True})
+        return JSONResponse({"status": "READY", "service": "AlphaMosaic MCP", "authentication_required": True})
 
-    app = Starlette(routes=[Route("/health", health), Mount("/mcp", app=mcp_app)])
+    # The SDK application owns the lifespan that starts the streamable session manager.
+    app.router.routes.append(Route("/health", health))
     app.add_middleware(SecurityMiddleware, token=bearer, requests_per_minute=requests_per_minute)
     return app
 

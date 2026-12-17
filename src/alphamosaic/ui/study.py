@@ -1,0 +1,234 @@
+"""User-triggered market studies and checksum-verified local study reports."""
+
+import json
+import re
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any
+
+import streamlit as st
+
+from alphamosaic.core.service import ApplicationService
+from alphamosaic.screening.universe import normalize_symbols
+
+STUDY_PAGE = "Market Study · 市场研究"
+
+
+def _pct(value: float | None) -> str:
+    return "—" if value is None else f"{value:.2%}"
+
+
+def _show_report(report: dict[str, Any]) -> None:
+    st.subheader("研究报告")
+    st.code(report["run_id"], language=None)
+    st.caption(f"截止 {report['cutoff']} · {report['acceptance']} · {report['source']}")
+    if report["acceptance"] == "FIXTURE":
+        st.warning("FIXTURE · 合成数据仅用于验证软件行为。")
+    if report["scan_status"] != "OK" or report["status"] != "COMPLETED":
+        st.warning(
+            f"研究 {report['status']} · 扫描 {report['scan_status']}。请核对缺失因子、排除原因和基准。"
+        )
+    ranking, risk, evaluation, evidence = st.tabs(
+        ["候选与个股", "组合风险", "历史与样本外", "证据与下载"]
+    )
+    with ranking:
+        st.caption("研究分为启发式相对排名，缺失输入会降低覆盖率。分数不代表收益概率。")
+        rows = [
+            {
+                "股票": item["ticker"],
+                "研究排名": item["research_rank"],
+                "研究分": item["research_score"],
+                "覆盖率": _pct(item["factor_coverage"]),
+                "63 日动量": _pct(item["factors"].get("momentum_63d")),
+                "63 日波动率": _pct(item["factors"].get("volatility_63d")),
+                "来源": item["source"],
+                "证据": item["data_quality"],
+            }
+            for item in report["ranking"]
+        ]
+        if rows:
+            st.dataframe(rows, hide_index=True, width="stretch")
+        else:
+            st.info("没有通过筛选的标的。")
+        for item in report["research"]:
+            signal = item["fused_signal"]
+            with st.expander(f"{item['symbol']} · {signal['direction']}"):
+                for line in signal["rationale"]:
+                    st.text(line)
+                for line in signal["conflicts"] + item["downside_risks"]:
+                    st.warning(line)
+                st.json(item, expanded=False)
+        if report["exclusions"]:
+            st.write("排除原因")
+            st.json(report["exclusions"])
+    with risk:
+        portfolio = report.get("portfolio", {})
+        if portfolio.get("status") == "COMPUTED":
+            st.caption(
+                f"等权持仓 · {portfolio['start']} 至 {portfolio['end']} · {portfolio['adjustment_policy']} · 历史压力窗口不含交易费用"
+            )
+            columns = st.columns(3)
+            columns[0].metric("年化波动率", _pct(portfolio["annualized_volatility"]))
+            columns[1].metric("持有期最大回撤", _pct(portfolio["buy_and_hold_max_drawdown"]))
+            columns[2].metric("最差 5 日窗口", _pct(portfolio["worst_5_session_window"]["return"]))
+            st.dataframe(
+                [
+                    {
+                        "股票": symbol,
+                        "权重": _pct(weight),
+                        "个股年化波动率": _pct(portfolio["asset_volatility"][symbol]),
+                        "方差贡献": _pct(portfolio["variance_contribution"][symbol]),
+                    }
+                    for symbol, weight in portfolio["weights"].items()
+                ],
+                hide_index=True,
+                width="stretch",
+            )
+            st.write("日收益相关系数")
+            st.dataframe(portfolio["correlation"], width="stretch")
+        else:
+            st.warning("组合风险不可用，未对剩余标的重新配权。")
+            st.json(portfolio)
+    with evaluation:
+        params, strategy = report["parameters"], report["strategy"]
+        st.caption(
+            f"{params['strategy']} · 手续费 {params['fee_bps']} bp · 滑点 {params['slippage_bps']} bp · 使用排序前股票池"
+        )
+        result = strategy.get("result", {})
+        if result:
+            st.write(f"历史纸面回放 · {strategy['acceptance']} · {result['observations']} 个交易日")
+            cols = st.columns(3)
+            cols[0].metric("扣费后累计收益", _pct(result["net_return_after_costs"]))
+            cols[1].metric("最大回撤", _pct(result["metrics"]["max_drawdown"]))
+            cols[2].metric("纸面成交笔数", result["fill_count"])
+            if not result["fill_count"]:
+                st.warning("本次没有模拟成交，现金净值不能证明策略有效。")
+            if result["benchmarks"]:
+                st.dataframe(
+                    [
+                        {
+                            "同期基准": symbol,
+                            "基准收益": _pct(values["return"]),
+                            "策略超额": _pct(values["excess_return"]),
+                            "口径": result["benchmark_status"][symbol],
+                        }
+                        for symbol, values in result["benchmarks"].items()
+                    ],
+                    hide_index=True,
+                    width="stretch",
+                )
+            wf = result.get("walk_forward", {})
+            if wf.get("status") == "COMPUTED":
+                st.caption("固定参数滚动检验。每折重置现金，合并收益不代表连续实盘表现。")
+                cols = st.columns(2)
+                cols[0].metric("样本内收益", _pct(wf["in_sample"]["metrics"]["return"]))
+                cols[1].metric("样本外合并收益", _pct(wf["pooled_metrics"]["return"]))
+                st.dataframe(
+                    [
+                        {
+                            "训练截止": fold["train_end"],
+                            "检验起点": fold["test_start"],
+                            "检验终点": fold["test_end"],
+                            "收益": _pct(fold["metrics"]["return"]),
+                            "最大回撤": _pct(fold["metrics"]["max_drawdown"]),
+                            "成交": fold["fills"],
+                        }
+                        for fold in wf["folds"]
+                    ],
+                    hide_index=True,
+                    width="stretch",
+                )
+            else:
+                st.warning("样本外评估不可用 · " + wf.get("reason", "未执行"))
+        else:
+            st.warning("策略回放未完成，请检查行情和基准证据。")
+        st.json(
+            {
+                "诊断": strategy.get("diagnostics", []),
+                "行情异常": strategy.get("provider_failures", {}),
+            },
+            expanded=False,
+        )
+    with evidence:
+        st.download_button(
+            "下载研究报告 JSON",
+            json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2),
+            file_name=f"study-{report['run_id']}.json",
+            mime="application/json",
+        )
+        st.json(report, expanded=False)
+
+
+def market_study(service: ApplicationService, executor: ThreadPoolExecutor) -> None:
+    state = st.session_state
+    source = service.settings.market.source
+    st.caption(
+        f"当前数据源设置为 {source}。仅在提交后请求行情。历史数据可能经修订，无法证明当时可得。"
+    )
+    if source == "market_history":
+        st.info(
+            "Market History 免费预览最多 100 根日线。默认滚动检验需 126 日预热和 63 日检验，预览可用于排序、风险和历史回放。"
+        )
+    pending = state.get("study_job")
+    if pending is not None and pending.done():
+        del state["study_job"]
+        try:
+            state.study_result = pending.result()
+        except Exception as exc:
+            st.error(f"研究任务失败（{type(exc).__name__}），可检查数据源后重试。")
+    busy = "study_job" in state
+    with st.form("market_study"):
+        tickers = st.text_input("美股代码（1–10 只，逗号分隔）", "AAPL, MSFT, JPM")
+        choices = [
+            row["name"]
+            for row in service.research_strategies()
+            if row["name"] not in {"quality", "value", "signal_consensus", "ai_rating"}
+        ]
+        columns = st.columns(4)
+        strategy = columns[0].selectbox("回放策略", choices, index=choices.index("multi_factor"))
+        top = columns[1].number_input("个股研究数量", 1, 5, 3)
+        fee = columns[2].number_input("手续费（bp）", 0.0, 1000.0, 10.0)
+        slip = columns[3].number_input("滑点（bp）", 0.0, 1000.0, 5.0)
+        submit = st.form_submit_button("开始研究", type="primary", disabled=busy)
+    if submit and not busy:
+        try:
+            symbols = normalize_symbols(re.split(r"[,，\s]+", tickers))
+            if not 1 <= len(symbols) <= 10:
+                raise ValueError("invalid symbol count")
+        except ValueError:
+            st.error("请填写 1 至 10 个有效美股代码。")
+        else:
+            state.pop("study_result", None)
+            state.study_job = executor.submit(
+                service.study,
+                symbols,
+                top=int(top),
+                strategy=str(strategy),
+                fee_bps=float(fee),
+                slippage_bps=float(slip),
+            )
+            busy = True
+    if busy:
+
+        @st.fragment(run_every=2)
+        def progress() -> None:
+            if state.study_job.done():
+                st.rerun()
+            st.info("后台研究中，每 2 秒检查一次进度。")
+            st.button("刷新进度")
+
+        progress()
+    with st.form("load_study"):
+        run_id = st.text_input("本地研究报告 ID", placeholder="32 位 run_id").strip().lower()
+        load = st.form_submit_button("校验并读取报告", disabled=busy)
+    if load and not busy:
+        state.pop("study_result", None)
+        try:
+            saved = service.study_report(run_id)
+            if saved["status"] == "NO_REPORT":
+                st.warning("未找到指定的本地报告。")
+            else:
+                state.study_result = saved
+        except (OSError, ValueError, KeyError, TypeError):
+            st.error("报告 ID 不正确或文件完整性校验失败。")
+    if "study_result" in state:
+        _show_report(state.study_result)

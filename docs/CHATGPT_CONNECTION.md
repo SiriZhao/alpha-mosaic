@@ -1,23 +1,13 @@
 # Connect Alpha Mosaic to ChatGPT
 
-**Status: `NOT_VERIFIED`.** The local MCP server and tool package can be tested here, but this
-repository has not been connected to a ChatGPT workspace. No public endpoint, tunnel, or workspace
-app was created for this release candidate.
-
-ChatGPT's current custom MCP setup is available according to account and workspace plan and
-permissions. Business and Enterprise/Edu workspaces support custom MCP apps on ChatGPT web, with
-creation and publishing controlled by workspace roles. Pro supports custom connections with
-read/fetch permissions under its applicable developer-mode flow. Check the current OpenAI
-[connection guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
-before setup because plan features and UI steps can change.
+**Remote workspace status remains `NOT_VERIFIED`.** Local transport checks do not establish workspace eligibility, authentication or deployment. See the [OpenAI guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) for current access and workspace settings.
 
 ## Local protocol check
 
 The project supplies a local stdio server for local MCP clients:
 
 ```powershell
-uv sync
-uv run alphamosaic mcp serve
+uv run --locked --no-dev alphamosaic mcp serve
 ```
 
 `plugins/alphamosaic/mcp.json` describes this local stdio mode. ChatGPT does not connect directly
@@ -26,11 +16,11 @@ to a process running on the developer machine through stdio.
 The project also supplies authenticated Streamable HTTP:
 
 ```powershell
-$env:ALPHAMOSAIC_MCP_TOKEN = '<store-a-long-random-token-outside-the-repository>'
-uv run python -m alphamosaic.mcp.remote
+$env:ALPHAMOSAIC_MCP_TOKEN = python -c "import secrets; print(secrets.token_urlsafe(32))"
+uv run --locked --no-dev alphamosaic mcp serve --http --port 8000
 ```
 
-The server binds to localhost by default and exposes `/mcp`. Its bearer token is required; it does
+Keep the token private and configure the authorized client with the same bearer value. The server exposes `http://127.0.0.1:8000/mcp` and a minimal unauthenticated `/health` readiness check. The SDK validates local host and origin headers. A gateway must forward compatible headers and preserve session IDs. Its bearer token is required; it does
 not use an OAuth login flow. Do not commit the token, put it in Skill files, or expose the local
 port to the public Internet.
 
@@ -68,8 +58,7 @@ publishing the connection.
 
 ## Evidence record
 
-- Local stdio initialize, paginated listing of 37 tools, and a `get_system_status` call passed on
-  2026-12-03; `broker_enabled` was false.
+- The local suite enumerates 39 tools. The opt-in `scripts/live_acceptance.py` checks paid-service-free research, retrieval after reconnect, input rejection and HTTP 401 responses. See [current results](../CURRENT_STATE.md).
 - Remote HTTPS ChatGPT discovery and invocation: `NOT_VERIFIED`.
 - OpenAI plan/workspace eligibility: depends on the operator's account; not inspected here.
 - Public cloud deployment: not provisioned.

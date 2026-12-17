@@ -22,3 +22,4 @@ credentials*
 *.key
 *.log
 node_modules/
+.serena/

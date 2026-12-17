@@ -1,17 +1,19 @@
 """Consistent CLI over ApplicationService."""
 
 import json
+import subprocess
+import sys
 from datetime import date
+from importlib.util import find_spec
 from pathlib import Path
 
 import typer
 
 from alphamosaic.core.contracts import Status
 from alphamosaic.core.service import ApplicationService
-from alphamosaic.providers.openbb import OpenBBDataProvider
 from alphamosaic.screening.universe import UniverseManager
 
-app = typer.Typer(no_args_is_help=True, help="AlphaMosaic: research only, no broker execution")
+app = typer.Typer(no_args_is_help=True, pretty_exceptions_show_locals=False, help="AlphaMosaic: research only, no broker execution")
 mcp_app = typer.Typer(no_args_is_help=True)
 app.add_typer(mcp_app, name="mcp")
 
@@ -23,7 +25,23 @@ def output(value: object) -> None:
 @app.command()
 def doctor() -> None:
     """Installation health, market calendar and permissions (no live network probe)."""
-    output(ApplicationService().status())
+    service = ApplicationService()
+    output({**service.status(), "home": str(service.home)})
+
+
+@app.command()
+def terminal(port: int = typer.Option(8501, min=1, max=65535)) -> None:
+    """Run the optional local Streamlit workspace on loopback."""
+    if find_spec("streamlit") is None or find_spec("plotly") is None:
+        raise typer.BadParameter("Install the terminal extra, or run uv run --locked --extra terminal alphamosaic terminal")
+    from alphamosaic import __file__ as package
+
+    code = subprocess.call([
+        sys.executable, "-m", "streamlit", "run", str(Path(package).parent / "ui" / "app.py"),
+        "--server.address", "127.0.0.1", "--server.port", str(port), "--server.headless=true",
+        "--browser.gatherUsageStats=false",
+    ])
+    raise typer.Exit(code)
 
 
 @app.command("research-demo")
@@ -161,7 +179,10 @@ def research(
         result = ApplicationService().research([item.strip().upper() for item in symbols.split(",")], profile.upper())
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
-    output({"research_only": True, "broker_enabled": False, "profile": profile.upper(), "decisions": result})
+    ready = bool(result) and all(d["fused_signal"]["sources"] for d in result)
+    output({"status": "READY" if ready else "DEGRADED", "research_only": True, "broker_enabled": False, "profile": profile.upper(), "decisions": result})
+    if not ready:
+        raise typer.Exit(2)
 
 
 @app.command()
@@ -198,7 +219,7 @@ def scan(
     output(
         {
             "report_directory": str(service.store.root / report.run_id),
-            **report.model_dump(mode="json"),
+            **report.model_dump(mode="json", exclude={"source_batches"}),
         }
     )
     if report.status == Status.EMPTY:
@@ -225,16 +246,14 @@ def opportunities(
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
     output(result)
+    if not result["summaries"]:
+        raise typer.Exit(2)
 
 
 @app.command()
 def analyze(symbol: str, fundamentals: bool = False) -> None:
     """Get an evidence-labelled stock snapshot; optionally fetch financial statements."""
-    service = ApplicationService()
-    if fundamentals:
-        service = ApplicationService(
-            service.home, OpenBBDataProvider(service.home, fundamentals=True)
-        )
+    service = ApplicationService(fundamentals=True if fundamentals else None)
     try:
         result = service.analyze(symbol)
     except ValueError as exc:
@@ -256,7 +275,13 @@ def strategies() -> None:
 @app.command()
 def backtest(symbols: str, strategy: str = "momentum", fee_bps: float = 10, slippage_bps: float = 5, out_of_sample: bool = True) -> None:
     """Run a sourced reconstructed-history replay; no alpha certification."""
-    output(ApplicationService().run_backtest(symbols, strategy, out_of_sample, fee_bps, slippage_bps))
+    try:
+        result = ApplicationService().run_backtest(symbols, strategy, out_of_sample, fee_bps, slippage_bps)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    output(result)
+    if "result" not in result:
+        raise typer.Exit(2)
 
 
 @app.command()
@@ -268,7 +293,10 @@ def forward_init(initial_cash: float = 100_000) -> None:
 @app.command("forward-evaluate")
 def forward_evaluate(signal_id: str) -> None:
     """Evaluate one frozen signal using newly fetched provider observations."""
-    output(ApplicationService().evaluate_forward(signal_id))
+    try:
+        output(ApplicationService().evaluate_forward(signal_id))
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
 
 
 @app.command()
@@ -284,12 +312,112 @@ def report(run_id: str | None = None, finalize: bool = False) -> None:
         output(result.model_dump(mode="json") if result else {"status": "NO_REPORT"})
 
 
+@app.command()
+def compare(symbols: str) -> None:
+    """Compare 2–10 stocks at one cutoff with a cross-sectional ranking."""
+    try:
+        result = ApplicationService().compare(symbols.split(","))
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    output(result)
+    if result["status"] != "READY":
+        raise typer.Exit(2)
+
+
+@app.command()
+def portfolio(symbols: str, profile: str = "FAST") -> None:
+    """Research a 1–5 stock portfolio, preserving evidence and disagreements."""
+    try:
+        result = ApplicationService().research_portfolio(symbols.split(","), profile)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    output(result)
+    if result["status"] != "READY":
+        raise typer.Exit(2)
+
+
+@app.command()
+def study(
+    symbols: str | None = typer.Argument(None, help="Comma-separated stocks. Omit to discover a current US sample."),
+    limit: int = typer.Option(5, min=1, max=10),
+    top: int = typer.Option(3, min=1, max=5),
+    strategy: str = "multi_factor",
+    fee_bps: float = typer.Option(10, min=0, max=1000),
+    slippage_bps: float = typer.Option(5, min=0, max=1000),
+    extended: bool = typer.Option(False, help="Request up to two years from Market History. Allow 31 seconds per uncached series."),
+    freeze: bool = typer.Option(False, help="Record directional signals for prospective paper observation."),
+    full: bool = False,
+) -> None:
+    """Scan, research and replay one frozen universe. Save Markdown, JSON and checksums."""
+    try:
+        if extended:
+            typer.echo("Market History extended preview. Allow 31 s per uncached series, including SPY and QQQM.", err=True)
+        service = ApplicationService(extended=True) if extended else ApplicationService()
+        study = service.study(symbols.split(",") if symbols is not None else None, limit=limit, top=top,
+                              strategy=strategy, fee_bps=fee_bps, slippage_bps=slippage_bps, freeze=freeze)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    if full:
+        output({"report": str(service.store.root / study["run_id"] / "study.md"), **study})
+    else:
+        result = study["strategy"].get("result", {})
+        walk = result.get("walk_forward", {})
+        output({
+            "status": study["status"], "run_id": study["run_id"], "cutoff": study["cutoff"],
+            "acceptance": study["acceptance"], "scan_status": study["scan_status"],
+            "report": str(service.store.root / study["run_id"] / "study.md"),
+            "universe": study["universe"], "exclusions": study["exclusions"],
+            "ranking": [{k: row[k] for k in ("ticker", "rank", "score", "factor_coverage", "missing_fields")} for row in study["ranking"]],
+            "strategy": strategy, "observations": result.get("observations"),
+            "total_execution_cost_usd": result.get("total_execution_cost_usd"),
+            "metrics": result.get("metrics"), "benchmark_status": result.get("benchmark_status"),
+            "walk_forward_status": walk.get("status"), "folds": len(walk.get("folds", [])),
+            "out_of_sample_metrics": walk.get("pooled_metrics"),
+            "diagnostics": study["strategy"].get("diagnostics", []),
+            "provider_failures": study["strategy"].get("provider_failures", {}),
+            "frozen_signal_ids": study["frozen_signal_ids"],
+            "broker_enabled": False, "alpha_status": study["alpha_status"],
+        })
+    if study["status"] != "COMPLETED":
+        raise typer.Exit(2)
+
+
+@app.command("study-report")
+def study_report(run_id: str) -> None:
+    """Verify the saved bundle and read the full research summary without a network call."""
+    try:
+        result = ApplicationService().study_report(run_id)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    output(result)
+    if result["status"] == "NO_REPORT":
+        raise typer.Exit(2)
+
+
+@app.command("forward-status")
+def forward_status(symbol: str | None = None) -> None:
+    """List frozen signals and mature outcomes, optionally filtered by symbol."""
+    service = ApplicationService()
+    output({**service.forward_performance(symbol), "signals": service.signal_history(symbol)["signals"]})
+
+
 @mcp_app.command("serve")
-def mcp_serve() -> None:
-    """Serve the bounded research and status tool surface over local stdio."""
+def mcp_serve(http: bool = False, port: int = typer.Option(8000, min=1, max=65535)) -> None:
+    """Start MCP on stdio or opt into loopback Streamable HTTP at /mcp."""
     from alphamosaic.mcp.server import create_server
 
-    create_server().run(transport="stdio")
+    if http:
+        import uvicorn
+
+        from alphamosaic.mcp.remote import create_remote_app
+
+        try:
+            http_app = create_remote_app()
+        except ValueError as exc:
+            raise typer.BadParameter(str(exc)) from exc
+        uvicorn.run(http_app, host="127.0.0.1", port=port)
+    else:
+        create_server().run(transport="stdio")
 
 
 if __name__ == "__main__":

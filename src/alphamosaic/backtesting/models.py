@@ -291,6 +291,8 @@ class DividendPayment(Contract):
 
 class ReplayResult(Contract):
     strategy: str
+    dataset_cutoff: datetime | None = None
+    adjustment_policies: dict[str, str] = Field(default_factory=dict)
     kind: Literal["HISTORICAL", "OUT_OF_SAMPLE"]
     acceptance: Literal["FIXTURE", "REAL_RECONSTRUCTED", "REAL_PIT"]
     config: ReplayConfig

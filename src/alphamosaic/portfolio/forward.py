@@ -11,6 +11,8 @@ import json
 import math
 import re
 import sqlite3
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -18,7 +20,7 @@ from uuid import uuid4
 
 import exchange_calendars as xcals
 
-from alphamosaic.core.contracts import HistoricalBar, utc_now
+from alphamosaic.core.contracts import DataQuality, HistoricalBar, utc_now
 
 _HORIZONS = (5, 20, 60)
 
@@ -40,13 +42,17 @@ def _payload_hash(payload: dict[str, Any]) -> str:
 
 class ForwardPaperStore:
     def __init__(self, root: Path):
-        self.path = root / "forward-paper.sqlite"
+        self.path = root.resolve() / "forward-paper.sqlite"
 
-    def _connect(self) -> sqlite3.Connection:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        connection = sqlite3.connect(self.path)
-        connection.execute("PRAGMA foreign_keys=ON")
-        return connection
+    @contextmanager
+    def _connect(self, *, read_only: bool = False) -> Iterator[sqlite3.Connection]:
+        if not read_only:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+        database = f"{self.path.as_uri()}?mode=ro" if read_only else self.path
+        # A sqlite connection context commits/rolls back, but does not close the handle.
+        with closing(sqlite3.connect(database, uri=read_only)) as connection, connection:
+            connection.execute("PRAGMA foreign_keys=ON")
+            yield connection
 
     def initialize(self, initial_cash: float = 100_000) -> dict[str, Any]:
         if not 0 < initial_cash <= 1_000_000_000:
@@ -103,7 +109,7 @@ class ForwardPaperStore:
                 "observations": [],
                 "diagnostics": ["paper account not initialized"],
             }
-        with sqlite3.connect(f"{self.path.as_uri()}?mode=ro", uri=True) as connection:
+        with self._connect(read_only=True) as connection:
             account = connection.execute(
                 "SELECT created_at, cash FROM account WHERE id=1"
             ).fetchone()
@@ -159,6 +165,21 @@ class ForwardPaperStore:
         as_of = as_of or issued_at
         if issued_at.tzinfo is None or as_of.tzinfo is None or as_of > issued_at:
             raise ValueError("aware as_of must not be after issued_at")
+        benchmark = benchmark.upper()
+        if not re.fullmatch(r"[A-Z][A-Z0-9.-]{0,14}", benchmark):
+            raise ValueError("valid benchmark symbol required")
+        if signal_direction not in {"BULLISH", "BEARISH", "NEUTRAL"}:
+            raise ValueError("unsupported signal direction")
+        trigger = (entry_conditions or {}).get("trigger_price")
+        if trigger is not None and (
+            signal_direction == "NEUTRAL" or not isinstance(trigger, (int, float))
+            or isinstance(trigger, bool) or not math.isfinite(trigger) or trigger <= 0
+        ):
+            raise ValueError("positive trigger_price and directional signal required")
+        for key in ("fee_bps", "slippage_bps"):
+            value = (fees_assumption or {}).get(key, 0)
+            if not isinstance(value, (int, float)) or isinstance(value, bool) or not 0 <= value <= 1000:
+                raise ValueError("fees_assumption bps must be in 0..1000")
         signal_id = signal_id or uuid4().hex
         payload: dict[str, Any] = {
             "signal_id": signal_id,
@@ -198,7 +219,7 @@ class ForwardPaperStore:
     def signals(self, symbol: str | None = None) -> list[dict[str, Any]]:
         if not self.path.exists():
             return []
-        with sqlite3.connect(f"{self.path.as_uri()}?mode=ro", uri=True) as connection:
+        with self._connect(read_only=True) as connection:
             rows = connection.execute(
                 "SELECT payload FROM signals ORDER BY known_at, id"
             ).fetchall()
@@ -228,13 +249,19 @@ class ForwardPaperStore:
         if cutoff.tzinfo is None:
             raise ValueError("aware evaluation cutoff required")
         cutoff = cutoff.astimezone(UTC)
-        with sqlite3.connect(f"{self.path.as_uri()}?mode=ro", uri=True) as connection:
+        with self._connect(read_only=True) as connection:
             row = connection.execute(
                 "SELECT payload FROM signals WHERE id=?", (signal_id,)
             ).fetchone()
         if row is None:
             raise KeyError(signal_id)
         signal = json.loads(row[0])
+        issued = datetime.fromisoformat(signal["issued_at"])
+        if issued > cutoff:
+            raise ValueError("future signal at evaluation cutoff")
+        if not horizons or any(h not in _HORIZONS for h in horizons) or len(set(horizons)) != len(horizons):
+            raise ValueError("unique horizons from T+5, T+20 and T+60 required")
+        calendar = xcals.get_calendar("XNYS")
         signal_symbol = str(signal["symbol"])
         self._validate_bars(bars, signal_symbol)
         if benchmark_bars:
@@ -246,6 +273,14 @@ class ForwardPaperStore:
             for bar in [*bars, *(benchmark_bars or [])]:
                 if bar.known_at > cutoff or bar.observed_at > cutoff:
                     raise ValueError("future forward observation")
+                if (
+                    bar.data_quality in {DataQuality.MISSING, DataQuality.MODEL_INFERENCE}
+                    or bar.currency != "USD" or bar.known_at < bar.observed_at
+                    or bar.adjustment_policy == "NOT_APPLICABLE"
+                    or not calendar.is_session(bar.session)
+                    or bar.observed_at < calendar.session_close(bar.session).to_pydatetime()
+                ):
+                    raise ValueError("observed USD forward prices required on completed exchange sessions")
                 raw_bar = bar.model_dump_json()
                 key = (signal_id, bar.symbol, str(bar.session))
                 previous = connection.execute(
@@ -257,20 +292,22 @@ class ForwardPaperStore:
                     if any(getattr(old, field) != getattr(bar, field) for field in economic):
                         raise ValueError("revised forward observation requires review")
                 else:
+                    HistoricalBar.model_validate(bar.model_dump())
                     connection.execute("INSERT INTO observed_bars VALUES (?, ?, ?, ?)", (*key, raw_bar))
             persisted = connection.execute(
                 "SELECT payload FROM observed_bars WHERE signal_id=? ORDER BY session", (signal_id,)
             ).fetchall()
-        all_bars = [HistoricalBar.model_validate_json(item[0]) for item in persisted]
-        bars = [bar for bar in all_bars if bar.symbol == signal_symbol and bar.known_at <= cutoff]
-        benchmark_bars = [bar for bar in all_bars if bar.symbol == signal["benchmark"] and bar.known_at <= cutoff]
-        as_of = datetime.fromisoformat(signal["as_of"])
-        forward = [bar for bar in bars if bar.session > as_of.date()]
-        calendar = xcals.get_calendar("XNYS")
-        if any(not calendar.is_session(bar.session) for bar in forward):
-            raise ValueError("forward observation is not an exchange session")
-        expected = list(calendar.sessions_in_range(as_of.date(), forward[-1].session)) if forward else []
-        expected_dates = {item.date() for item in expected if item.date() > as_of.date()}
+            all_bars = [HistoricalBar.model_validate_json(item[0]) for item in persisted]
+            if len({bar.adjustment_policy for bar in all_bars}) > 1 or len(
+                {bar.data_quality == DataQuality.FIXTURE for bar in all_bars}
+            ) > 1:
+                raise ValueError("incompatible forward price basis or evidence class")
+        # A reference may predate the actual research decision. Never enter before issuance.
+        eligible = [bar for bar in all_bars if bar.session > issued.date() and bar.known_at <= cutoff]
+        forward = [bar for bar in eligible if bar.symbol == signal_symbol]
+        benchmark_bars = [bar for bar in eligible if bar.symbol == signal["benchmark"]]
+        expected = list(calendar.sessions_in_range(issued.date(), forward[-1].session)) if forward else []
+        expected_dates = {item.date() for item in expected if item.date() > issued.date()}
         missing_sessions = expected_dates - {bar.session for bar in forward}
         entry = signal["entry_conditions"]
         trigger_price = entry.get("trigger_price")
@@ -291,10 +328,11 @@ class ForwardPaperStore:
         if not 0 <= fee_bps <= 1000 or not 0 <= slippage_bps <= 1000:
             raise ValueError("fees_assumption bps must be in 0..1000")
         for horizon in horizons:
-            if horizon not in _HORIZONS:
-                raise ValueError("only T+5, T+20 and T+60 are supported")
             target: HistoricalBar | None = None
-            if missing_sessions:
+            last_needed = triggered_index + horizon - 1 if triggered_index is not None else len(forward)
+            if missing_sessions and (
+                last_needed >= len(forward) or min(missing_sessions) <= forward[last_needed].session
+            ):
                 outcome = {
                     "signal_id": signal_id, "horizon": f"T+{horizon}",
                     "status": "INSUFFICIENT_DATA", "qualified": False,
@@ -320,24 +358,37 @@ class ForwardPaperStore:
             else:
                 target = forward[triggered_index + horizon - 1]
                 entry_bar = forward[triggered_index]
-                entry_price = float(trigger_price or signal["price_reference"])
                 direction_sign = 1 if direction != "BEARISH" else -1
-                entry_price *= 1 + direction_sign * slippage_bps / 10_000
+                # Stop-like trigger: a gap through the trigger is observed at the worse open.
+                raw_entry = entry_bar.open
+                if trigger_price is not None:
+                    raw_entry = (max if direction_sign > 0 else min)(entry_bar.open, float(trigger_price))
+                entry_price = raw_entry * (1 + direction_sign * slippage_bps / 10_000)
                 exit_price = target.close * (1 - direction_sign * slippage_bps / 10_000)
-                gross = direction_sign * (exit_price / entry_price - 1)
-                net = gross - 2 * fee_bps / 10_000
+                gross = direction_sign * (target.close / raw_entry - 1)
+                fee_return = (1 + exit_price / entry_price) * fee_bps / 10_000
+                net = direction_sign * (exit_price / entry_price - 1) - fee_return
                 benchmark_return = None
                 if benchmark_bars:
                     matching = {bar.session: bar for bar in benchmark_bars}
                     b_entry = matching.get(entry_bar.session)
                     b_target = matching.get(target.session)
-                    if b_entry and b_target:
-                        benchmark_return = b_target.close / b_entry.close - 1
+                    if b_entry and b_target and raw_entry == entry_bar.open:
+                        benchmark_return = b_target.close / b_entry.open - 1
                 outcome = {
                     "signal_id": signal_id,
                     "horizon": f"T+{horizon}",
                     "status": "AT_HORIZON",
                     "qualified": True,
+                    "methodology": "NEXT_SESSION_OPEN_OR_STOP_THROUGH_GAP_V2",
+                    "interpretation": "Underlying price observation" if direction == "NEUTRAL"
+                    else "Directional paper diagnostic, no actual fills or borrow model",
+                    "data_quality": sorted({bar.data_quality.value for bar in forward[triggered_index:last_needed + 1]}),
+                    "adjustment_policy": entry_bar.adjustment_policy,
+                    "fee_return_deduction": fee_return,
+                    "benchmark_status": "ALIGNED_OPEN_TO_CLOSE" if benchmark_return is not None
+                    else "INTRADAY_TRIGGER_TIME_UNAVAILABLE" if raw_entry != entry_bar.open
+                    else "MISSING_BENCHMARK_ENDPOINTS",
                     "entry_session": str(entry_bar.session),
                     "target_session": str(target.session),
                     "entry_price": entry_price,
@@ -368,7 +419,7 @@ class ForwardPaperStore:
                     # different data batch cannot silently replace it.
                     comparable = {k: v for k, v in outcome.items() if k != "observed_at"}
                     prior = {k: v for k, v in existing_payload.items() if k != "observed_at"}
-                    if outcome["status"] == "AT_HORIZON" and prior != comparable:
+                    if outcome["status"] == "AT_HORIZON" and prior.get("methodology") == outcome.get("methodology") and prior != comparable:
                         raise ValueError("immutable outcome conflict")
                 elif outcome["status"] == "AT_HORIZON":
                     connection.execute(
@@ -393,7 +444,7 @@ class ForwardPaperStore:
         if not self.path.exists():
             return []
         self.initialize()
-        with sqlite3.connect(f"{self.path.as_uri()}?mode=ro", uri=True) as connection:
+        with self._connect(read_only=True) as connection:
             rows = connection.execute(
                 "SELECT payload FROM observations ORDER BY observed_at, id"
             ).fetchall()
@@ -407,7 +458,7 @@ class ForwardPaperStore:
         if not self.path.exists():
             return []
         self.initialize()
-        with sqlite3.connect(f"{self.path.as_uri()}?mode=ro", uri=True) as connection:
+        with self._connect(read_only=True) as connection:
             rows = connection.execute("SELECT payload FROM mature_outcomes ORDER BY id").fetchall()
         values = [json.loads(item[0]) for item in rows]
         # New writes only place mature observations here. Legacy pending rows

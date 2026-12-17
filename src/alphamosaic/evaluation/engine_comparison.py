@@ -57,11 +57,11 @@ def compare_engine_paths(
         "independent_execution_engine": False,
         "execution_engine_independent": False,
         "analytics_implementation_independent": True,
-        "same_strategy": True,
+        "same_strategy": left.strategy == right.strategy,
         "same_cost_config": left.config.model_dump(mode="json")
         == right.config.model_dump(mode="json"),
         "same_sessions": [p.session for p in left.equity] == [p.session for p in right.equity],
-        "same_fills": len(left.fills) == len(right.fills),
+        "same_fills": left.fills == right.fills,
         "same_cash": all(a.cash == b.cash for a, b in zip(left.equity, right.equity, strict=True)),
         "nav_max_absolute_difference": nav_diff,
         "metrics_execution": execution.metrics,

@@ -39,7 +39,7 @@ class IntegrationRegistry:
             IntegrationRecord(
                 name="TradingAgents",
                 official_url="https://github.com/TauricResearch/TradingAgents",
-                version="v1.0.1 upstream; legacy Alpha Mosaic adapter targets v0.6.0",
+                version="v1.0.3 upstream; legacy Alpha Mosaic adapter targets v0.6.0",
                 license="Apache-2.0",
                 interface="Current upstream CLI / native runtime; legacy Python adapter is incompatible",
                 authentication="Upstream model and data-provider credentials",
@@ -50,8 +50,8 @@ class IntegrationRegistry:
                 connection_status=Status.UNSUPPORTED,
                 test_status="ADAPTER_STALE",
                 diagnostics=[
-                    "The upstream v1.0.1 runtime no longer matches the legacy v0.6.0 Python API adapter",
-                    "No current upstream call is made; adapter port and validation are pending",
+                    "The upstream v1.0.3 runtime no longer matches the legacy v0.6.0 Python API adapter",
+                    "The separate v1 CLI adapter reports installation and call evidence through agent_capabilities",
                     "No order or ledger authority is exposed",
                 ],
             ),
@@ -66,7 +66,7 @@ class IntegrationRegistry:
                 data_limits="Plan calls/rate limits; daily history since 2017 subject to API terms",
                 capabilities=["AI_SCORE", "RANKING", "DAILY_HISTORY", "SUBSCORES", "FILTER"],
                 status=IntegrationStatus.ACTIVE if danelfin_configured else IntegrationStatus.READY_UNCONFIGURED,
-                connection_status=Status.OK if danelfin_configured else Status.NOT_CONFIGURED,
+                connection_status=Status.PARTIAL if danelfin_configured else Status.NOT_CONFIGURED,
                 test_status="NOT_RUN_NO_CREDENTIAL" if not danelfin_configured else "NOT_RUN",
                 diagnostics=["Score is research evidence, never an unconditional return probability"],
             ),

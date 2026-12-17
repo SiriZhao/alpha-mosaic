@@ -489,6 +489,7 @@ class ScanReport(Contract):
     universe_name: str
     universe_source: str
     universe_count: int
+    universe_symbols: list[str] = Field(default_factory=list)
     eligible_count: int
     candidates: list[OpportunityCandidate]
     research_queue: list[str]
@@ -496,7 +497,7 @@ class ScanReport(Contract):
     evidence: list[ProviderEvidence]
     exclusions: dict[str, list[str]]
     evaluation: BacktestResult | None = None
-    acceptance: Literal["REAL_DATA", "FIXTURE"]
+    acceptance: Literal["REAL_DATA", "FIXTURE", "MISSING"]
     warnings: list[str]
     broker_enabled: Literal[False] = False
     benchmark_validity: dict[str, dict[str, object]] = Field(default_factory=dict)
@@ -580,7 +581,7 @@ class OpportunityPipelineReport(Contract):
     provider_health: dict[str, str]
     warnings: list[str] = Field(default_factory=list)
     status: Literal["READY", "DEGRADED", "NO_ACTION", "FAILED"]
-    acceptance: Literal["REAL_DATA", "FIXTURE"]
+    acceptance: Literal["REAL_DATA", "FIXTURE", "MISSING"]
     broker_enabled: Literal[False] = False
     scan: ScanReport
     external_call_count: int = Field(default=0, ge=0)

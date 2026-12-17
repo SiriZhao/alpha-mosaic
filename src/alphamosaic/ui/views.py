@@ -45,7 +45,7 @@ def qualify_figure(fig: go.Figure, items: list[dict[str, Any]]) -> None:
     fig.add_annotation(x=0, y=-0.22, xref="paper", yref="paper", xanchor="left", yanchor="top",
                        text="<br>".join(escape(line) for line in lines), showarrow=False, align="left", font=dict(size=10))
     fig.update_layout(meta={"research_provenance": [evidence_caption(record) for record in items]},
-                      height=int(fig.layout.height or 360) + 100, margin=dict(b=140))
+                      height=int(fig.to_plotly_json()["layout"].get("height") or 360) + 100, margin=dict(b=140))
 
 
 def _chart(frame: pd.DataFrame, columns: list[str], title: str, axis: str, item: dict[str, Any]) -> None:

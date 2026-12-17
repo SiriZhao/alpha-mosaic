@@ -48,6 +48,7 @@ def validate_dataset(data: ReplayDataset) -> list[str]:
             "NYSE",
             "AMEX",
             "NYSEARCA",
+            "NYSE ARCA",
         }:
             raise ValueError("unsupported exchange or future identity")
         if (
@@ -270,6 +271,7 @@ class PaperReplayEngine:
         if len(selected) < 2:
             raise ValueError("insufficient replay sessions")
         first, last = selected[0], selected[-1]
+        reconstructed_weeks = None
         if config.decision_frequency == "WEEKLY" and name != "buy_and_hold":
             if config.weekly_feature_policy == "LEGACY_REJECT_RAW_ACTIONS" and any(a.effective_date <= sessions[last] for a in data.actions):
                 raise ValueError("weekly RAW corporate-action research requires a reviewed adjustment model")
@@ -278,6 +280,23 @@ class PaperReplayEngine:
                     raise ValueError("RAW weekly features require a registered typed weekly strategy")
                 flags.extend(["RAW_SPLIT_PRICE_ONLY_V1_DERIVED_FEATURE_NOT_OBSERVATION_OR_CERTIFIED_PIT",
                     "WEEKLY_PRICE_HYPOTHESIS_EXCLUDES_DIVIDEND_INCOME"])
+            elif (
+                data.mode == "RECONSTRUCTED_DIAGNOSTIC"
+                and isinstance(strategy, WeeklyBaselineStrategy)
+                and all(
+                    bar.data_quality == DataQuality.HISTORICAL and bar.pit_status == "RECONSTRUCTED"
+                    for rows in data.bars.values() for bar in rows
+                )
+            ):
+                from alphamosaic.data.weekly import aggregate_weekly_bars
+
+                # Aggregate once at the real retrieval cutoff. Each decision then receives
+                # only completed weeks through that close, without inventing earlier availability.
+                reconstructed_weeks = {
+                    symbol: aggregate_weekly_bars(rows[: last + 1], cutoff=data.cutoff).bars
+                    for symbol, rows in data.bars.items()
+                }
+                flags.append("RECONSTRUCTED_WEEKLY_CLOSE_RETRIEVED_AFTER_DECISIONS_NOT_PIT")
             flags.append("WEEKLY_COMPLETED_XNYS_WEEK_SIGNAL_NEXT_ELIGIBLE_DAILY_OPEN_FILL")
         cash = config.initial_cash
         positions = dict.fromkeys(data.bars, 0.0)
@@ -612,6 +631,10 @@ class PaperReplayEngine:
             if use_features and isinstance(strategy, WeeklyBaselineStrategy):
                 from alphamosaic.data.weekly_features import derive_raw_weekly_closes
                 target = strategy.allocation_features(derive_raw_weekly_closes(data, decision_at=at), at, config)
+            elif reconstructed_weeks is not None and isinstance(strategy, WeeklyBaselineStrategy):
+                target = strategy.reconstructed_allocation(
+                    reconstructed_weeks, at, config, research_cutoff=data.cutoff
+                )
             else:
                 target = strategy.allocation(history, available_signals, at, config)
             target = TargetAllocation.model_validate(target.model_dump())
@@ -654,6 +677,8 @@ class PaperReplayEngine:
         )
         return ReplayResult(
             strategy=name,
+            dataset_cutoff=data.cutoff,
+            adjustment_policies={s: rows[0].adjustment_policy for s, rows in data.bars.items()},
             kind="OUT_OF_SAMPLE" if start else "HISTORICAL",
             acceptance="FIXTURE"
             if fixture

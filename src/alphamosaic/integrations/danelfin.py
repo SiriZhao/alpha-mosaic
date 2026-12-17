@@ -72,15 +72,32 @@ def _payload(result: Any) -> dict[str, Any] | None:
     return dumped if isinstance(dumped, dict) else None
 
 
-def _find(payload: dict[str, Any], names: set[str]) -> Any:
-    for key, value in payload.items():
-        if key.lower() in names:
-            return value
-        if isinstance(value, dict):
-            found = _find(value, names)
-            if found is not None:
-                return found
-    return None
+def _score_record(payload: dict[str, Any], symbol: str) -> dict[str, Any] | None:
+    """Require identity, time, and score in one unambiguous provider record."""
+    stack: list[Any] = [payload]
+    match = None
+    while stack:
+        item = stack.pop()
+        if isinstance(item, list):
+            stack.extend(item)
+        elif isinstance(item, dict):
+            record = {str(k).lower(): v for k, v in item.items()}
+            symbols = {
+                str(record[name]).strip().upper() for name in ("symbol", "ticker", "stock", "security")
+                if isinstance(record.get(name), str)
+            }
+            if symbols and symbols != {symbol}:
+                continue
+            if symbols and any(k in record for k in ("ai_score", "aiscore", "score")):
+                if match is not None:
+                    return None
+                match = record
+            stack.extend(record.values())
+    return match
+
+
+def _find(payload: dict[str, Any], names: tuple[str, ...]) -> Any:
+    return next((payload[name] for name in names if name in payload), None)
 
 
 def _parse_date(value: Any) -> datetime | None:
@@ -95,10 +112,7 @@ def _parse_date(value: Any) -> datetime | None:
         try:
             parsed = datetime.fromisoformat(text)
         except ValueError:
-            try:
-                parsed = datetime.combine(date.fromisoformat(text[:10]), datetime.min.time())
-            except ValueError:
-                return None
+            return None
     return (parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)).astimezone(UTC)
 
 
@@ -226,12 +240,15 @@ class DanelfinAdapter:
         if not self.api_key:
             return Status.NOT_CONFIGURED, None, ["DANELFIN_API_KEY is absent"]
         key = (capability, json.dumps(arguments or {"symbol": symbol}, sort_keys=True))
-        cached = self._cache.get(key)
-        if cached and cached[0] > time.monotonic():
-            return Status.OK, cached[1], []
-        if self.monthly_budget is not None and self._request_count >= self.monthly_budget:
-            return Status.RATE_LIMITED, None, ["configured monthly request budget exhausted"]
         async with self._lock:
+            # Join an in-flight request before spending quota, including retries
+            # submitted concurrently while the first request was still running.
+            now = time.monotonic()
+            self._cache = {key: item for key, item in self._cache.items() if item[0] > now}
+            if cached := self._cache.get(key):
+                return Status.OK, cached[1], []
+            if self.monthly_budget is not None and self._request_count >= self.monthly_budget:
+                return Status.RATE_LIMITED, None, ["configured monthly request budget exhausted"]
             delay = self.min_interval - (time.monotonic() - self._last_request)
             if delay > 0:
                 await asyncio.sleep(delay)
@@ -251,6 +268,8 @@ class DanelfinAdapter:
                     if payload is None:
                         return Status.INVALID_DATA, None, [f"{tool_name} returned an MCP error or no structured JSON"]
                 # A failed cleanup must not leave an apparently successful cache hit.
+                if len(self._cache) >= 256:
+                    del self._cache[next(iter(self._cache))]
                 self._cache[key] = (time.monotonic() + self.cache_ttl.total_seconds(), payload)
                 return Status.OK, payload, []
             except TimeoutError:
@@ -320,8 +339,14 @@ class DanelfinAdapter:
         except (TypeError, ValueError) as exc:
             observation, signal, parse_diagnostics = None, None, [f"validated score contract rejected response: {type(exc).__name__}"]
         if observation is None or signal is None:
+            self._cache.pop(("stock_score", json.dumps({"symbol": normalized}, sort_keys=True)), None)
             response["status"] = Status.INVALID_DATA.value
             response["diagnostics"] = parse_diagnostics
+            return response
+        if observation.valid_until <= utc_now():
+            self._cache.pop(("stock_score", json.dumps({"symbol": normalized}, sort_keys=True)), None)
+            response["status"] = Status.STALE.value
+            response["diagnostics"] = ["Danelfin score expired before retrieval"]
             return response
         self._last_test["data_validated"] = "true"
         response["observation"] = observation.model_dump(mode="json")
@@ -331,16 +356,16 @@ class DanelfinAdapter:
     def _parse_score(
         self, symbol: str, payload: dict[str, Any]
     ) -> tuple[DanelfinScoreObservation | None, FusionSignal | None, list[str]]:
-        returned = _find(payload, {"symbol", "ticker", "stock", "security"})
-        if str(returned or "").upper() != symbol:
-            return None, None, ["response symbol does not match requested security"]
-        score = _number(_find(payload, {"ai_score", "aiscore", "score"}), 1, 10)
-        when = _parse_date(_find(payload, {"score_date", "scoredate", "date", "as_of", "timestamp"}))
+        record = _score_record(payload, symbol)
+        if record is None:
+            return None, None, ["expected one symbol-matched Danelfin score record"]
+        score = _number(_find(record, ("ai_score", "aiscore", "score")), 1, 10)
+        when = _parse_date(_find(record, ("score_date", "scoredate", "date", "as_of", "timestamp")))
         now = utc_now()
         if score is None or when is None or when > now:
             return None, None, ["score, 1-10 range, and non-future score date are required"]
         subs: dict[str, float | None] = {}
-        raw_subs = _find(payload, {"subscores", "sub_scores"})
+        raw_subs = _find(record, ("subscores", "sub_scores"))
         if isinstance(raw_subs, dict):
             for key, value in raw_subs.items():
                 number = _number(value, 1, 10)
@@ -355,8 +380,8 @@ class DanelfinAdapter:
             source="Danelfin MCP get_stock_score",
             source_url=SOURCE_URL,
             observed_at=when,
-            known_at=when,
-            as_of=when,
+            known_at=now,
+            as_of=now,
             currency="USD",
             data_quality=DataQuality.REAL,
             adjustment_policy="NOT_APPLICABLE",
@@ -370,9 +395,9 @@ class DanelfinAdapter:
             identity_match=True,
             sub_scores=subs,
             score_date=score_date,
-            valid_until=when + timedelta(days=1),
+            valid_until=max(now, when + timedelta(days=1)),
             capability="STOCK_SCORE",
-            response_id=str(_find(payload, {"id", "score_id"}) or "") or None,
+            response_id=str(_find(record, ("score_id", "id")) or "") or None,
             content_fingerprint=fingerprint,
         )
         direction = (
@@ -389,10 +414,10 @@ class DanelfinAdapter:
             strength=round(abs(score - 5.5) / 4.5, 4),
             reliability=None,
             horizon="daily-to-weeks",
-            data_quality=DataQuality.REAL,
-            evidence_ids=[observation.response_id] if observation.response_id else [],
+            data_quality=DataQuality.MODEL_INFERENCE,
+            evidence_ids=[observation.response_id or fingerprint],
             observed_at=when,
-            known_at=when,
+            known_at=now,
             rationale=[f"Danelfin AI score {score:.1f}/10; conviction scale only"],
             dependency_keys=[f"danelfin:{symbol}:{score_date.isoformat()}"],
             content_fingerprint=fingerprint,

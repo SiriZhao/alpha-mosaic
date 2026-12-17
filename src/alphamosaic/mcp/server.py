@@ -2,12 +2,10 @@
 
 import asyncio
 import re
-import threading
-from collections.abc import Callable
-from concurrent.futures import Future, ThreadPoolExecutor
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Any
-from uuid import uuid4
 
 from mcp.server.mcpserver import MCPServer
 from mcp_types import ToolAnnotations
@@ -15,63 +13,7 @@ from mcp_types import ToolAnnotations
 from alphamosaic.agents.workflow import ResearchPlanRequest
 from alphamosaic.core.service import ApplicationService
 from alphamosaic.experiments.runner import ExperimentConfig
-
-
-class JobManager:
-    def __init__(self, max_jobs: int = 32, max_workers: int = 2) -> None:
-        if not 1 <= max_workers <= max_jobs <= 128:
-            raise ValueError("bounded job/worker limits required")
-        self._executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="alphamosaic-job")
-        self._jobs: dict[str, Future[Any]] = {}
-        self._max_jobs = max_jobs
-        self._lock = threading.RLock()
-
-    def submit(self, function: Callable[[], Any]) -> str:
-        with self._lock:
-            if len(self._jobs) >= self._max_jobs:
-                expired = next((key for key, future in self._jobs.items() if future.done()), None)
-                if expired is not None:
-                    del self._jobs[expired]
-                else:
-                    raise ValueError("local job quota exhausted; wait for an existing job")
-            job_id = uuid4().hex
-            self._jobs[job_id] = self._executor.submit(function)
-            return job_id
-
-    def cancel(self, job_id: str) -> dict[str, Any]:
-        with self._lock:
-            job = self._jobs.get(job_id)
-            if job is None:
-                return {"status": "UNKNOWN_OR_EXPIRED", "job_id": job_id}
-            cancelled = job.cancel()
-        return {"status": "CANCELLED" if cancelled else "ALREADY_FINISHED" if job.done() else "RUNNING_USE_DECLARED_WORKER_DEADLINE", "job_id": job_id}
-
-    def status(self, job_id: str) -> dict[str, Any]:
-        with self._lock:
-            job = self._jobs.get(job_id)
-        if job is None:
-            return {"status": "FAILED", "job_id": job_id, "diagnostics": ["unknown or expired job; persisted experiments/plans remain inspectable"]}
-        if job.cancelled():
-            return {"status": "CANCELLED", "job_id": job_id}
-        if not job.done():
-            return {"status": "RUNNING" if job.running() else "QUEUED", "job_id": job_id}
-        try:
-            result = job.result()
-            status = (
-                result.get("status")
-                if isinstance(result, dict) and result.get("status") in {"FAILED", "CANCELLED", "DEGRADED"}
-                else "READY"
-            )
-            if status in {"FAILED", "CANCELLED"}:
-                return {
-                    "status": status,
-                    "job_id": job_id,
-                    "diagnostics": result.get("diagnostics", []),
-                }
-            return {"status": status, "job_id": job_id, "result": result}
-        except Exception as exc:
-            return {"status": "FAILED", "job_id": job_id, "diagnostics": [type(exc).__name__]}
-
+from alphamosaic.mcp.jobs import JobManager
 
 _SYMBOL = re.compile(r"^[A-Z][A-Z0-9.-]{0,14}$")
 
@@ -108,9 +50,18 @@ def _external_write(*, idempotent: bool = False) -> ToolAnnotations:
 
 def create_server(service: ApplicationService | None = None) -> MCPServer:
     application = service or ApplicationService()
-    jobs = JobManager()
+    jobs = JobManager(home=application.home)
+
+    @asynccontextmanager
+    async def lifespan(server: MCPServer) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            jobs.close()
+
     server = MCPServer(
         "AlphaMosaic",
+        lifespan=lifespan,
         instructions="Research-only financial intelligence. Sourced or missing values only; broker execution disabled.",
     )
 
@@ -179,7 +130,7 @@ def create_server(service: ApplicationService | None = None) -> MCPServer:
     def reconcile_research_plan(plan_id: str) -> dict[str, Any]:
         """Inspect interrupted local attempts and close their audit; never retry trials."""
         application.research_plan(plan_id)
-        return {"status": "READY", "job_id": jobs.submit(lambda: application.reconcile_research_plan(plan_id)),
+        return {"status": "READY", "job_id": jobs.submit(lambda: application.reconcile_research_plan(plan_id), returns_record=True),
                 "message": "Local saved-evidence reconciliation only; no experiments rerun. Poll job_status."}
 
     @server.tool(annotations=_local_read())
@@ -210,10 +161,37 @@ def create_server(service: ApplicationService | None = None) -> MCPServer:
         return application.research_comparison(experiment_ids)
 
     @server.tool(annotations=_external_write())
-    async def scan_market(universe_limit: int = 30, top: int = 10) -> dict[str, Any]:
+    async def scan_market(universe_limit: int = 30, top: int = 10, symbols: list[str] | None = None) -> dict[str, Any]:
         """Fetch bounded market data, persist a scan report, and return its run ID and evidence."""
-        report = await asyncio.to_thread(application.scan, universe_limit=universe_limit, top=top, persist=True)
-        return {"status": "READY" if report.status.value == "OK" else "DEGRADED", "report": report.model_dump(mode="json", exclude={"source_batches"})}
+        if symbols is not None:
+            checked = _symbols(symbols, minimum=1, maximum=100)
+            if isinstance(checked, dict):
+                return checked
+            symbols = checked
+        report = await asyncio.to_thread(application.scan, universe_limit=universe_limit, top=top, symbols=symbols, persist=True)
+        return {"status": "READY" if report.status.value == "OK" else "DEGRADED", "report": report.model_dump(mode="json", exclude={"source_batches", "runtime_manifest"})}
+
+    @server.tool(annotations=_external_write())
+    def run_study(symbols: list[str] | None = None, limit: int = 5, top: int = 3,
+                  strategy: str = "multi_factor", fee_bps: float = 10,
+                  slippage_bps: float = 5, freeze: bool = False) -> dict[str, Any]:
+        """Queue a one-snapshot scan, candidate research and portfolio replay. Poll job_status, then get_study_report. Freeze records prospective paper signals only if explicitly requested."""
+        if symbols is not None:
+            checked = _symbols(symbols, minimum=1, maximum=10)
+            if isinstance(checked, dict):
+                return checked
+            symbols = checked
+        if not (1 <= limit <= 10 and 1 <= top <= 5 and 0 <= fee_bps <= 1000 and 0 <= slippage_bps <= 1000):
+            return {"status": "INVALID_INPUT", "diagnostics": ["study bounds exceeded"]}
+        key = repr(("study", symbols, limit, top, strategy, fee_bps, slippage_bps, freeze))
+        job_id = jobs.submit(lambda: application.study(symbols, limit=limit, top=top, strategy=strategy,
+                             fee_bps=fee_bps, slippage_bps=slippage_bps, freeze=freeze), key=key)
+        return {"status": "QUEUED", "job_id": job_id, "message": "poll job_status"}
+
+    @server.tool(annotations=_local_read())
+    async def get_study_report(run_id: str) -> dict[str, Any]:
+        """Verify study checksums and load ranking, evidence, costs and walk-forward results by run ID."""
+        return await asyncio.to_thread(application.study_report, run_id)
 
     @server.tool(annotations=_external_write())
     def discover_opportunities(mode: str = "FAST", universe_limit: int = 30, top: int = 10,
@@ -232,7 +210,7 @@ def create_server(service: ApplicationService | None = None) -> MCPServer:
     async def analyze_stock(symbol: str) -> dict[str, Any]:
         """Fetch a sourced company snapshot; preserve provider evidence and missing fields."""
         result = await asyncio.to_thread(application.analyze, symbol)
-        return {"status": "READY" if result["status"] == "OK" else "DEGRADED", **result}
+        return {**result, "provider_status": result["status"], "status": "READY" if result["status"] == "OK" else "DEGRADED"}
 
     @server.tool(annotations=_external_read())
     async def compare_stocks(symbols: list[str]) -> dict[str, Any]:
@@ -248,7 +226,8 @@ def create_server(service: ApplicationService | None = None) -> MCPServer:
         checked = _symbols(symbols, minimum=1, maximum=5)
         if isinstance(checked, dict):
             return checked
-        job_id = jobs.submit(lambda: application.research_portfolio(checked, profile.upper()))
+        job_id = jobs.submit(lambda: application.research_portfolio(checked, profile.upper()),
+                             key=repr(("portfolio", checked, profile.upper())))
         return {"status": "READY", "job_id": job_id, "message": "research job accepted; poll job_status"}
 
     @server.tool(annotations=_local_read())
@@ -268,6 +247,7 @@ def create_server(service: ApplicationService | None = None) -> MCPServer:
         out_of_sample: bool = False,
         fee_bps: float = 10,
         compare_analytics: bool = False,
+        slippage_bps: float = 5,
     ) -> dict[str, Any]:
         """Run a fixed-window historical diagnostic; accepts only the declared parameters."""
         return await asyncio.to_thread(
@@ -276,6 +256,7 @@ def create_server(service: ApplicationService | None = None) -> MCPServer:
             strategy,
             out_of_sample,
             fee_bps,
+            slippage_bps=slippage_bps,
             compare_analytics=compare_analytics,
         )
 
@@ -295,12 +276,12 @@ def create_server(service: ApplicationService | None = None) -> MCPServer:
         return application.evaluate_forward(signal_id)
 
     @server.tool(annotations=_external_read())
-    def generate_investment_report(symbols: list[str], profile: str = "FAST") -> dict[str, Any]:
+    async def generate_investment_report(symbols: list[str], profile: str = "FAST") -> dict[str, Any]:
         """Return a sourced research-only portfolio summary for one to five tickers."""
         checked = _symbols(symbols, minimum=1, maximum=5)
         if isinstance(checked, dict):
             return checked
-        return application.investment_report(checked, profile.upper())
+        return await asyncio.to_thread(application.investment_report, checked, profile.upper())
 
     @server.tool(annotations=_local_read())
     def get_system_status() -> dict[str, Any]:

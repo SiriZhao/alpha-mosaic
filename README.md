@@ -1,144 +1,95 @@
-# Alpha Mosaic
+# AlphaMosaic 0.4.0
 
-**Alpha Mosaic is an Agent-native Quantitative Research Hub.** It connects ChatGPT and compatible agents to financial data and quantitative research capabilities through reusable Skills, one unified MCP server, and focused adapters to mature projects.
+[简体中文](README.zh-CN.md) · [Current evidence](CURRENT_STATE.md) · [ChatGPT setup](docs/CHATGPT_CONNECTION.md)
 
-Alpha Mosaic coordinates and validates specialist tools; it does not attempt to replace every data platform, optimizer, backtester, or AI research project. Its own code provides shared contracts, provenance checks, permission boundaries, offline reference calculations, and compatibility adapters. The CLI and optional local terminal are for development and inspection. The main product surface is Skills + MCP.
+Research US equities from a terminal, a local web workspace, or an MCP client. A single study captures daily prices, validates instruments, ranks candidates, estimates portfolio risk, and runs a costed strategy replay against SPY and QQQM. Core research needs no paid model, account or API key.
 
-English | [简体中文](README.zh-CN.md)
+## Start here
 
-## What it does
-
-- Discovers which providers, frameworks, and optional capabilities are installed and configured.
-- Retrieves market and fundamental evidence through supported provider adapters, including OpenBB and SEC EDGAR where configured.
-- Runs bounded market scans, stock research, factor diagnostics, portfolio research, paper backtests, and forward-signal evaluation through a shared `ApplicationService`.
-- Composes deterministic research with optional external research services, while keeping sourced observations separate from model opinions.
-- Exposes the same application through local stdio MCP and authenticated Streamable HTTP MCP.
-- Ships five portable Skills, including bounded multi-agent research, that guide an agent to call real tools and report missing data, provenance, and limitations.
-
-Research features do not imply qualified alpha or complete historical data. Current-universe scans have survivorship limitations. Retrieved historical data may be revised and is not automatically point-in-time certified. Provider software licenses do not grant rights to redistribute provider data.
-
-## Architecture
-
-```text
-ChatGPT / compatible agents
-            |
-     Alpha Mosaic Skills
-            |
-      Unified MCP Server
-            |
-     ApplicationService
-    /       |           \
- registry  providers   research orchestration
-            |             /      |      \
-         OpenBB       QuantStats  LEAN   optional adapters
-            |
-contracts -> provenance / validation -> structured evidence
-```
-
-CLI and MCP call the same application service. Domain contracts do not depend on provider, CLI, or MCP internals. Integrations isolate upstream interfaces and distinguish adapter presence, installation, configuration, calls, computation, and validation. See [architecture](ARCHITECTURE.md) and the [dated integration landscape](docs/INTEGRATION_LANDSCAPE_2026-11-30.md).
-
-## Install and start
-
-Python 3.12 and `uv` are required.
+From the checkout, use [uv](https://docs.astral.sh/uv/) with Python 3.12.
 
 ```bash
-uv sync
-uv run alphamosaic doctor
-uv run alphamosaic providers
-uv run alphamosaic integrations
-uv run alphamosaic mcp serve
+uv run --locked --no-dev alphamosaic study AAPL,MSFT,JPM
 ```
 
-Optional adapters are installed only when needed:
+Open the Markdown path in `report`. The default [Market History public preview](https://getmarkethistory.com/docs/limits) supplies up to 100 daily bars. This supports ranking, risk and a short replay. The rolling evaluation needs at least 189 sessions and reports `BLOCKED` for shorter samples. To request up to two years and inspect the results locally, run the following commands. Allow about two to three minutes for five uncached series. Dated preview requests are spaced at least 31 seconds apart.
 
 ```bash
-uv sync --extra openbb --extra analytics
+uv run --locked --no-dev alphamosaic study AAPL,MSFT,JPM --extended
+uv run --locked --extra terminal alphamosaic terminal
 ```
 
-For a release wheel, install the downloaded artifact with Python 3.12:
+Open [localhost](http://127.0.0.1:8501) and select Market Study. You can launch a new study or verify and reload a saved ID. The research view and Markdown reports use Chinese labels. JSON field names are in English.
+
+To install a local build in a fresh Python 3.12 virtual environment, use the wheel directly.
+
+```bash
+python -m pip install ./dist/alphamosaic-0.4.0-py3-none-any.whl
+alphamosaic doctor
+alphamosaic analyze AAPL
+alphamosaic compare AAPL,MSFT,JPM
+alphamosaic scan --universe-limit 10 --top 5
+alphamosaic opportunities --symbols AAPL,MSFT,JPM --top 2
+alphamosaic research MSFT --profile FAST
+alphamosaic portfolio MSFT,AAPL,JPM
+alphamosaic backtest MSFT,AAPL,JPM --strategy multi_factor --fee-bps 10 --slippage-bps 5
+alphamosaic study AAPL,MSFT,JPM --extended --freeze
+alphamosaic forward-status
+```
+
+Use `alphamosaic study-report RUN_ID` for checksum-verified offline retrieval and `alphamosaic forward-evaluate SIGNAL_ID` for later observations. Freezing is opt-in. Only directional signals with supporting evidence and no conflicts are eligible. The first eligible open must follow issuance. No brokerage account, orders or real fills are involved.
+
+## Interpreting the output
+
+- Omit tickers for a bounded current US sample or supply 1–10 tickers. Study the top 1–5 candidates. The baseline ranks momentum, relative strength, trend, liquidity, volatility and drawdown. Missing inputs earn no points and retain their weight in the denominator. A separate research score adds QQQM, quality, growth and value. `PARTIAL` identifies incomplete evidence.
+- Risk uses 63 sessions of equal-weight covariance, variance contributions, drawdown and five-session stress. Replay uses the **original universe** and independent strategy weights. A failed holding blocks that portfolio replay. Rolling evaluation uses 126-session warmups and 63-session test windows, resetting cash each fold. Tail sessions outside complete windows are reported separately.
+- `COMPLETED` refers to computation. Check scan, benchmark, adjustment and sample statuses separately. Current constituents introduce survivorship bias. Reconstructed price histories may be revised and lack dividends, split adjustments or delisting coverage. Rankings are heuristic. Historical simulation does not establish alpha or future performance.
+- The local bundle includes `study.md`, `study.json`, `report.md`, the complete snapshot in `report.json`, a successful replay's `replay.json` and `sha256.json`. Keep source data private under the applicable [data terms](https://getmarkethistory.com/docs/terms).
+
+## Configuration
+
+Defaults live under `~/.alphamosaic/runtime`. Copy [alphamosaic.example.toml](alphamosaic.example.toml) to `~/.alphamosaic/config.toml` or set `ALPHAMOSAIC_CONFIG` to a TOML path. Relative paths resolve from the config file. An explicit `ALPHAMOSAIC_HOME` overrides the data directory and moves implicit config lookup to that directory. Set it to your previous absolute runtime path to reuse older reports.
+
+| Environment variable | Meaning |
+|---|---|
+| `ALPHAMOSAIC_SOURCE` | `market_history` by default, or `market_history_extended` for long studies and replays. Use `yahoo`, `auto` (Yahoo then a separately sourced Market History series) or `openbb` only where authorized. |
+| `ALPHAMOSAIC_TIMEOUT`, `ALPHAMOSAIC_CACHE_TTL` | HTTP timeout and local cache lifetime in seconds, default 8 and 900. |
+| `ALPHAMOSAIC_SEC_USER_AGENT` | Actual name and contact email under [SEC guidance](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data). Select `analyze AAPL --fundamentals` or `ALPHAMOSAIC_FUNDAMENTALS=true`. Missing fields remain null. |
+| `DANELFIN_API_KEY` | Your licensed [Danelfin](https://mcp.danelfin.com/docs/en) access. Enhanced research may consume external quota. |
+| `ALPHAMOSAIC_MCP_TOKEN` | Random bearer value for loopback HTTP, at least 16 ASCII characters. Keep secrets outside the checkout. |
+
+The optional extras are `analytics` for QuantStats comparisons, `portfolio` for PyPortfolioOpt, `terminal` for Streamlit and `openbb` for the isolated Nasdaq adapter. Software installation grants no market data permissions. Check provider and software status separately with `providers`, `integrations` and `frameworks`.
+
+## MCP and external research
+
+```bash
+uv run --locked --no-dev alphamosaic mcp serve
+uv run --locked --no-dev alphamosaic mcp serve --http --port 8000
+```
+
+Choose one transport. Stdio is reserved for protocol traffic. HTTP requires bearer authorization at `http://127.0.0.1:8000/mcp`. Call `system_status`, submit `run_study`, poll `job_status`, then read `get_study_report` by run ID. The last 128 terminal receipts persist across sessions. Running jobs are never automatically resubmitted.
+
+[Five Skills and the plugin](plugins/alphamosaic) are also bundled in the wheel. ChatGPT workspace discovery and authenticated invocation remain `NOT_VERIFIED`. Follow the [connection guide](docs/CHATGPT_CONNECTION.md) before attempting deployment.
+
+`FAST` skips external model calls. `BALANCED` and `DEEP` may use configured enrichments. The separate [TradingAgents 1.0.3](https://github.com/TauricResearch/TradingAgents/releases/tag/v1.0.3) task adapter supports native Linux or Windows through Ubuntu-24.04 on WSL. Install into the development environment using the command below (on Linux start at npm). Configure upstream model and data permissions before submitting a paid task.
 
 ```powershell
-python -m pip install .\alphamosaic-0.3.0rc1-py3-none-any.whl
-alphamosaic doctor
+wsl.exe --distribution Ubuntu-24.04 --exec npm install --prefix .venv/share/alphamosaic/tradingagents --ignore-scripts --no-audit --no-fund @tauric/tradingagents@1.0.3
+uv run --locked --no-dev alphamosaic agent-capabilities
 ```
 
-Optional extras can be selected on the wheel when needed, for example
-`python -m pip install ".\alphamosaic-0.3.0rc1-py3-none-any.whl[analytics,portfolio]"`.
-The `openbb` extra is larger and is needed only for the OpenBB provider adapter.
+Use `agent-submit` with an idempotency key, then `agent-task-status` and `agent-task-result`. Model opinion retains the `MODEL_INFERENCE` label.
 
-The OpenBB V5 Nasdaq adapter runs in an isolated worker. Network errors remain errors; the application does not replace them with fixtures. Some provider features may require provider credentials or be subject to quotas and terms. The base install has no paid API requirement.
-
-## Skills
-
-| Skill | Use | Primary MCP tools |
-|---|---|---|
-| `market-scan` | Bounded, evidence-labelled market discovery | `provider_health`, `scan_market`, `rank_opportunities` |
-| `stock-analysis` | One-stock analysis or a bounded comparison | `analyze_stock`, `compare_stocks` |
-| `portfolio-research` | Multi-source research on up to five symbols | `framework_matrix`, `research_portfolio`, `job_status` |
-| `strategy-evaluation` | Transparent paper-only backtest and forward-evidence review | `framework_matrix`, `run_backtest`, `evaluate_strategy`, `get_signal_history`, `get_forward_performance` |
-| `multi-agent-research` | Bounded external-framework research with task lifecycle, source, usage, and disagreement checks | `agent_capabilities`, `submit_agent_research`, `agent_task_status`, `agent_task_result`, `cancel_agent_task` |
-
-The five Skill files and the portable plugin manifest are in [`plugins/alphamosaic`](plugins/alphamosaic). Install that directory through the supported plugin or Skill loader of your MCP client. A wheel also includes the bundle under `alphamosaic/agent_package`. `python scripts/validate_skills.py` and `python scripts/validate_plugin.py` check local package structure and tool references. They do not install Skills into an account or verify a remote ChatGPT connection. The model must preserve statuses such as `NOT_CONFIGURED`, `UNAVAILABLE`, and `INSUFFICIENT_EVIDENCE` rather than manufacture a result.
-
-## MCP tools
-
-The server includes tools for system and provider status, framework availability, market scans, opportunity ranking, stock analysis, comparison, bounded portfolio research jobs, external Agent task submission and lifecycle, strategy evaluation, paper backtests, forward-signal history, and reports. Inspect the live schema with an MCP client; the local tool list is not a claim of ChatGPT connection.
-
-Start stdio MCP:
+## Validation and contributing
 
 ```bash
-uv run alphamosaic mcp serve
+uv sync --locked --all-extras --dev
+uv run --no-sync pytest -q -W error::RuntimeWarning
+uv run --no-sync python scripts/mcp_smoke.py
+uv lock --check
+uv build
 ```
 
-For local authenticated Streamable HTTP, configure `ALPHAMOSAIC_MCP_TOKEN` (at least 16 characters) and run:
+For opt-in live acceptance run `uv run --no-sync python scripts/live_acceptance.py --live --home runtime/new-run` with a new directory. It retrieves public data, creates local paper records, exercises both MCP transports and stores timings and checksums. Fixture runs establish software behavior only.
 
-```bash
-uv run python -m alphamosaic.mcp.remote
-```
-
-The remote server requires operator-managed TLS for network deployment. Configure secrets outside the repository. MCP does not expose broker accounts, order placement, arbitrary shell execution, arbitrary file access, or credential-reading tools.
-
-### Connect ChatGPT
-
-ChatGPT custom MCP apps require an eligible plan/workspace, a reachable HTTPS MCP endpoint or supported Secure MCP Tunnel, authentication, and workspace permission. Local stdio is for MCP clients running on the same machine; it is not a remote ChatGPT endpoint. Alpha Mosaic has **not** been connected to a live ChatGPT workspace, so end-to-end connection status is **NOT_VERIFIED**. Follow [the connection guide](docs/CHATGPT_CONNECTION.md) and OpenAI's [current custom MCP instructions](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).
-
-## Research examples
-
-Market scan:
-
-```bash
-uv run alphamosaic scan --universe-limit 10 --top 5
-```
-
-Individual research and paper evaluation:
-
-```bash
-uv run alphamosaic analyze AAPL --fundamentals
-uv run alphamosaic research AAPL,MSFT --profile FAST
-uv run alphamosaic backtest AAPL --strategy momentum
-```
-
-Results depend on the connected data source, available fields, and declared assumptions. A backtest is historical software evidence; it is not a forecast, live result, or real-account return.
-
-## Integration status
-
-- **OpenBB:** optional provider adapter; a 2026-12-02 NVDA case retrieved 250 historical bars. Provider health remained `PARTIAL`, the data was labelled `REAL_RECONSTRUCTED`, and adjustment policy was unknown. This is not PIT-certified or redistributable market data.
-- **SEC EDGAR:** official filing adapter path; the current NVDA companyfacts request was not made because a contact User-Agent was not configured.
-- **QuantStats:** optional performance analytics used by the local diagnostic; it does not source prices or validate a strategy.
-- **QuantConnect LEAN:** isolated local CLI boundary; needs an operator-managed installation, Docker, a reviewed project, and properly licensed data. A successful invocation has not been established by this documentation.
-- **TradingAgents:** the v1.0.1 CLI adapter is version-bound and requires an exact validated runtime before submission. Current WSL probing is blocked by `E_ACCESSDENIED`; OAuth and an authenticated model call were not completed.
-- **Danelfin:** commercial remote MCP adapter; requires an authorized key and possibly a paid plan. It is not an open-source framework.
-- **PyPortfolioOpt:** optional MIT adapter for covariance, minimum-volatility and bounded-weight research. It computed one Case C portfolio with 250 `REAL_RECONSTRUCTED` observations. That calculation is reproducible software evidence, not PIT-qualified investment research.
-- Qlib, VectorBT, FinRL, and Riskfolio-Lib remain reviewed candidates, not callable Alpha Mosaic integrations in this release candidate.
-
-Check `alphamosaic integrations` and `alphamosaic frameworks` for the current local state. A package being installed does not mean it has been called or that its results have been validated.
-
-## Contribute
-
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [the architecture guide](ARCHITECTURE.md). Before proposing an adapter, check upstream license and maintenance, data rights, supported Python/runtime interfaces, dependency isolation, and an end-to-end contract test. Keep the base install light and make network acceptance opt-in.
-
-Issues and contributions are welcome. Please include reproducible inputs and distinguish fixture, reconstructed historical, and verified point-in-time evidence. If Alpha Mosaic is useful, consider starring the repository.
-
-## License
-
-Alpha Mosaic is Apache-2.0. Upstream software and retrieved data have separate licenses and terms. This project is a research tool, not investment advice or an automated trading system. It does not connect to brokerage accounts or submit orders.
+See [architecture](ARCHITECTURE.md), [contributing](CONTRIBUTING.md), [security](SECURITY.md) and the [Apache-2.0 license](LICENSE). Third-party software and data retain separate terms.

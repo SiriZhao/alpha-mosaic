@@ -1,81 +1,101 @@
-"""Evidence-aware signal fusion; no probabilistic return claims."""
+"""Evidence-aware signal fusion without probabilistic return claims."""
 
 from datetime import UTC, datetime
 
 from alphamosaic.core.contracts import DataQuality, FusedSignal, FusionSignal, SignalDirection
 
+_OBSERVATIONS = {DataQuality.REAL, DataQuality.HISTORICAL, DataQuality.DELAYED}
+_NON_DIRECTIONAL = {SignalDirection.NEUTRAL, SignalDirection.INSUFFICIENT_EVIDENCE}
+
 
 class SignalFusionEngine:
     def fuse(self, symbol: str, signals: list[FusionSignal], cutoff: datetime | None = None) -> FusedSignal:
-        cutoff = (cutoff or datetime.now(UTC)).astimezone(UTC)
-        valid = [
-            signal for signal in signals
-            if signal.symbol == symbol and signal.known_at <= cutoff and signal.observed_at <= cutoff
-        ]
-        reasons: list[str] = []
+        cutoff = cutoff or datetime.now(UTC)
+        if cutoff.utcoffset() is None:
+            raise ValueError("aware cutoff required")
+        valid: list[FusionSignal] = []
         conflicts: list[str] = []
-        evidence_ids: list[str] = []
         for signal in signals:
             if signal.symbol != symbol:
                 conflicts.append(f"identity mismatch from {signal.source}")
+            elif signal.known_at.utcoffset() is None or signal.observed_at.utcoffset() is None:
+                conflicts.append(f"missing timezone from {signal.source}")
             elif signal.known_at > cutoff or signal.observed_at > cutoff:
                 conflicts.append(f"future information from {signal.source}")
+            elif signal.data_quality == DataQuality.MISSING:
+                conflicts.append(f"missing evidence from {signal.source}")
+            elif not any((signal.evidence_ids, signal.dependency_keys, signal.content_fingerprint, signal.derived_from)):
+                conflicts.append(f"unattributed signal from {signal.source}")
+            else:
+                valid.append(signal)
+
+        # Prefer direct observations over copies even when an agent completed first.
+        valid.sort(key=lambda s: (s.data_quality not in _OBSERVATIONS, bool(s.derived_from)))
         deduped: list[FusionSignal] = []
-        seen_evidence: set[str] = set()
-        seen_dependencies: set[str] = set()
-        seen_fingerprints: set[str] = set()
+        seen: set[str] = set()
+        fingerprints: set[str] = set()
+        has_real = any(s.data_quality in _OBSERVATIONS for s in valid)
         for signal in valid:
-            overlap = set(signal.evidence_ids) & seen_evidence
-            if overlap:
-                conflicts.append(f"dependent evidence overlap from {signal.source}: {sorted(overlap)}")
+            if has_real and signal.data_quality == DataQuality.FIXTURE:
+                conflicts.append(f"fixture excluded from live research: {signal.source}")
                 continue
-            dependency_overlap = set(signal.dependency_keys) & seen_dependencies
-            if dependency_overlap:
-                conflicts.append(f"shared underlying dependency from {signal.source}: {sorted(dependency_overlap)}")
-                continue
-            if signal.content_fingerprint and signal.content_fingerprint in seen_fingerprints:
+            if signal.content_fingerprint and signal.content_fingerprint in fingerprints:
                 conflicts.append(f"duplicate analysis content from {signal.source}")
                 continue
-            derived_overlap = set(signal.derived_from) & (seen_evidence | seen_dependencies)
-            if derived_overlap:
-                conflicts.append(f"repackaged upstream evidence from {signal.source}: {sorted(derived_overlap)}")
-                continue
-            deduped.append(signal)
-            seen_evidence.update(signal.evidence_ids)
-            seen_dependencies.update(signal.dependency_keys)
-            if signal.content_fingerprint:
-                seen_fingerprints.add(signal.content_fingerprint)
-            evidence_ids.extend(signal.evidence_ids)
-        directions = {signal.direction for signal in deduped if signal.direction not in {
-            SignalDirection.NEUTRAL, SignalDirection.INSUFFICIENT_EVIDENCE
-        }}
-        if len(directions) > 1:
+            groups = (
+                ("dependent evidence overlap", signal.evidence_ids),
+                ("shared underlying dependency", signal.dependency_keys),
+                ("repackaged upstream evidence", signal.derived_from),
+            )
+            for description, ids in groups:
+                if overlap := seen.intersection(ids):
+                    conflicts.append(f"{description} from {signal.source}: {sorted(overlap)}")
+                    break
+            else:
+                deduped.append(signal)
+                for _, ids in groups:
+                    seen.update(ids)
+                if signal.content_fingerprint:
+                    fingerprints.add(signal.content_fingerprint)
+
+        directions = {s.direction for s in deduped if s.direction not in _NON_DIRECTIONAL}
+        observed = [s for s in deduped if s.data_quality in _OBSERVATIONS]
+        if len(directions) > 1 or SignalDirection.CONFLICTED in directions:
             direction = SignalDirection.CONFLICTED
             conflicts.extend(sorted({item.value for item in directions}))
-        elif not deduped or not directions:
+        elif not directions:
+            direction = (SignalDirection.NEUTRAL if any(s.direction == SignalDirection.NEUTRAL for s in deduped)
+                         else SignalDirection.INSUFFICIENT_EVIDENCE)
+        elif not any(s.direction in directions and s.data_quality != DataQuality.MODEL_INFERENCE for s in deduped):
             direction = SignalDirection.INSUFFICIENT_EVIDENCE
+            conflicts.append("model inference lacks independent directional support")
         else:
             direction = next(iter(directions))
-        sources = [signal.source for signal in deduped]
-        for signal in deduped:
-            reasons.extend(f"{signal.source}: {reason}" for reason in signal.rationale)
+        reasons = [f"{s.source}: {reason}" for s in deduped for reason in s.rationale]
         confidence = None
-        if deduped and direction not in {SignalDirection.CONFLICTED, SignalDirection.INSUFFICIENT_EVIDENCE}:
-            qualities = [signal for signal in deduped if signal.data_quality in {
-                DataQuality.REAL, DataQuality.HISTORICAL, DataQuality.DELAYED
-            }]
-            if qualities:
-                confidence = round(sum((item.strength or 0) * (item.reliability or 0.5) for item in qualities) / len(qualities), 4)
+        contributions = [
+            item.strength * item.reliability for item in observed
+            if item.direction == direction and item.strength is not None and item.reliability is not None
+        ]
+        if contributions and direction in {SignalDirection.BULLISH, SignalDirection.BEARISH}:
+            confidence = round(sum(contributions) / len(contributions), 4)
         if conflicts:
-            reasons.append("Sources are dependent or disagree; confidence is reduced")
+            reasons.append("Review source conflicts and excluded evidence before interpreting the signal")
+        risk_flags = ["NO_VALIDATED_ALPHA"]
+        if not observed or direction == SignalDirection.INSUFFICIENT_EVIDENCE:
+            risk_flags.append("INSUFFICIENT_EVIDENCE")
+        if any(s.data_quality == DataQuality.FIXTURE for s in deduped):
+            risk_flags.append("FIXTURE")
+        if direction == SignalDirection.CONFLICTED:
+            risk_flags.append("CONFLICTED")
         return FusedSignal(
             symbol=symbol,
             direction=direction,
             research_confidence=confidence,
             rationale=reasons or ["No time-valid, independently attributable signal"],
             conflicts=conflicts,
-            sources=sources,
+            sources=[s.source for s in deduped],
             horizon=next((item.horizon for item in deduped if item.horizon), None),
-            risk_flags=["NO_VALIDATED_ALPHA"] if confidence is not None else ["INSUFFICIENT_EVIDENCE"],
-            evidence_ids=evidence_ids,
+            risk_flags=risk_flags,
+            evidence_ids=[eid for s in deduped for eid in s.evidence_ids],
         )

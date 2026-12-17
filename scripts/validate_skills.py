@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugins" / "alphamosaic"
 SERVER = ROOT / "src" / "alphamosaic" / "mcp" / "server.py"
 SKILLS = {
-    "market-scan": {"provider_health", "framework_matrix", "scan_market", "rank_opportunities", "research_portfolio", "job_status"},
+    "market-scan": {"run_study", "get_study_report", "provider_health", "framework_matrix", "scan_market", "rank_opportunities", "research_portfolio", "job_status"},
     "stock-analysis": {"provider_health", "analyze_stock", "compare_stocks", "research_portfolio", "job_status"},
     "portfolio-research": {"provider_health", "framework_matrix", "research_portfolio", "job_status", "cancel_queued_job"},
     "strategy-evaluation": {

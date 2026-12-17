@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 - 2026-12-17
+
+- Added a keyless daily price path, explicit extended preview, per-source caching, evidence-preserving failover and stricter SEC filing alignment.
+- Added single-snapshot studies across CLI, local terminal and MCP. Reports include portfolio risk, costed replay, rolling windows, per-file checksums and optional prospective paper signals.
+- Corrected missing-factor scoring, multi-factor allocations, weekly reconstructed decisions, benchmark alignment, forward entry timing and isolated-worker startup. Base analytics now run without QuantStats.
+- Added persistent local MCP job receipts, authenticated Streamable HTTP lifecycle handling, TradingAgents 1.0.3 and external task safeguards.
+- Added an opt-in live acceptance runner for clean installations. See CURRENT_STATE.md for measured scope.
+
 ## 0.3.0-rc1 - 2026-12-03
 
 - Added a TradingAgents v1.0.1 CLI adapter on the shared External Agent Foundation, including bounded task submission, durable SQLite task state and version-aware NDJSON evidence parsing. The WSL2 probe is blocked by `E_ACCESSDENIED`, so no authenticated TradingAgents call is claimed.

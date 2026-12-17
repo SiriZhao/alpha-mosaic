@@ -10,6 +10,7 @@ import streamlit as st
 
 from alphamosaic.core.service import ApplicationService
 from alphamosaic.reporting.research import benchmark_display_points, dividend_accounting_evidence
+from alphamosaic.ui.study import STUDY_PAGE, market_study
 from alphamosaic.ui.views import comparison_views, evidence_caption, qualify_figure, risk_views
 
 st.set_page_config(page_title="AlphaMosaic Research", page_icon="◈", layout="wide")
@@ -26,7 +27,7 @@ def resources() -> tuple[ApplicationService, ThreadPoolExecutor]:
 
 service, executor = resources()
 st.sidebar.markdown("# ◈ AlphaMosaic\nRENAISSANCE / RESEARCH TERMINAL")
-page = st.sidebar.radio("Workspace", ["Research Overview", "Data Explorer", "Strategy Lab", "Backtest Results", "Experiment Comparison", "Risk Lab", "AI Research", "Reports"])
+page = st.sidebar.radio("Workspace", ["Research Overview", STUDY_PAGE, "Data Explorer", "Strategy Lab", "Backtest Results", "Experiment Comparison", "Risk Lab", "AI Research", "Reports"], key="workspace")
 st.sidebar.caption("Long only · Cash funded · USD\n\nResearch only · Broker disabled")
 st.title(page)
 st.caption("Versioned evidence → reproducible experiments → independent review")
@@ -67,7 +68,16 @@ def select_result() -> dict[str, Any] | None:
     return service.research_result(str(selected))
 
 
-if page == "Research Overview":
+def open_study() -> None:
+    st.session_state.workspace = STUDY_PAGE
+
+
+if page == STUDY_PAGE:
+    market_study(service, executor)
+elif page == "Research Overview":
+    st.subheader("市场研究 · Market Study")
+    st.caption("输入股票池，查看候选排序、组合风险、历史回测与样本外结果，或读取本地研究报告。")
+    st.button("打开市场研究", on_click=open_study, type="primary")
     datasets, experiments = service.research_datasets(), service.research_experiments()
     cols = st.columns(4)
     for col, label, value in zip(cols, ["Datasets", "Experiments", "Strategies", "Failed / interrupted"], [len(datasets), len(experiments), len(service.research_strategies()), sum(e["status"] != "COMPLETED" for e in experiments)], strict=True):

@@ -11,7 +11,9 @@ import hashlib
 import json
 import sqlite3
 import threading
-from datetime import UTC, datetime
+from collections.abc import Iterable
+from contextlib import closing
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -66,7 +68,7 @@ class PersistentTaskStore:
         return connection
 
     def _initialize(self) -> None:
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             connection.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS external_tasks (
@@ -101,18 +103,28 @@ class PersistentTaskStore:
                 """
             )
 
+            # Migrate existing stores in place. A lease belongs to one submission,
+            # not the client that most recently opened the database to poll it.
+            connection.execute("BEGIN IMMEDIATE")
+            columns = {row["name"] for row in connection.execute("PRAGMA table_info(external_tasks)")}
+            if "owner_id" not in columns:
+                connection.execute("ALTER TABLE external_tasks ADD COLUMN owner_id TEXT")
+            if "heartbeat" not in columns:
+                connection.execute("ALTER TABLE external_tasks ADD COLUMN heartbeat TEXT")
+
     def mark_interrupted(self) -> None:
         """Fence active rows after a restart without claiming success or failure."""
 
-        with self._lock, self._connect() as connection:
+        with self._lock, closing(self._connect()) as connection, connection:
             connection.execute(
                 """
                 UPDATE external_tasks
                 SET status = 'INTERRUPTED', ended_at = COALESCE(ended_at, ?),
                     failure_reason = COALESCE(failure_reason, 'service restart before terminal evidence')
                 WHERE framework_id = ? AND status IN ('QUEUED', 'RUNNING')
+                    AND (owner_id IS NULL OR heartbeat IS NULL OR heartbeat < ?)
                 """,
-                (_now(), self.framework_id),
+                (_now(), self.framework_id, (datetime.now(UTC) - timedelta(seconds=60)).isoformat()),
             )
 
     @staticmethod
@@ -126,10 +138,12 @@ class PersistentTaskStore:
         request: dict[str, Any],
         framework_version: str | None,
         config_hash: str,
+        owner_id: str | None = None,
     ) -> dict[str, Any]:
         digest = request_hash(request)
         task_id = self.task_id_for(idempotency_key)
-        with self._lock, self._connect() as connection:
+        with self._lock, closing(self._connect()) as connection, connection:
+            connection.execute("BEGIN IMMEDIATE")
             existing = connection.execute(
                 "SELECT * FROM external_tasks WHERE idempotency_key = ?",
                 (idempotency_key,),
@@ -158,6 +172,8 @@ class PersistentTaskStore:
                 "raw_output_sha256": None,
                 "request_json": _canonical(request),
                 "result_json": None,
+                "owner_id": owner_id,
+                "heartbeat": _now() if owner_id else None,
             }
             connection.execute(
                 """
@@ -165,12 +181,12 @@ class PersistentTaskStore:
                     task_id, idempotency_key, request_hash, framework_id,
                     framework_version, status, created_at, started_at, ended_at,
                     result_reference, failure_reason, config_hash, worker_pid,
-                    return_code, raw_output_sha256, request_json, result_json
+                    return_code, raw_output_sha256, request_json, result_json, owner_id, heartbeat
                 ) VALUES (
                     :task_id, :idempotency_key, :request_hash, :framework_id,
                     :framework_version, :status, :created_at, :started_at, :ended_at,
                     :result_reference, :failure_reason, :config_hash, :worker_pid,
-                    :return_code, :raw_output_sha256, :request_json, :result_json
+                    :return_code, :raw_output_sha256, :request_json, :result_json, :owner_id, :heartbeat
                 )
                 """,
                 row,
@@ -194,31 +210,41 @@ class PersistentTaskStore:
             raise ValueError(f"unsupported task fields: {sorted(unknown)}")
         if not fields:
             return self.get(task_id)
+        fields["heartbeat"] = _now()
         assignments = ", ".join(f"{name} = ?" for name in fields)
         values = [
             _canonical(value) if name == "result_json" and value is not None else value
             for name, value in fields.items()
         ]
-        with self._lock, self._connect() as connection:
+        with self._lock, closing(self._connect()) as connection, connection:
             connection.execute(
-                f"UPDATE external_tasks SET {assignments} WHERE task_id = ?",
+                f"""UPDATE external_tasks SET {assignments} WHERE task_id = ?
+                    AND status IN ('QUEUED', 'RUNNING')""",
                 (*values, task_id),
             )
         return self.get(task_id)
 
     def append_event(self, task_id: str, sequence: int, event: dict[str, Any]) -> None:
-        with self._lock, self._connect() as connection:
-            connection.execute(
+        self.append_events(task_id, ((sequence, event),))
+
+    def append_events(self, task_id: str, events: Iterable[tuple[int, dict[str, Any]]]) -> None:
+        with self._lock, closing(self._connect()) as connection, connection:
+            connection.executemany(
                 """
                 INSERT OR IGNORE INTO external_task_events
                     (task_id, sequence, observed_at, event_json)
                 VALUES (?, ?, ?, ?)
                 """,
-                (task_id, sequence, _now(), _canonical(event)),
+                ((task_id, seq, _now(), _canonical(event)) for seq, event in events),
             )
 
+    def event_count(self, task_id: str) -> int:
+        with self._lock, closing(self._connect()) as connection:
+            row = connection.execute("SELECT count(*) FROM external_task_events WHERE task_id=?", (task_id,)).fetchone()
+            return int(row[0])
+
     def events(self, task_id: str) -> list[dict[str, Any]]:
-        with self._lock, self._connect() as connection:
+        with self._lock, closing(self._connect()) as connection, connection:
             rows = connection.execute(
                 "SELECT event_json FROM external_task_events WHERE task_id = ? ORDER BY sequence",
                 (task_id,),
@@ -226,13 +252,18 @@ class PersistentTaskStore:
         return [json.loads(row["event_json"]) for row in rows]
 
     def get(self, task_id: str) -> dict[str, Any]:
-        with self._lock, self._connect() as connection:
+        with self._lock, closing(self._connect()) as connection, connection:
             row = connection.execute(
                 "SELECT * FROM external_tasks WHERE task_id = ?",
                 (task_id,),
             ).fetchone()
         if row is None:
             return {"task_id": task_id, "status": "UNKNOWN_OR_EXPIRED"}
+        if row["status"] in {"QUEUED", "RUNNING"} and row["owner_id"] and (
+            row["heartbeat"] is None or row["heartbeat"] < (datetime.now(UTC) - timedelta(seconds=60)).isoformat()
+        ):
+            self.mark_interrupted()
+            return self.get(task_id)
         result = dict(row)
         result["request"] = json.loads(result.pop("request_json"))
         encoded = result.pop("result_json")
@@ -242,7 +273,7 @@ class PersistentTaskStore:
     def list(self, *, limit: int = 100) -> list[dict[str, Any]]:
         if not 1 <= limit <= 1000:
             raise ValueError("limit must be between 1 and 1000")
-        with self._lock, self._connect() as connection:
+        with self._lock, closing(self._connect()) as connection, connection:
             rows = connection.execute(
                 "SELECT task_id FROM external_tasks WHERE framework_id = ? ORDER BY created_at DESC LIMIT ?",
                 (self.framework_id, limit),

@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from alphamosaic.core.contracts import BacktestResult, HistoricalBar
-from alphamosaic.evaluation.quantstats_adapter import QuantStatsAdapter
+from alphamosaic.evaluation.analytics import returns_metrics
 
 
 def trend_diagnostic(
@@ -30,7 +30,7 @@ def trend_diagnostic(
     average = pd.Series(series.rolling(20).mean(), index=series.index)
     valid_signal = average.notna()
     signal = (series > average).astype(float).where(valid_signal).shift(2)
-    gross = series.pct_change() * signal
+    gross = series.pct_change(fill_method=None) * signal
     turnover = signal.fillna(0).diff().abs().fillna(0)
     if not 0 <= slippage_bps <= 100:
         raise ValueError("slippage_bps in 0..100 required")
@@ -41,9 +41,17 @@ def trend_diagnostic(
         net = net.loc[series.index[int(len(series) * 0.7)] :]
     if len(net) < 10:
         raise ValueError("insufficient evaluation observations")
-    adapter = QuantStatsAdapter()
     comparisons = {}
     for symbol, reference in benchmarks.items():
+        if not reference or any(
+            bar.adjustment_policy != bars[0].adjustment_policy
+            or bar.currency != bars[0].currency
+            or (bar.data_quality == "FIXTURE") != (bars[0].data_quality == "FIXTURE")
+            or bar.data_quality in {"MODEL_INFERENCE", "MISSING"}
+            or bar.symbol != symbol
+            for bar in reference
+        ):
+            continue
         benchmark = pd.Series(
             [bar.close for bar in reference],
             index=pd.to_datetime([bar.session for bar in reference]),
@@ -51,10 +59,11 @@ def trend_diagnostic(
         )
         if not benchmark.index.is_unique or not benchmark.index.is_monotonic_increasing:
             continue
-        aligned = benchmark.pct_change(fill_method=None).reindex(net.index)
+        required = series.loc[:net.index[0]].index[-2:].union(net.index)
+        aligned = benchmark.reindex(required).pct_change(fill_method=None).reindex(net.index)
         if not aligned.isna().any():
-            comparisons[symbol] = adapter.metrics(aligned)
-    metrics = adapter.metrics(net)
+            comparisons[symbol] = returns_metrics(aligned.to_numpy(dtype=float))
+    metrics = returns_metrics(net.to_numpy(dtype=float))
     metrics["exposure"] = float(signal.reindex(net.index).mean())
     metrics["slippage_return_deduction"] = float((turnover * slippage_bps / 10_000).reindex(net.index).sum())
     for symbol, values in comparisons.items():

@@ -1,0 +1,11 @@
+# Optional. Copy to ~/.alphamosaic/config.toml or set ALPHAMOSAIC_CONFIG.
+# Relative paths are resolved from this file. Environment overrides take precedence.
+home = "runtime"
+
+[market]
+source = "market_history" # Anonymous latest 100 sessions. No key needed.
+# market_history_extended fetches up to two years, with ~31 seconds between new series.
+# Use auto (Yahoo then Market History), yahoo, or openbb only with appropriate rights.
+timeout = 8.0    # seconds per HTTP request
+cache_ttl = 900  # seconds, 0 disables cache reads
+fundamentals = false # Set ALPHAMOSAIC_SEC_USER_AGENT to your actual name and contact first.

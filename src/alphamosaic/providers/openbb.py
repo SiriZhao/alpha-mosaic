@@ -160,7 +160,7 @@ class OpenBBDataProvider:
             known_at=completed,
             as_of=completed,
             currency="USD",
-            data_quality=DataQuality.HISTORICAL,
+            data_quality=DataQuality.HISTORICAL if rows else DataQuality.MISSING,
             adjustment_policy="UNKNOWN",
             provenance={
                 "adapter": "OpenBB Fetcher SDK",
@@ -244,6 +244,10 @@ class OpenBBDataProvider:
             return DataBatch(evidence=[evidence], status=status)
         try:
             profile = (response.get("profile") or [{}])[0]
+            if str(profile.get("symbol") or "").upper() != symbol:
+                raise ValueError("profile symbol mismatch")
+            if profile.get("currency") not in {None, "USD"}:
+                raise ValueError("unsupported profile currency")
             exchange = str(profile.get("exchange") or "").upper()
             etf = symbol in {"SPY", "QQQM"}
             identity = SecurityIdentity(
@@ -261,6 +265,8 @@ class OpenBBDataProvider:
             calendar = xcals.get_calendar("XNYS")
             bars = []
             for row in rows:
+                if row.get("symbol") is not None and str(row["symbol"]).upper() != symbol:
+                    raise ValueError("history symbol mismatch")
                 session = date.fromisoformat(str(row["date"])[:10])
                 if not start <= session <= end:
                     raise ValueError("bar outside requested date range")
@@ -320,7 +326,14 @@ class OpenBBDataProvider:
                     + ["pe_ratio", "equity", "debt", "market_cap", "published_at"],
                 )
             from alphamosaic.data.validation import validate_batch
-            flags = validate_batch(identity, bars, completed, purpose="PRICE_BENCHMARK" if etf else "STOCK_FACTORS")
+            calendar_end = calendar.date_to_session(end, direction="previous").date()
+            flags = validate_batch(identity, bars, completed, purpose="PRICE_BENCHMARK" if etf else "STOCK_FACTORS", end_session=calendar_end)
+            failures = [flag for flag in flags if flag != "INSUFFICIENT_HISTORY"]
+            if failures:
+                invalid_status = Status.EMPTY if not bars else Status.STALE if failures == ["STALE_HISTORY"] else Status.INVALID_DATA
+                self.last_history_test = {"symbol": symbol, "tested_at": completed.isoformat(), "status": invalid_status.value, "connected": "true", "data_validated": "false"}
+                invalid = evidence.model_copy(update={"status": invalid_status, "diagnostics": [*evidence.diagnostics, *failures]})
+                return DataBatch(status=invalid_status, evidence=[invalid])
             self.last_history_test = {"symbol": symbol, "tested_at": completed.isoformat(), "status": "OK" if not flags else "INVALID_DATA", "connected": "true", "data_validated": "true" if not flags else "false"}
             return DataBatch(
                 identity=identity,

@@ -26,6 +26,8 @@ EXPECTED_TOOLS = {
     "run_research_experiment",
     "compare_research_experiments",
     "scan_market",
+    "run_study",
+    "get_study_report",
     "discover_opportunities",
     "rank_opportunities",
     "analyze_stock",
@@ -76,6 +78,7 @@ def test_all_registered_tools_have_descriptions_and_behavioral_annotations() -> 
         "list_providers",
         "get_candidate_ranking",
         "get_research_report",
+        "get_study_report",
     }
     local_writes = {
         "plan_research",
@@ -94,6 +97,7 @@ def test_all_registered_tools_have_descriptions_and_behavioral_annotations() -> 
     external_writes = {
         "run_research_plan",
         "scan_market",
+        "run_study",
         "discover_opportunities",
         "research_portfolio",
         "evaluate_forward",
@@ -138,6 +142,7 @@ def test_input_schemas_reject_unknown_configuration_and_backtest_parameters() ->
         "strategy",
         "out_of_sample",
         "fee_bps",
+        "slippage_bps",
         "compare_analytics",
     }
     assert "run_id" in tools["rank_opportunities"].parameters["properties"]

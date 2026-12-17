@@ -2,11 +2,16 @@
 
 import math
 import os
+import re
+import time
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from threading import Lock
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx
+from pydantic import BaseModel
 
 from alphamosaic.core.contracts import (
     CompanyFundamentals,
@@ -16,36 +21,79 @@ from alphamosaic.core.contracts import (
     Status,
     utc_now,
 )
+from alphamosaic.providers.market_cache import MarketCache
+
+_REQUEST_LOCK = Lock()
+_NEXT_REQUEST = 0.0
+_EASTERN = ZoneInfo("America/New_York")
+
+
+class _Document(BaseModel):
+    url: str
+    payload: dict[str, Any]
+
+
+def _known(filed: date) -> datetime:
+    # Companyfacts has a filing date without an acceptance time. Wait until
+    # the following New York midnight, including during daylight saving.
+    return datetime.combine(filed + timedelta(days=1), datetime.min.time(), _EASTERN).astimezone(UTC)
 
 
 class SecEdgarAdapter:
-    def __init__(self, cache_dir: Path | None = None, timeout: float = 15.0) -> None:
+    def __init__(self, cache_dir: Path | None = None, timeout: float = 15.0, cache_ttl: float = 900) -> None:
         self.cache_dir = (cache_dir or Path("runtime") / "sec-cache").resolve()
         self.timeout = timeout
+        self.cache_ttl = cache_ttl
         self.user_agent = os.environ.get("ALPHAMOSAIC_SEC_USER_AGENT", "").strip()
 
     def health(self) -> ProviderHealth:
-        configured = "@" in self.user_agent and len(self.user_agent) >= 10
+        configured = (
+            self.user_agent.isascii() and self.user_agent.isprintable()
+            and bool(re.fullmatch(r"[ -~]+ +[^@\s]+@[^@\s]+\.[A-Za-z]{2,}", self.user_agent))
+            and not self.user_agent.lower().endswith(("@example.com", "@example.org", "@example.net", ".invalid"))
+        )
         return ProviderHealth(
             name="sec-edgar",
             status=Status.OK if configured else Status.NOT_CONFIGURED,
+            installed=True,
+            configured=configured,
             checked_at=utc_now(),
             capabilities=["COMPANY_FACTS", "ANNUAL_FILINGS", "PIT_FACTS"],
             diagnostics=["official SEC JSON endpoints", "User-Agent with contact required"]
-            if configured else ["set ALPHAMOSAIC_SEC_USER_AGENT='Name contact@example.com'"],
+            if configured else ["Set ALPHAMOSAIC_SEC_USER_AGENT to a real name and contact email"],
             version="SEC public data API",
         )
 
     def _get(self, url: str) -> dict[str, Any]:
+        global _NEXT_REQUEST
         if self.health().status != Status.OK:
             raise RuntimeError("SEC provider is not configured")
-        headers = {"User-Agent": self.user_agent, "Accept-Encoding": "gzip, deflate"}
-        response = httpx.get(url, headers=headers, timeout=self.timeout, follow_redirects=True)
-        response.raise_for_status()
-        payload = response.json()
-        if not isinstance(payload, dict):
-            raise ValueError("SEC response is not an object")
-        return payload
+        cache = MarketCache(self.cache_dir, self.cache_ttl, url, url)
+        with cache.lock:
+            previous = cache.read(_Document)
+            if previous is not None and previous.url == url:
+                return previous.payload
+            # Share the SEC pacing budget across concurrent scan workers.
+            with _REQUEST_LOCK:
+                time.sleep(max(0.0, _NEXT_REQUEST - time.monotonic()))
+                _NEXT_REQUEST = time.monotonic() + 0.2
+            headers = {"User-Agent": self.user_agent, "Accept-Encoding": "gzip, deflate"}
+            try:
+                response = httpx.get(url, headers=headers, timeout=self.timeout, follow_redirects=False)
+                response.raise_for_status()
+            except httpx.HTTPError as exc:
+                raise RuntimeError(f"SEC request failed: {type(exc).__name__}") from None
+            payload = response.json()
+            if not isinstance(payload, dict):
+                raise ValueError("SEC response is not an object")
+            if "companyfacts/" in url:
+                cik = int(url.rsplit("CIK", 1)[1].split(".")[0])
+                if int(payload.get("cik", -1)) != cik or not isinstance(payload.get("facts"), dict):
+                    raise ValueError("SEC company identity mismatch")
+            elif not payload or not all(isinstance(row, dict) and "ticker" in row and "cik_str" in row for row in payload.values()):
+                raise ValueError("SEC ticker index malformed")
+            cache.write(_Document(url=url, payload=payload))
+            return payload
 
     @staticmethod
     def _latest(units: list[dict[str, Any]], cutoff: datetime) -> tuple[float | None, dict[str, Any] | None]:
@@ -54,7 +102,7 @@ class SecEdgarAdapter:
             try:
                 filed = date.fromisoformat(str(item["filed"])[:10])
                 end = date.fromisoformat(str(item["end"])[:10])
-                if datetime.combine(filed + timedelta(days=1), datetime.min.time(), tzinfo=UTC) <= cutoff and filed >= date(2000, 1, 1):
+                if end <= filed and _known(filed) <= cutoff and filed >= date(2000, 1, 1):
                     # Annual values only: FY or duration >= 300 days avoids mixing quarters.
                     fp = str(item.get("fp", ""))
                     start = item.get("start")
@@ -91,7 +139,7 @@ class SecEdgarAdapter:
                 start = item.get("start")
                 duration = (end - date.fromisoformat(str(start)[:10])).days if start else 0
                 if (
-                    datetime.combine(filed + timedelta(days=1), datetime.min.time(), tzinfo=UTC) <= cutoff
+                    end <= filed and _known(filed) <= cutoff
                     and str(item.get("end", ""))[:10] == anchor_end
                     and (anchor_fy is None or item.get("fy") in {None, anchor_fy})
                     and (300 <= duration <= 400 if start else str(item.get("fp", "")) == "FY")
@@ -124,20 +172,21 @@ class SecEdgarAdapter:
         ticker_payload = self._get("https://www.sec.gov/files/company_tickers.json")
         cik = None
         for row in ticker_payload.values():
-            if str(row.get("ticker", "")).upper() == symbol:
+            if str(row.get("ticker", "")).upper() == symbol.replace(".", "-"):
                 cik = int(row["cik_str"])
                 break
         if cik is None:
             return None
         facts = self._get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json")
+        if "cik" in facts and int(facts["cik"]) != cik:
+            raise ValueError("SEC company identity mismatch")
         usgaap = facts.get("facts", {}).get("us-gaap", {})
         def value(*names: str) -> tuple[float | None, dict[str, Any] | None]:
-            for name in names:
-                units = usgaap.get(name, {}).get("units", {}).get("USD", [])
-                item = self._latest(units, cutoff)
-                if item[0] is not None:
-                    return item
-            return None, None
+            # Issuers often stop reporting Revenues when they switch taxonomy.
+            # Select by fiscal period across concepts, not by tag order.
+            return self._latest([
+                row for name in names for row in usgaap.get(name, {}).get("units", {}).get("USD", [])
+            ], cutoff)
         revenue, rev_item = value("Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax")
         if rev_item is None:
             _, rev_item = value("NetIncomeLoss", "Assets")
@@ -196,18 +245,42 @@ class SecEdgarAdapter:
         if prior_item:
             selected_items.append(prior_item)
             filed = max(filed, date.fromisoformat(str(prior_item["filed"])))
-        known = datetime.combine(filed + timedelta(days=1), datetime.min.time(), tzinfo=UTC)
+        prior_equity, prior_equity_item = self._latest([
+            row for row in usgaap.get("StockholdersEquity", {}).get("units", {}).get("USD", [])
+            if not row.get("start") and rev_item.get("start") and
+            str(row.get("end", "")) == str(date.fromisoformat(rev_item["start"]) - timedelta(days=1))
+        ], cutoff)
+        roe = None
+        if (net_income is not None and equity is not None and prior_equity is not None
+                and prior_equity_item and equity > 0 and prior_equity > 0):
+            roe = net_income / ((equity + prior_equity) / 2)
+            selected_items.append(prior_equity_item)
+            filed = max(filed, date.fromisoformat(str(prior_equity_item["filed"])))
+        known = _known(filed)
         source_url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
         values = {
             "revenue": revenue, "net_income": net_income, "assets": assets,
             "equity": equity, "debt": debt, "operating_cash_flow": operating_cf,
             "free_cash_flow": fcf, "revenue_growth": growth,
+            "return_on_equity": roe,
             "net_margin": net_income / revenue if net_income is not None and revenue and revenue > 0 else None,
             "operating_margin": operating_income / revenue if operating_income is not None and revenue and revenue > 0 else None,
             "net_debt": debt - cash if debt is not None and cash is not None else None,
         }
         ids = sorted({str(item.get("accn", "UNAVAILABLE")) + ":" + str(item.get("end")) + ":" + str(item.get("filed")) for item in selected_items if item})
-        evidence = {name: FinancialField(value=number, unit="ratio" if name in {"revenue_growth", "net_margin", "operating_margin"} else "USD", period_end=end_date, known_at=known, source_url=source_url, evidence_ids=ids, definition={"free_cash_flow": "annual operating cash flow minus absolute capex", "revenue_growth": "same-unit consecutive annual revenue ratio minus one", "net_margin": "same-period annual net income/revenue", "net_debt": "nonoverlapping covered debt minus cash"}.get(name, "same-period annual US-GAAP USD fact; no ROE/ROIC inferred")) for name, number in values.items()}
+        definitions = {
+            "free_cash_flow": "annual operating cash flow minus absolute capex",
+            "revenue_growth": "same-unit consecutive annual revenue ratio minus one",
+            "net_margin": "same-period annual net income/revenue",
+            "net_debt": "nonoverlapping covered debt minus cash",
+            "return_on_equity": "annual net income / average of positive opening and closing equity",
+        }
+        evidence = {name: FinancialField(
+            value=number,
+            unit="ratio" if name in {"revenue_growth", "net_margin", "operating_margin", "return_on_equity"} else "USD",
+            period_end=end_date, known_at=known, source_url=source_url, evidence_ids=ids,
+            definition=definitions.get(name, "same-period annual US-GAAP USD fact")
+        ) for name, number in values.items()}
         observed = utc_now()
         return CompanyFundamentals(
             symbol=symbol, source="SEC EDGAR companyfacts", source_url=f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json",
@@ -217,8 +290,9 @@ class SecEdgarAdapter:
             fiscal_period=(rev_item or {}).get("end"), fiscal_year=int(fiscal_year) if fiscal_year else None,
             revenue=values["revenue"], net_income=values["net_income"], assets=values["assets"],
             equity=values["equity"], debt=values["debt"], operating_cash_flow=values["operating_cash_flow"],
+            return_on_equity=roe,
             free_cash_flow=values["free_cash_flow"], revenue_growth=values["revenue_growth"],
             net_margin=values["net_margin"], operating_margin=values["operating_margin"], net_debt=values["net_debt"],
             filing_date=filed, field_evidence=evidence,
-            missing_fields=[name for name, item in values.items() if item is None] + ["return_on_equity", "return_on_invested_capital", "pe_ratio"],
+            missing_fields=[name for name, item in values.items() if item is None] + ["return_on_invested_capital", "pe_ratio"],
         )

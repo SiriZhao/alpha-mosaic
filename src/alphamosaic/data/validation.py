@@ -25,6 +25,8 @@ def market_state(cutoff: datetime) -> str:
 def validate_batch(
     identity: SecurityIdentity | None, bars: list[HistoricalBar], cutoff: datetime,
     purpose: Literal["STOCK_FACTORS", "PRICE_BENCHMARK", "PRICE_FACTORS"] = "STOCK_FACTORS",
+    *,
+    end_session: date | None = None,
 ) -> list[str]:
     if cutoff.tzinfo is None:
         raise ValueError("aware cutoff required")
@@ -49,7 +51,7 @@ def validate_batch(
         flags.append("DUPLICATE_SESSIONS")
     if sessions != sorted(sessions):
         flags.append("UNSORTED_SESSIONS")
-    if any(bar.known_at > cutoff or bar.observed_at > cutoff for bar in bars):
+    if any(bar.known_at > cutoff or bar.observed_at > cutoff or bar.as_of > cutoff for bar in bars):
         flags.append("FUTURE_INFORMATION")
     if identity is not None and any(
         bar.symbol != identity.symbol or bar.currency != identity.currency for bar in bars
@@ -60,6 +62,8 @@ def validate_batch(
     if len({bar.data_quality for bar in bars}) != 1:
         flags.append("MIXED_DATA_QUALITY")
     for bar in bars:
+        if bar.volume is not None and (not math.isfinite(bar.volume) or bar.volume < 0):
+            flags.append("INVALID_VOLUME")
         if any(not math.isfinite(value) for value in (bar.open, bar.high, bar.low, bar.close)):
             flags.append("NONFINITE_PRICE")
         if not bar.source or not bar.source_url:
@@ -69,9 +73,12 @@ def validate_batch(
     calendar = xcals.get_calendar("XNYS")
     if any(not calendar.is_session(day) for day in sessions):
         flags.append("NON_SESSION_BAR")
-    if sessions[-1] < completed_session(cutoff):
+    expected_end = completed_session(cutoff)
+    if end_session is not None:
+        expected_end = min(expected_end, end_session)
+    if sessions[-1] < expected_end:
         flags.append("STALE_HISTORY")
-    if sessions[-1] > completed_session(cutoff):
+    if sessions[-1] > expected_end:
         flags.append("INCOMPLETE_SESSION")
     if not {"NON_SESSION_BAR", "UNSORTED_SESSIONS"} & set(flags):
         expected = {item.date() for item in calendar.sessions_in_range(sessions[0], sessions[-1])}

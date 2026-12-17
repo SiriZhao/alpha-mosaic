@@ -15,7 +15,9 @@ Sequence:
 
 Job status contract: `QUEUED` and `RUNNING` are nonterminal. `READY` means a complete result is present. `DEGRADED` is terminal and includes a partial result when its `result` field is present; report the missing scope. `FAILED` and `CANCELLED` are terminal and have no usable result. Client polling must stop after 15 minutes even if the server still reports a nonterminal status. Do not read a result unless `job_status` contains it. Queued work can be cancelled with `cancel_queued_job`; a running thread cannot currently be stopped, so cancellation may return `RUNNING_USE_DECLARED_WORKER_DEADLINE`.
 
-Prefer the configured OpenBB/provider path for sourced market observations. Use other frameworks only when the registry says the relevant adapter is usable and the task fits its declared capability. A ranking is a heuristic, not an expected return or probability.
+For a combined study, use `run_study` once with the original watchlist of up to ten tickers. Poll `job_status` and use `get_study_report` with the returned `run_id`. Keep the full pre-ranking universe for replay. Check the strategy benchmark coverage and walk-forward status separately. The 100-session preview has insufficient history for rolling validation.
+
+Use the configured provider for sourced market observations. Use other frameworks only when the registry says the relevant adapter is usable and the task fits its declared capability. A ranking is a heuristic, not an expected return or probability.
 
 If Agent research is requested, submit only a bounded question with `submit_agent_research` after `agent_capabilities` shows an installed and configured framework. Preserve the idempotency key, poll `agent_task_status`, then read `agent_task_result`; never force a call when the framework is unavailable.
 

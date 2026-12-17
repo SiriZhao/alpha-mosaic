@@ -27,7 +27,7 @@ STRATEGIES = {
     "trend": "SMA20 > SMA60 and close > SMA60; equal weight",
     "quality": "Positive sourced PIT ROE quality signal; rank and equal weight",
     "value": "Positive sourced PIT earnings yield; rank and equal weight",
-    "multi_factor": "Mean cross-sectional ranks of momentum, trend and inverse volatility",
+    "multi_factor": "Positive momentum filter, weights proportional to mean midranks of momentum, trend and lower volatility",
     "ai_rating": "Sourced PIT AI rating >=7/10; no reconstruction of past ratings",
     "signal_consensus": "Positive sourced PIT consensus; no LLM promotion",
     "equal_weight": "Periodic equal weight across the declared synchronized universe",
@@ -109,7 +109,13 @@ class BaselineStrategy:
                     scores[symbol] = signal.value
                     evidence.append(signal.evidence_id)
                 continue
-            needed = 20 if self.name == "mean_reversion" else max(60, config.lookback + 1)
+            needed = config.lookback + 1
+            if self.name == "mean_reversion":
+                needed = 20
+            elif self.name == "trend":
+                needed = 60
+            elif self.name == "multi_factor":
+                needed = max(60, needed)
             if len(prices) < needed:
                 continue
             if self.name == "mean_reversion":
@@ -117,8 +123,12 @@ class BaselineStrategy:
                 if distance > 0:
                     scores[symbol] = distance
                 continue
+            if self.name == "trend":
+                trend = float(np.mean(prices[-20:]) / np.mean(prices[-60:]) - 1)
+                if trend > 0 and prices[-1] > np.mean(prices[-60:]):
+                    scores[symbol] = trend
+                continue
             momentum = float(prices[-1] / prices[-config.lookback - 1] - 1)
-            trend = float(np.mean(prices[-20:]) / np.mean(prices[-60:]) - 1)
             window = prices[-config.lookback - 1 :]
             volatility = float(np.std(window[1:] / window[:-1] - 1, ddof=1))
             if (
@@ -126,9 +136,8 @@ class BaselineStrategy:
                 and momentum > 0
             ):
                 scores[symbol] = momentum
-            elif self.name == "trend" and trend > 0 and prices[-1] > np.mean(prices[-60:]):
-                scores[symbol] = trend
             elif self.name == "multi_factor" and momentum > 0:
+                trend = float(np.mean(prices[-20:]) / np.mean(prices[-60:]) - 1)
                 rows[symbol] = {"momentum": momentum, "trend": trend, "volatility": -volatility}
             elif self.name == "risk_adjusted_momentum" and momentum > 0 and volatility > 0:
                 scores[symbol] = momentum / volatility
@@ -137,15 +146,22 @@ class BaselineStrategy:
         if rows:
             # Fixed ranks, no fitted weights or best-result selection.
             names = [name for name in ("momentum", "trend", "volatility") if name != self.ablate]
-            for symbol in rows:
-                scores[symbol] = sum(
-                    sum(row[name] <= rows[symbol][name] for row in rows.values()) / len(rows)
-                    for name in names
-                ) / len(names)
+            for symbol, row in rows.items():
+                ranks = []
+                for name in names:
+                    values = [item[name] for item in rows.values()]
+                    below = sum(value < row[name] for value in values)
+                    tied = sum(value == row[name] for value in values)
+                    ranks.append(below + (tied + 1) / 2)
+                scores[symbol] = sum(ranks) / len(ranks)
         selected = sorted(scores, key=lambda s: (-scores[s], s))[: config.max_positions]
         if self.name == "cross_sectional_momentum":
             selected = selected[: max(1, (len(history) + 1) // 2)]
         weights = {s: 1 / len(selected) for s in selected}
+        if self.name == "multi_factor" and selected:
+            # Equal allocation erased every rank whenever the position cap did not bind.
+            total = sum(scores[s] for s in selected)
+            weights = {s: scores[s] / total for s in selected}
         if self.name == "low_volatility":
             weights = inverse_volatility({s: 1 / scores[s] for s in selected})
         if self.name == "volatility_targeting" and selected:

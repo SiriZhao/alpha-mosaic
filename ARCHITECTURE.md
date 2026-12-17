@@ -47,3 +47,9 @@ See [INTEGRATIONS.md](INTEGRATIONS.md) and the [2026-11-30 upstream landscape](d
 - **Remote Streamable HTTP:** explicit bearer authentication and operator-managed TLS are required. The application binds locally by default and must not be called ChatGPT-connected until an authorized live connection is tested.
 
 See [ChatGPT connection setup](docs/CHATGPT_CONNECTION.md). No broker connector or real trading route exists.
+
+## 0.4.0 runtime path
+
+CLI, the Streamlit study view and MCP use `ApplicationService.study`. A declared pool and its two benchmark histories are fetched once per run. The same cutoff and captured batches feed candidate validation, research, portfolio risk and the complete pre-ranking universe replay. The immutable local bundle includes a manifest, scan inputs, research summary and successful replay ledger. The MCP tool returns bounded study results and keeps the raw histories local. Job completion and the status of a record being retrieved are separate.
+
+The base provider uses public Market History daily previews. Explicit alternatives retain provenance for each attempted source. The core evaluation path uses native return metrics and optional QuantStats reconciliation. External narratives cannot create market bars. See [current setup](README.md) for environment, version and licensing details.

@@ -146,7 +146,7 @@ class ReportStore:
     def __init__(self, root: Path):
         self.root = root.resolve()
 
-    def save(self, report: ScanReport) -> Path:
+    def save(self, report: ScanReport, *, study: dict | None = None, ledger: dict | None = None) -> Path:
         verify(report)
         payload = {
             "schema_version": "2.0",
@@ -155,10 +155,45 @@ class ReportStore:
                 "research_only": True,
                 "broker_enabled": False,
                 "missing_values": "preserved",
-                "synthetic_data": False,
+                "synthetic_data": report.acceptance == "FIXTURE",
             },
         }
-        return _publish(self.root, report.run_id, {"report.json": json.dumps(payload, indent=2, allow_nan=False), "report.md": markdown(report)})
+        files = {"report.json": json.dumps(payload, indent=2, allow_nan=False), "report.md": markdown(report)}
+        if study is not None:
+            from alphamosaic.reporting.study import render_study
+
+            if study["run_id"] != report.run_id or study["cutoff"] != report.cutoff.isoformat():
+                raise ValueError("study must refer to the same scan snapshot")
+            files["study.json"] = json.dumps(study, indent=2, allow_nan=False)
+            files["study.md"] = render_study(study)
+            if ledger is not None:
+                files["replay.json"] = json.dumps(ledger, separators=(",", ":"), allow_nan=False)
+            files["sha256.json"] = json.dumps({
+                name: hashlib.sha256(value.encode()).hexdigest() for name, value in files.items()
+            }, indent=2)
+        return _publish(self.root, report.run_id, files)
+
+    def study(self, run_id: str) -> dict:
+        if not re.fullmatch(r"[a-f0-9]{32}", run_id):
+            raise ValueError("invalid run id")
+        folder = self.root / run_id
+        manifest = folder / "sha256.json"
+        if folder.is_symlink() or manifest.is_symlink():
+            raise ValueError("unsafe study directory")
+        if not manifest.is_file():
+            return {"status": "NO_REPORT", "broker_enabled": False}
+        hashes = json.loads(manifest.read_text(encoding="utf-8"))
+        required = {"report.json", "report.md", "study.json", "study.md"}
+        if set(hashes) not in (required, required | {"replay.json"}):
+            raise ValueError("unexpected study manifest")
+        for name, expected in hashes.items():
+            path = folder / name
+            if path.is_symlink() or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+                raise ValueError("study checksum failed")
+        study = json.loads((folder / "study.json").read_text(encoding="utf-8"))
+        if study["run_id"] != run_id or bool(study["strategy"].get("result")) != ("replay.json" in hashes):
+            raise ValueError("study identity or ledger mismatch")
+        return study
 
     def get(self, run_id: str) -> ScanReport | None:
         if not re.fullmatch(r"[a-f0-9]{32}", run_id):
@@ -215,5 +250,6 @@ class ReportStore:
                 # Read both the versioned envelope and pre-1.0 bundles.
                 report = ScanReport.model_validate(raw.get("report", raw))
                 if report.run_id == path.parent.name:
+                    verify(report)
                     reports.append(report)
         return max(reports, key=lambda report: report.created_at) if reports else None

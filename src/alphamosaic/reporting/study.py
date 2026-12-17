@@ -1,0 +1,72 @@
+"""Readable research digest alongside complete local evidence and event ledgers."""
+
+from typing import Any
+
+
+def _pct(value: float | None) -> str:
+    return f"{value:.2%}" if value is not None else "—"
+
+
+def render_study(study: dict[str, Any]) -> str:
+    strategy = study["strategy"]
+    result = strategy.get("result", {})
+    walk = result.get("walk_forward", {})
+    lines = [
+        "# AlphaMosaic · 组合研究",
+        "",
+        f"数据截止 {study['cutoff']} · {study['acceptance']} · {study['status']}",
+        f"研究编号 `{study['run_id']}` · 标的池 {', '.join(study['universe'])}",
+        "",
+        "## 候选与证据",
+        "",
+        "按横截面分位数加权，缺失项没有分值。覆盖率按含基本面在内的扩展因子权重计算。分数不代表上涨概率。",
+        "",
+        "| 排名 | 标的 | 评分 | 63 日动量 | 相对 SPY | 年化波动 | 最大回撤 | 覆盖率 |",
+        "|---:|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for row in study["ranking"]:
+        factors = row["factors"]
+        values = [_pct(factors[name]) for name in ("momentum_63d", "relative_strength_spy_63d", "volatility_63d", "max_drawdown")]
+        lines.append(f"| {row['rank']} | {row['ticker']} | {row['score']:.3f} | " + " | ".join(values) + f" | {_pct(row['factor_coverage'])} |")
+    for symbol, reasons in study["exclusions"].items():
+        lines.append(f"\n排除 {symbol} · {', '.join(reasons)}")
+    for decision in study["research"]:
+        signal = decision["fused_signal"]
+        lines.extend(["", f"### {decision['symbol']} · {signal['direction']}",
+                      "", *[f"- {line}" for line in signal["rationale"]],
+                      "- 风险项 " + " / ".join(decision["downside_risks"]),
+                      "- 缺失字段 " + ", ".join(next(r["missing_fields"] for r in study["ranking"] if r["ticker"] == decision["symbol"]))])
+    risk = study["portfolio"]
+    if risk["status"] == "COMPUTED":
+        shock = risk["worst_5_session_window"]
+        lines.extend(["", "## 等权组合风险", "",
+                      f"最近 63 个交易日的年化波动为 {_pct(risk['annualized_volatility'])}，期初等权持有的最大回撤为 {_pct(risk['buy_and_hold_max_drawdown'])}。",
+                      f"最差五日区间为 {shock['start']} 至 {shock['end']}，价格收益 {_pct(shock['return'])}，未扣交易成本。",
+                      "", "| 标的 | 方差贡献 |", "|---|---:|",
+                      *[f"| {name} | {_pct(value)} |" for name, value in risk["variance_contribution"].items()]])
+    lines.extend(["", "## 策略历史重放", "",
+                  f"按扫描前声明的完整股票池重放 {study['parameters']['strategy']}，不使用本次候选排名回选历史股票。",
+                  f"单边费率 {study['parameters']['fee_bps']} bp，滑点 {study['parameters']['slippage_bps']} bp。"])
+    if result:
+        metrics = result["metrics"]
+        lines.extend([
+            f"共 {result['observations']} 个交易日，模拟成交 {result['fill_count']} 次，成本合计 {result['total_execution_cost_usd']:.2f} 美元。",
+            "", "| 时段 | 价格口径净收益 | 最大回撤 | 年化波动 |", "|---|---:|---:|---:|",
+        ])
+        for title, values in [("完整时段", metrics), ("初始样本", walk.get("in_sample", {}).get("metrics", {})), ("滚动样本外", walk.get("pooled_metrics", {}))]:
+            lines.append(f"| {title} | {_pct(values.get('return'))} | {_pct(values.get('max_drawdown'))} | {_pct(values.get('volatility'))} |")
+        lines.extend(["", f"滚动验证 {walk.get('status')}，共 {len(walk.get('folds', []))} 个完整窗口，各窗口重新初始化现金。"])
+        if walk.get("reason"):
+            lines.append(f"样本不足或不可用 · {walk['reason']}。完整滚动验证至少需要 189 个交易日。")
+        for symbol, values in result["benchmarks"].items():
+            lines.append(f"- {symbol} 同期无摩擦价格收益 {_pct(values['return'])}，策略超额 {_pct(values['excess_return'])}。")
+        lines.extend(["", "详见 [重放台账](replay.json) 和 [研究数据](study.json)。"])
+    else:
+        lines.append("评价未完成 · " + " / ".join(strategy.get("diagnostics", [])))
+    for symbol, reason in strategy.get("provider_failures", {}).items():
+        lines.append(f"- {symbol} · {reason}")
+    lines.extend(["", "## 解释边界", "",
+                  "历史数据可能修订，未认证为时点数据。当前存续股票池存在幸存者偏差，复权、分红和退市历史可能不完整。样本外重放不能证明未来收益。",
+                  "仅供研究，无真实交易。— 表示数据不可用。", "",
+                  "[扫描与数据来源](report.md) · [完整快照](report.json) · [文件校验](sha256.json)"])
+    return "\n".join(lines) + "\n"

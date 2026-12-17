@@ -35,8 +35,8 @@ async def main(home: str | None = None, run_id: str | None = None) -> None:
                 if page.next_cursor is None:
                     break
                 cursor = page.next_cursor
-            if len(tools) != 37 or len({tool.name for tool in tools}) != 37:
-                raise RuntimeError(f"expected 37 unique MCP tools, received {len(tools)}")
+            if len(tools) != 39 or len({tool.name for tool in tools}) != 39:
+                raise RuntimeError(f"expected 39 unique MCP tools, received {len(tools)}")
             if any(not tool.description for tool in tools):
                 raise RuntimeError("every registered MCP tool must provide an agent-facing description")
             result = await session.call_tool("get_system_status", {})

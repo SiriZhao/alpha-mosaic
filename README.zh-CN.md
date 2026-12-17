@@ -1,144 +1,91 @@
-﻿# Alpha Mosaic
+# AlphaMosaic 0.4.0
 
-**Alpha Mosaic 是一个 Agent 原生量化研究枢纽。** 项目通过可复用 Skills、统一 MCP Server 和面向成熟项目的适配器，把金融数据与量化研究能力提供给 ChatGPT 及兼容 Agent 调用。
+[English](README.md) · [中文使用说明](README.zh-CN.md) · [验收记录](CURRENT_STATE.md)
 
-Alpha Mosaic 负责协调和校验专业工具，不试图重做所有数据平台、组合优化器、回测框架或 AI 研究项目。自研代码主要负责统一契约、来源追踪、权限边界、离线参考计算和兼容适配。CLI 和可选本地终端用于开发及结果检查；产品主要交互面是 Skills + MCP。
+输入一组美股代码，即可获取截至最近一个已收盘交易日的日线，查看候选排序、个股证据、组合风险和计入成本的策略重放。核心路径无需模型、密钥或券商账户。仅用于研究和纸面观察。
 
-[English](README.md) | 简体中文
+## 第一次运行
 
-## 能做什么
-
-- 查询数据源、研究框架及可选能力的安装和配置状态。
-- 通过已支持的数据适配器获取市场及基本面证据；适配范围包括 OpenBB，以及在配置后使用的 SEC EDGAR。
-- 通过统一 `ApplicationService` 执行有界市场扫描、个股研究、因子诊断、组合研究、模拟回测及前向信号评估。
-- 将确定性研究与可选外部研究服务组合，同时区分有来源的市场观察和模型观点。
-- 通过本地 stdio MCP 或经过认证的 Streamable HTTP MCP 暴露统一能力。
-- 提供五个可移植 Skills，引导 Agent 调用真实工具并说明缺失数据、来源和限制。
-
-研究功能不代表已证明 Alpha，也不意味着历史数据完整。基于当前证券池的扫描存在幸存者偏差；获取的历史数据可能经过修订，不能自动视作 Point-in-Time 数据。数据服务的软件许可证也不等于其金融数据可再分发。
-
-## 架构
-
-```text
-ChatGPT / 兼容 Agent
-          |
-   Alpha Mosaic Skills
-          |
-    统一 MCP Server
-          |
-    ApplicationService
-   /       |          \
-注册表   数据适配器   研究编排
-          |          /      |      \
-       OpenBB    QuantStats  LEAN  可选研究适配器
-          |
-统一契约 -> 来源追踪 / 校验 -> 结构化证据
-```
-
-CLI 和 MCP 共用同一个 ApplicationService。领域契约不依赖数据源、CLI 或 MCP 内部实现。适配器隔离上游接口，并分别记录适配器是否存在、是否安装、是否配置、是否实际调用、是否完成计算及结果是否通过验证。详见[架构说明](ARCHITECTURE.md)和[有日期的集成调研](docs/INTEGRATION_LANDSCAPE_2026-11-30.md)。
-
-## 安装和启动
-
-需要 Python 3.12 和 `uv`。
+在项目目录执行以下命令。[uv](https://docs.astral.sh/uv/) 会根据项目配置使用 Python 3.12 并安装锁定依赖。
 
 ```bash
-uv sync
-uv run alphamosaic doctor
-uv run alphamosaic providers
-uv run alphamosaic integrations
-uv run alphamosaic mcp serve
+uv run --locked --no-dev alphamosaic study AAPL,MSFT,JPM
 ```
 
-按需安装可选适配器：
+打开输出中 `report` 指向的中文 Markdown。默认使用 [Market History](https://getmarkethistory.com/docs/limits) 的匿名日线预览，最多 100 个交易日。此时短期重放可用，滚动验证因不足 189 日显示 `BLOCKED`。追加 `--extended` 可请求最多两年日线，首次加载三只股票和两只基准约需两到三分钟。每条未缓存的带日期请求间隔至少 31 秒。
 
 ```bash
-uv sync --extra openbb --extra analytics
+uv run --locked --no-dev alphamosaic study AAPL,MSFT,JPM --extended --freeze
+uv run --locked --no-dev alphamosaic study-report RUN_ID
+uv run --locked --extra terminal alphamosaic terminal
 ```
 
-安装发布 Wheel 时使用 Python 3.12：
+把 `RUN_ID` 换成上次返回的编号。终端位于 [本机 8501 端口](http://127.0.0.1:8501)，进入「市场研究」后可新建研究或读取已有编号。`--freeze` 仅冻结证据充分、有方向且没有冲突的观察信号。使用 `forward-status` 查看编号，再用 `forward-evaluate SIGNAL_ID` 观察后续交易日。没有新收盘价时返回 `PENDING`。
+
+也可在 Python 3.12 虚拟环境里安装本地构建产物。
+
+```bash
+python -m pip install ./dist/alphamosaic-0.4.0-py3-none-any.whl
+alphamosaic doctor
+alphamosaic analyze AAPL
+alphamosaic compare AAPL,MSFT,JPM
+alphamosaic scan --universe-limit 10 --top 5
+alphamosaic opportunities --symbols AAPL,MSFT,JPM --top 2
+alphamosaic research MSFT --profile FAST
+alphamosaic portfolio MSFT,AAPL,JPM
+alphamosaic backtest MSFT,AAPL,JPM --strategy multi_factor --fee-bps 10 --slippage-bps 5
+```
+
+## 读懂研究结果
+
+- `study` 不带代码时使用当前美股样本。样本受数据目录覆盖和幸存者偏差影响，无法代表全市场。指定股票池时最多 10 只，研究前 1 至 5 名。回测使用排名前声明的整个池，缺失标的会阻止组合评价。
+- 基础排名按动量、相对强度、趋势、流动性、波动率和最大回撤加权。缺失因子不计分，分母固定。扩展研究分还纳入 QQQM 相对强度、质量、价值、增长。覆盖不足显示 `PARTIAL`。分数没有收益概率含义。
+- 组合风险显示最近 63 个交易日的等权协方差、方差贡献、回撤及五日压力窗口。策略使用独立规则和仓位，默认多因子按动量、趋势和低波动分配，交易成本单独计入。滚动验证每折用 126 个交易日预热、63 个交易日检验，重新初始化现金，未满一折的尾部不计入。
+- `COMPLETED` 表示计算执行成功。每项数据质量、基准覆盖和策略证据另行标注。价格重放是事后取得的历史数据，复权、分红和退市覆盖可能不完整。没有经验证的超额收益，也没有真实交易。
+- `study.md` 和 `study.json` 提供研究结果，`report.json` 保存原始快照，`replay.json` 在成功回放后提供事件明细。`study-report` 验证清单和 SHA-256。数据和含原始行情的文件仅限有权使用的本地环境。[数据条款](https://getmarkethistory.com/docs/terms)
+
+## 配置与可选集成
+
+默认目录为 `~/.alphamosaic/runtime`。可将 [示例配置](alphamosaic.example.toml) 复制到 `~/.alphamosaic/config.toml`，或通过 `ALPHAMOSAIC_CONFIG` 指向文件。显式配置的相对目录基于 TOML 所在路径。设置 `ALPHAMOSAIC_HOME` 后，隐式配置文件为该目录内的 `config.toml`，环境变量优先。已有旧版报告可把此变量设为原 `runtime` 的绝对路径。
+
+| 设置 | 用途 |
+|---|---|
+| `ALPHAMOSAIC_SOURCE` | 默认 `market_history`。长历史使用 `market_history_extended`。仅在有相应数据权限时使用 `yahoo`、`auto`（Yahoo 失败后整段切换至 Market History）或 `openbb`。 |
+| `ALPHAMOSAIC_TIMEOUT`、`ALPHAMOSAIC_CACHE_TTL` | 每次 HTTP 请求默认 8 秒，缓存默认 900 秒。缓存过期或校验失败会重新取数。 |
+| `ALPHAMOSAIC_SEC_USER_AGENT` | 按 [SEC 要求](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data) 设置本人姓名和真实联系邮箱。用 `analyze AAPL --fundamentals` 或设置 `ALPHAMOSAIC_FUNDAMENTALS=true`。缺失的估值字段保留为空。 |
+| `DANELFIN_API_KEY` | 自备 [Danelfin](https://mcp.danelfin.com/docs/en) 授权。仅按需运行增强研究，外部调用可能消耗配额。 |
+| `ALPHAMOSAIC_MCP_TOKEN` | 本地 HTTP 服务使用的随机 ASCII 认证值，至少 16 个字符，保存在仓库之外。 |
+
+`FAST` 不发起外部模型请求。`BALANCED` 和 `DEEP` 可调用已配置的可选研究适配器。独立的 [TradingAgents 1.0.3](https://github.com/TauricResearch/TradingAgents/releases/tag/v1.0.3) 任务通过 `agent-capabilities`、`agent-submit`、`agent-task-status`、`agent-task-result` 管理。先配置上游支持的模型和数据权限。Windows 可在 Ubuntu-24.04 的 WSL 中安装 CLI，Linux 直接执行下列命令的 npm 部分。
 
 ```powershell
-python -m pip install .\alphamosaic-0.3.0rc1-py3-none-any.whl
-alphamosaic doctor
+wsl.exe --distribution Ubuntu-24.04 --exec npm install --prefix .venv/share/alphamosaic/tradingagents --ignore-scripts --no-audit --no-fund @tauric/tradingagents@1.0.3
+uv run --locked --no-dev alphamosaic agent-capabilities
 ```
 
-需要时可在 Wheel 安装命令中选择可选依赖，例如
-`python -m pip install ".\alphamosaic-0.3.0rc1-py3-none-any.whl[analytics,portfolio]"`。
-`openbb` 扩展依赖较多，仅在需要 OpenBB 数据适配器时安装。
+可选依赖包 `analytics` 提供 QuantStats 对照，`portfolio` 提供 PyPortfolioOpt，`openbb` 启用隔离的 Nasdaq 适配器，`terminal` 启用本地工作台。安装软件不授予数据权限。模型观点保留为 `MODEL_INFERENCE`，不写入价格序列。
 
-OpenBB V5 Nasdaq 适配器在隔离 Worker 中运行。网络故障会明确返回错误，不会替换为 Fixture。部分数据能力可能需要数据服务商凭证，并受其覆盖范围、配额及条款约束。基础安装不要求付费 API。
-
-## Skills
-
-| Skill | 用途 | 主要 MCP 工具 |
-|---|---|---|
-| `market-scan` | 有界市场扫描及带来源标记的机会发现 | `provider_health`、`scan_market`、`rank_opportunities` |
-| `stock-analysis` | 个股研究或有限数量的横向比较 | `analyze_stock`、`compare_stocks` |
-| `portfolio-research` | 最多五个标的的多来源研究 | `framework_matrix`、`research_portfolio`、`job_status` |
-| `strategy-evaluation` | 透明的模拟回测及前向证据检查 | `framework_matrix`、`run_backtest`、`evaluate_strategy`、`get_signal_history`、`get_forward_performance` |
-| `multi-agent-research` | 有界外部框架研究，跟踪任务状态、来源、用量和观点分歧 | `agent_capabilities`、`submit_agent_research`、`agent_task_status`、`agent_task_result`、`cancel_agent_task` |
-
-五个 Skill 文件和插件清单位于 [`plugins/alphamosaic`](plugins/alphamosaic)。请通过 MCP 客户端支持的插件或 Skill 加载方式安装该目录。Wheel 也会将其打包到 `alphamosaic/agent_package`。运行 `python scripts/validate_skills.py` 和 `python scripts/validate_plugin.py` 可检查本地文件结构及工具引用，但不能证明 Skill 已安装到某个账户，也不能证明远程 ChatGPT 已连接。数据不可用时必须保留 `NOT_CONFIGURED`、`UNAVAILABLE`、`INSUFFICIENT_EVIDENCE` 等状态，禁止补造结论。
-
-## MCP 工具
-
-Server 提供系统和数据源状态、框架能力、市场扫描、机会排名、个股分析、标的比较、异步组合研究、外部 Agent 任务提交及生命周期管理、策略评价、模拟回测、前向信号历史及研究报告等工具。通过 MCP 客户端读取当前工具 Schema；本地工具列表不代表已经连接 ChatGPT。
-
-启动本地 stdio MCP：
+## MCP 和 Skills
 
 ```bash
-uv run alphamosaic mcp serve
+uv run --locked --no-dev alphamosaic mcp serve
+uv run --locked --no-dev alphamosaic mcp serve --http --port 8000
 ```
 
-启动本地认证 Streamable HTTP：设置至少 16 个字符的 `ALPHAMOSAIC_MCP_TOKEN`，然后运行：
+按客户端选择一条命令。stdio 仅传协议数据。HTTP 只监听本机 `127.0.0.1:8000/mcp`，请求头需携带 Bearer 认证。用 `system_status` 检查状态，`run_study` 提交股票池，`job_status` 查询，`get_study_report` 按编号校验并读取结果。最近 128 个终态任务结果可跨客户端读取。服务器退出后运行中任务不自动重提。
+
+[五个 Skills 与插件清单](plugins/alphamosaic) 可供兼容客户端加载。连接真实 ChatGPT 工作区还需工作区权限及可访问的认证端点，当前为 `NOT_VERIFIED`。参见[连接说明](docs/CHATGPT_CONNECTION.md)。
+
+## 验证与贡献
 
 ```bash
-uv run python -m alphamosaic.mcp.remote
+uv sync --locked --all-extras --dev
+uv run --no-sync pytest -q -W error::RuntimeWarning
+uv run --no-sync python scripts/mcp_smoke.py
+uv lock --check
+uv build
 ```
 
-对外网络部署需要由运营者配置 TLS。密钥必须保存在仓库之外。MCP 不提供券商账户、下单、任意 Shell、任意文件访问或凭证读取能力。
+真实验收需显式执行 `uv run --no-sync python scripts/live_acceptance.py --live --home runtime/new-run`。每次指定全新目录。验收会请求公开行情，在本机启停临时认证服务，保存纸面观察、校验结果和运行耗时。离线用例中的 `FIXTURE` 仅验证软件行为。参阅[架构](ARCHITECTURE.md)、[贡献](CONTRIBUTING.md)和[安全说明](SECURITY.md)。
 
-### 连接 ChatGPT
-
-ChatGPT 自定义 MCP App 需要符合条件的套餐/工作区、可访问的 HTTPS MCP Endpoint 或受支持的 Secure MCP Tunnel、认证和工作区权限。本机 stdio 供同一机器上的 MCP 客户端使用，不是远程 ChatGPT Endpoint。Alpha Mosaic 尚未连接真实 ChatGPT 工作区，因此端到端状态是 **NOT_VERIFIED**。请参阅[连接说明](docs/CHATGPT_CONNECTION.md)和 OpenAI 的[当前自定义 MCP 指南](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)。
-
-## 研究示例
-
-市场扫描：
-
-```bash
-uv run alphamosaic scan --universe-limit 10 --top 5
-```
-
-个股研究与模拟评价：
-
-```bash
-uv run alphamosaic analyze AAPL --fundamentals
-uv run alphamosaic research AAPL,MSFT --profile FAST
-uv run alphamosaic backtest AAPL --strategy momentum
-```
-
-结果取决于数据源连接状态、实际字段和明示假设。历史回测仅是历史软件研究结果，不是预测、实时成绩或真实账户收益。
-
-## 集成状态
-
-- **OpenBB：** 可选数据适配器；2026-12-02 的 NVDA 案例取得 250 条历史行情。Provider 状态仍是 `PARTIAL`，数据标记为 `REAL_RECONSTRUCTED`，复权方式未知。这些行情未经 PIT 认证，也没有再分发授权。
-- **SEC EDGAR：** 使用官方申报接口；当前 NVDA companyfacts 请求因未配置联系 User-Agent 而未执行。
-- **QuantStats：** 可选绩效分析工具，供本地诊断调用；它不提供行情，也不验证策略。
-- **QuantConnect LEAN：** 隔离的本地 CLI 边界；需要用户自行安装 LEAN 和 Docker，准备审核过的项目及具备授权的数据。本 README 不宣称已经成功运行回测。
-- **TradingAgents：** 提供绑定 v1.0.1 的 CLI 适配器，并且只有在精确验证运行环境后才允许提交。当前 WSL 检查受 `E_ACCESSDENIED` 阻塞，OAuth 和真实模型调用均未完成。
-- **Danelfin：** 商业远程 MCP 适配器；需要授权凭证，可能需要付费套餐。它不是开源项目。
-- **PyPortfolioOpt：** 可选 MIT 适配器；Case C 使用 250 条 `REAL_RECONSTRUCTED` 观测完成了一次计算。这证明计算路径可用，不构成 PIT 合格的投资研究。
-- Qlib、VectorBT、FinRL 和 Riskfolio-Lib 已完成初步评估；在本候选版本中尚不能由 Alpha Mosaic 调用。
-
-使用 `alphamosaic integrations` 和 `alphamosaic frameworks` 查看本机实时状态。软件已安装，不代表它已经被调用或结果已验证。
-
-## 参与贡献
-
-请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)、[SECURITY.md](SECURITY.md) 和[架构说明](ARCHITECTURE.md)。提交新适配器前，请核实上游维护和许可证、数据使用权、Python/runtime 接口、依赖隔离，并为端到端数据契约编写验证。基础安装应保持轻量，真实网络验收应显式启用。
-
-欢迎提交 Issue 和贡献代码。请提供可复现输入，并区分 Fixture、重建历史数据和经验证的 Point-in-Time 数据。如果 Alpha Mosaic 对你有帮助，欢迎为仓库点 Star。
-
-## 许可证
-
-Alpha Mosaic 使用 Apache-2.0 许可证。上游软件与获取的数据分别受各自许可证和服务条款约束。本项目用于研究，不构成投资建议，也不是自动交易系统；不连接券商账户，不提交交易订单。
+项目使用 [Apache-2.0](LICENSE) 许可，第三方软件和数据分别遵循各自条款。

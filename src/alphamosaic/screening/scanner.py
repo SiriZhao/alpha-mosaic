@@ -28,15 +28,20 @@ class CandidateRanker:
             return []
         frame = pd.DataFrame.from_dict(factors, orient="index")
         scores = pd.Series(0.0, index=frame.index)
-        total = pd.Series(0.0, index=frame.index)
+        # Compare on the same scale. Missing observations never earn percentile points.
+        available = False
         for name, weight in self.WEIGHTS.items():
+            if not any(row.get(name) is not None for row in factors.values()):
+                continue
             values = frame[name].rank(pct=True, ascending=weight > 0)
             scores += values.fillna(0) * abs(weight)
-            total += values.notna().astype(float) * abs(weight)
-        # Missing factors are excluded from the denominator, never invented.
-        scores = scores / total.replace(0, float("nan"))
+            available = True
+        if not available:
+            return []
+        denominator = sum(map(abs, self.WEIGHTS.values()))
         return sorted(
-            ((str(symbol), float(value)) for symbol, value in scores.dropna().items()),
+            ((symbol, float(scores.loc[symbol]) / denominator)
+             for symbol, row in factors.items() if any(row.get(k) is not None for k in self.WEIGHTS)),
             key=lambda row: (-row[1], row[0]),
         )
 
@@ -68,8 +73,21 @@ class OpportunityScanner:
             else []
         )
         q_reference = qqqm.bars if qqqm and qqqm.status == Status.OK and not validate_batch(qqqm.identity, qqqm.bars, cutoff, purpose="PRICE_BENCHMARK") else []
+        def usable(rows, name, stock):
+            if not rows or rows[-1].symbol != name or rows[-1].data_quality != stock.bars[-1].data_quality:
+                return []
+            return rows
+
         for symbol, batch in batches.items():
             flags = validate_batch(batch.identity, batch.bars, cutoff)
+            if batch.identity and batch.identity.symbol != symbol:
+                flags.append("WRONG_REQUESTED_SYMBOL")
+            if batch.bars and batch.bars[-1].data_quality.value in {"MODEL_INFERENCE", "MISSING"}:
+                flags.append("INVALID_MARKET_OBSERVATION")
+            if batch.fundamentals and (batch.fundamentals.symbol != symbol or not batch.bars or
+                                       batch.fundamentals.data_quality.value in {"MODEL_INFERENCE", "MISSING"} or
+                                       (batch.fundamentals.data_quality.value == "FIXTURE") != (batch.bars[-1].data_quality.value == "FIXTURE")):
+                flags.append("INVALID_FUNDAMENTALS")
             if batch.status != Status.OK:
                 flags.append(batch.status.value)
             if batch.fundamentals is not None and batch.fundamentals.known_at > cutoff:
@@ -77,7 +95,7 @@ class OpportunityScanner:
             if flags:
                 excluded[symbol] = flags
                 continue
-            factors = engine.calculate(batch.bars, reference, batch.fundamentals, q_reference, cutoff)
+            factors = engine.calculate(batch.bars, usable(reference, "SPY", batch), batch.fundamentals, usable(q_reference, "QQQM", batch), cutoff)
             risk = assess_risk(symbol, factors)
             if not risk.review_allowed:
                 excluded[symbol] = risk.flags
@@ -87,17 +105,16 @@ class OpportunityScanner:
         candidates = []
         archetypes = OpportunityArchetypeRegistry()
         research_scores: dict[str, float] = {}
-        # Fixed total weight penalises missing inputs. The original baseline
-        # score remains available verbatim and is never relabelled as improved.
+        # Show a separate fixed-weight research score for optional factors.
         weights = {**CandidateRanker.WEIGHTS, "relative_strength_qqqm_63d": 0.1, "quality_roe": 0.1, "value_earnings_yield": 0.1, "growth_revenue": 0.1}
         frame = pd.DataFrame.from_dict(eligible, orient="index")
         if eligible:
+            percentiles = {
+                name: frame[name].rank(pct=True, ascending=weight > 0).fillna(0) * abs(weight)
+                for name, weight in weights.items() if any(row.get(name) is not None for row in eligible.values())
+            }
             for symbol in eligible:
-                research_scores[symbol] = sum(
-                    float(frame[name].rank(pct=True, ascending=weight > 0).loc[symbol]) * abs(weight)
-                    for name, weight in weights.items()
-                    if eligible[symbol].get(name) is not None
-                ) / sum(abs(weight) for weight in weights.values())
+                research_scores[symbol] = sum(float(values.loc[symbol]) for values in percentiles.values()) / sum(map(abs, weights.values()))
         research_ranks = {symbol: rank for rank, (symbol, _) in enumerate(sorted(research_scores.items(), key=lambda pair: (-pair[1], pair[0])), 1)}
         for rank, (symbol, score) in enumerate(ranked[:top], 1):
             batch = batches[symbol]
@@ -124,6 +141,11 @@ class OpportunityScanner:
                 fundamental = batch.fundamentals if group in {"QUALITY", "VALUE", "GROWTH"} else None
                 source = fundamental.source if fundamental else "MISSING" if group in {"QUALITY", "VALUE", "GROWTH"} else dependency.bars[-1].source if dependency and dependency.bars else "MISSING"
                 known = fundamental.known_at if fundamental else max((bar.known_at for bar in dependency.bars), default=cutoff) if dependency else cutoff
+                if value is None:
+                    source, known = "MISSING", cutoff
+                elif dependency is not batch and group == "PRICE" and name.startswith("relative_strength"):
+                    source = f"{batch.bars[-1].source} + {source}"
+                    known = max(known, max(b.known_at for b in batch.bars))
                 fingerprint = hashlib.sha256(json.dumps({"symbol": symbol, "factor": name, "value": value, "source": source, "known_at": known.isoformat()}, sort_keys=True).encode()).hexdigest()
                 factor_evidence[name] = FactorEvidence(
                     value=value, source=source, as_of=cutoff, known_at=known,
@@ -147,6 +169,7 @@ class OpportunityScanner:
                     ticker=symbol,
                     rank=rank,
                     score=round(score, 6),
+                    ranking_method="FIXED_WEIGHT_MISSING_INPUT_PENALTY_V2",
                     factors=factors,
                     reasons=[
                         f"63-session price momentum: {factors['momentum_63d']:.2%}",

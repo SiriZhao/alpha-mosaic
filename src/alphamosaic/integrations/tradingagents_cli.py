@@ -1,4 +1,4 @@
-"""TradingAgents v1.0.1 CLI adapter with durable task and evidence handling."""
+"""TradingAgents v1.0.3 CLI adapter with durable task and evidence handling."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import json
 import os
 import platform
 import shutil
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -14,7 +15,9 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
+from alphamosaic import __version__
 from alphamosaic.integrations.external_contracts import (
     AdapterObservation,
     AdapterOperation,
@@ -28,13 +31,19 @@ from alphamosaic.integrations.task_store import (
     PersistentTaskStore,
     request_hash,
 )
+from alphamosaic.integrations.tradingagents_cli_worker import (
+    PROVIDER_KEYS,
+    WORKER_ENV,
+    cli_prefix,
+    local_cli,
+)
 from alphamosaic.integrations.tradingagents_events import (
     SUPPORTED_FRAMEWORK_VERSION,
     TradingAgentsEventParser,
 )
 from alphamosaic.integrations.worker import TrustedWorkerSpec, WorkerStatus, WorkerSupervisor
 
-ADAPTER_VERSION = "0.3.0-rc1"
+ADAPTER_VERSION = __version__
 DEFAULT_DISTRIBUTION = "Ubuntu-24.04"
 SUPPORTED_CAPABILITIES = (
     "FUNDAMENTAL",
@@ -45,7 +54,7 @@ SUPPORTED_CAPABILITIES = (
     "RISK",
     "SOURCES",
 )
-_AUTH_KEYS = ("TAURIC_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KEY")
+_AUTH_KEYS = PROVIDER_KEYS
 
 
 def _iso_epoch(value: object) -> str | None:
@@ -105,27 +114,19 @@ class TradingAgentsCLIAdapter:
         self._store = PersistentTaskStore(self.runtime_root / "tasks", framework_id="tradingagents")
         self._threads: dict[str, threading.Thread] = {}
         self._lock = threading.RLock()
+        self._probe_cache: tuple[float, AdapterObservation] | None = None
 
     def _runtime(self) -> str | None:
         if self.runtime:
             return self.runtime
-        if platform.system().lower() in {"linux", "darwin"} and shutil.which("tradingagents"):
+        if platform.system().lower() in {"linux", "darwin"} and (local_cli() or shutil.which("tradingagents")):
             return "native"
         if shutil.which("wsl.exe") or shutil.which("wsl"):
             return "wsl2"
         return None
 
     def _probe_command(self, runtime: str) -> list[str]:
-        if runtime == "native":
-            return ["tradingagents", "--version"]
-        return [
-            "wsl.exe",
-            "--distribution",
-            self.distribution,
-            "--exec",
-            "tradingagents",
-            "--version",
-        ]
+        return [*cli_prefix(runtime, self.distribution), "--version"]
 
     def _probe(self) -> tuple[str | None, str | None, list[str]]:
         runtime = self._runtime()
@@ -135,7 +136,7 @@ class TradingAgentsCLIAdapter:
             completed = subprocess.run(
                 self._probe_command(runtime),
                 cwd=self.runtime_root,
-                env={key: value for key in ("PATH", "HOME", "USERPROFILE", "TRADINGAGENTS_HOME") if (value := os.environ.get(key)) is not None},
+                env={key: value for key in ("PATH", "HOME", "USERPROFILE", "SYSTEMROOT", "TRADINGAGENTS_HOME") if (value := os.environ.get(key)) is not None},
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
@@ -151,7 +152,7 @@ class TradingAgentsCLIAdapter:
         diagnostics = [] if completed.returncode == 0 else [f"CLI probe exited {completed.returncode}"]
         if completed.stderr:
             diagnostics.append("CLI probe emitted stderr")
-        return runtime, version_text, diagnostics
+        return runtime, version_text if completed.returncode == 0 else None, diagnostics
 
     @staticmethod
     def _maturity(*states: IntegrationMaturity) -> tuple[IntegrationMaturity, ...]:
@@ -163,6 +164,7 @@ class TradingAgentsCLIAdapter:
             "runtime": runtime,
             "host_platform": platform.platform(aliased=True),
             "native_cli_found": bool(shutil.which("tradingagents")),
+            "local_cli_found": bool(local_cli()),
             "wsl_launcher_found": bool(shutil.which("wsl.exe") or shutil.which("wsl")),
             "distribution": self.distribution,
             "official_version": SUPPORTED_FRAMEWORK_VERSION,
@@ -176,6 +178,14 @@ class TradingAgentsCLIAdapter:
         )
 
     def inspect(self) -> AdapterObservation:
+        with self._lock:
+            if self._probe_cache and self._probe_cache[0] > time.monotonic():
+                return self._probe_cache[1]
+            observation = self._inspect_runtime()
+            self._probe_cache = (time.monotonic() + 10, observation)
+            return observation
+
+    def _inspect_runtime(self) -> AdapterObservation:
         runtime, version_text, diagnostics = self._probe()
         version_ok = version_text in {SUPPORTED_FRAMEWORK_VERSION, f"v{SUPPORTED_FRAMEWORK_VERSION}"}
         maturity = [IntegrationMaturity.ADAPTER_PRESENT]
@@ -200,33 +210,33 @@ class TradingAgentsCLIAdapter:
         )
 
     def authentication_status(self) -> AdapterObservation:
-        configured = tuple(key for key in _AUTH_KEYS if os.environ.get(key))
+        configured = tuple(key for key in _AUTH_KEYS if key in os.environ and bool(os.environ[key]))
+        local_server = bool(os.environ.get("TRADINGAGENTS_BASE_URL") and os.environ.get("TRADINGAGENTS_MODEL"))
         diagnostics = (
-            "credential presence checked by variable name only; values were not read"
-            if configured
+            "provider settings detected; authentication has not been tested"
+            if configured or local_server
             else "no provider key present; ChatGPT OAuth status is not inspected"
         )
         maturity = self._maturity(IntegrationMaturity.ADAPTER_PRESENT)
-        if configured:
-            maturity += (IntegrationMaturity.AUTHENTICATED,)
+
         return AdapterObservation(
             operation=AdapterOperation.AUTHENTICATION_STATUS,
-            status="CONFIGURED" if configured else "NOT_CONFIGURED",
+            status="CONFIGURED" if configured or local_server else "NOT_CONFIGURED",
             maturity=maturity,
-            details={"configured_key_names": list(configured), "chatgpt_oauth": "NOT_INSPECTED"},
+            details={"configured_key_names": list(configured), "custom_model_server": local_server, "chatgpt_oauth": "NOT_INSPECTED"},
             diagnostics=(diagnostics,),
         )
 
     def validate_configuration(self) -> AdapterObservation:
         installed = self.inspect()
         auth = self.authentication_status()
-        ready = IntegrationMaturity.INSTALLED in installed.maturity
+        ready = IntegrationMaturity.INSTALLED in installed.maturity and auth.status == "CONFIGURED"
         maturity = self._maturity(*installed.maturity)
         if ready:
             maturity += (IntegrationMaturity.CONFIGURED,)
         return AdapterObservation(
             operation=AdapterOperation.VALIDATE_CONFIGURATION,
-            status="READY" if ready else "BLOCKED",
+            status="CONFIGURED" if ready else "BLOCKED",
             maturity=maturity,
             details={"install": installed.details, "authentication": auth.details, "data_route": "NOT_VALIDATED"},
             diagnostics=installed.diagnostics + ("authentication or data route still requires explicit acceptance",),
@@ -234,12 +244,12 @@ class TradingAgentsCLIAdapter:
 
     def _spec(self) -> TrustedWorkerSpec:
         return TrustedWorkerSpec(
-            worker_id="tradingagents-cli-v1.0.1",
+            worker_id="tradingagents-cli-v1.0.3",
             executable=Path(sys.executable).name,
-            fixed_args=("-m", "alphamosaic.integrations.tradingagents_cli_worker"),
+            fixed_args=("-I", "-m", "alphamosaic.integrations.tradingagents_cli_worker"),
             allowed_root=self.home,
             working_directory=self.runtime_root,
-            environment_keys=("PATH", "HOME", "USERPROFILE", "TRADINGAGENTS_HOME"),
+            environment_keys=WORKER_ENV,
             timeout_seconds=self.timeout_seconds,
             max_output_bytes=4 * 1024 * 1024,
             resource_limit_seconds=int(self.timeout_seconds),
@@ -284,12 +294,15 @@ class TradingAgentsCLIAdapter:
                 details={"runtime": runtime, "install": inspected.details},
                 diagnostics=inspected.diagnostics + ("official CLI version/runtime was not validated; no call made",),
             )
-        body = {"prompt": prompt.strip(), "runtime": runtime, "distribution": self.distribution}
+        owner_id = uuid4().hex
+        body = {"prompt": prompt.strip(), "runtime": runtime, "distribution": self.distribution,
+                "timeout_seconds": int(self.timeout_seconds)}
         config_hash = self._config_hash(request, runtime)
         try:
             row = self._store.create(
                 idempotency_key=request.idempotency_key,
-                request=body,
+                request={**body, "prompt": request_hash(body["prompt"])},
+                owner_id=owner_id,
                 framework_version=SUPPORTED_FRAMEWORK_VERSION,
                 config_hash=config_hash,
             )
@@ -300,15 +313,15 @@ class TradingAgentsCLIAdapter:
                 diagnostics=(str(exc),),
             )
         task_id = str(row["task_id"])
-        if row["status"] not in {"QUEUED", "RUNNING"}:
+        if row.get("owner_id") != owner_id:
             return AdapterObservation(
                 operation=AdapterOperation.SUBMIT_TASK,
                 status="EXISTING_TASK",
-                maturity=self._maturity(IntegrationMaturity.ADAPTER_PRESENT, IntegrationMaturity.CALLED),
+                maturity=self._maturity(IntegrationMaturity.ADAPTER_PRESENT),
                 details={"task_id": task_id, "task": self._public_task(row)},
                 diagnostics=("idempotency key resolves to an existing task; no external retry",),
             )
-        if task_id not in self._threads:
+        with self._lock:
             try:
                 self._workers.submit(
                     self._spec(),
@@ -328,10 +341,9 @@ class TradingAgentsCLIAdapter:
                     details={"task_id": task_id},
                     diagnostics=(f"worker submission failed: {type(exc).__name__}",),
                 )
-            with self._lock:
-                thread = threading.Thread(target=self._monitor, args=(task_id,), daemon=True)
-                self._threads[task_id] = thread
-                thread.start()
+            thread = threading.Thread(target=self._monitor, args=(task_id,), daemon=False)
+            self._threads[task_id] = thread
+            thread.start()
         return AdapterObservation(
             operation=AdapterOperation.SUBMIT_TASK,
             status="ACCEPTED",
@@ -362,6 +374,8 @@ class TradingAgentsCLIAdapter:
 
     def _monitor(self, task_id: str) -> None:
         try:
+            last_status = None
+            next_heartbeat = 0.0
             while True:
                 snapshot = self._workers.status(task_id)
                 status = snapshot.get("status")
@@ -370,8 +384,11 @@ class TradingAgentsCLIAdapter:
                     fields: dict[str, Any] = {"status": status}
                     if started:
                         fields["started_at"] = started
-                    self._store.update(task_id, **fields)
-                    time.sleep(0.05)
+                    if last_status != status or time.monotonic() >= next_heartbeat:
+                        self._store.update(task_id, **fields)
+                        last_status = status
+                        next_heartbeat = time.monotonic() + 5
+                    time.sleep(0.1)
                     continue
                 stdout = str(snapshot.get("stdout", ""))
                 stderr = str(snapshot.get("stderr", ""))
@@ -382,14 +399,27 @@ class TradingAgentsCLIAdapter:
                 return_code = snapshot.get("return_code")
                 exit_code = return_code if isinstance(return_code, int) else None
                 result = parser.result(exit_code=exit_code)
-                if status == WorkerStatus.CANCELLED.value:
+                worker_diagnostics = snapshot.get("diagnostics")
+                diagnostics = worker_diagnostics if isinstance(worker_diagnostics, list) else []
+                if "WORKER_TIMEOUT" in diagnostics:
+                    result_status = "TIMEOUT"
+                elif "WORKER_OUTPUT_LIMIT" in diagnostics or "WORKER_STREAM_TIMEOUT" in diagnostics:
+                    result_status = "FAILED"
+                elif status == WorkerStatus.CANCELLED.value:
                     result_status = "CANCELLED"
                 elif status == WorkerStatus.FAILED.value and result.status == "UNKNOWN":
                     result_status = "FAILED"
                 else:
                     result_status = result.status
                 result_dict = result.as_dict()
+                result_dict["status"] = result_status
+                result_dict["data_quality"] = "MODEL_INFERENCE" if result.answer else "MISSING"
+                result_dict["source_coverage"] = (
+                    "INCOMPLETE" if result.missing_citations else "CITED" if result.sources else "NO_SOURCES"
+                )
+                result_dict["observation_authority"] = False
                 result_dict["worker_status"] = status
+                result_dict["diagnostics"] = [*diagnostics, *result.diagnostics]
                 raw_hash = hashlib.sha256((stdout + "\n" + stderr).encode("utf-8")).hexdigest()
                 result_dict["raw_output_sha256"] = raw_hash
                 output_dir = self.runtime_root / "tasks" / task_id
@@ -400,12 +430,13 @@ class TradingAgentsCLIAdapter:
                 for path, content in ((stdout_path, stdout), (stderr_path, stderr), (result_path, json.dumps(result_dict, sort_keys=True, indent=2))):
                     if not path.exists():
                         path.write_text(content, encoding="utf-8")
-                for event in result.events:
-                    self._store.append_event(
-                        task_id,
-                        event.sequence,
-                        {"v": event.version, "seq": event.sequence, "ts": event.timestamp.isoformat(), "event": event.event, "raw_reference": event.raw_reference},
-                    )
+                self._store.append_events(task_id, (
+                    (event.sequence, {
+                        "v": event.version, "seq": event.sequence, "ts": event.timestamp.isoformat(),
+                        "event": event.event, "raw_reference": event.raw_reference,
+                    })
+                    for event in result.events
+                ))
                 end = _iso_epoch(snapshot.get("completed_at")) or datetime.now(UTC).isoformat()
                 self._store.update(
                     task_id,
@@ -413,13 +444,17 @@ class TradingAgentsCLIAdapter:
                     started_at=_iso_epoch(snapshot.get("started_at")),
                     ended_at=end,
                     result_reference=str(result_path.relative_to(self.home)),
-                    failure_reason="; ".join(result.diagnostics[:8]) or None,
+                    failure_reason="; ".join(result_dict["diagnostics"][:8]) or None,
                     worker_pid=None,
                     return_code=snapshot.get("return_code"),
                     raw_output_sha256=raw_hash,
                     result_json=result_dict,
                 )
                 return
+        except (OSError, ValueError, TypeError, sqlite3.Error) as exc:
+            self._workers.cancel(task_id)
+            self._store.update(task_id, status="FAILED", ended_at=datetime.now(UTC).isoformat(),
+                               failure_reason=f"task evidence storage failed: {type(exc).__name__}")
         finally:
             with self._lock:
                 self._threads.pop(task_id, None)
@@ -428,19 +463,19 @@ class TradingAgentsCLIAdapter:
         row = self._store.get(task_id)
         status = str(row.get("status", "UNKNOWN_OR_EXPIRED"))
         maturity = [IntegrationMaturity.ADAPTER_PRESENT]
-        if status in TERMINAL_STATUSES and status not in {"FAILED", "CANCELLED", "TIMEOUT", "UNKNOWN", "INTERRUPTED"}:
+        if status in {"COMPLETED", "PARTIAL"}:
             maturity.append(IntegrationMaturity.CALLED)
         return AdapterObservation(
             operation=AdapterOperation.GET_TASK_STATUS,
             status=status,
             maturity=self._maturity(*maturity),
-            details={"task": self._public_task(row), "events": len(self._store.events(task_id)) if row.get("task_id") == task_id else 0},
+            details={"task": self._public_task(row), "events": self._store.event_count(task_id)},
             diagnostics=(str(row.get("failure_reason")),) if row.get("failure_reason") else (),
         )
 
     def get_task_result(self, task_id: str) -> AdapterObservation:
         row = self._store.get(task_id)
-        if row.get("task_id") != task_id:
+        if row.get("status") == "UNKNOWN_OR_EXPIRED":
             return AdapterObservation(operation=AdapterOperation.GET_TASK_RESULT, status="UNKNOWN_OR_EXPIRED", details=row)
         status = str(row.get("status"))
         result = row.get("result")
@@ -454,14 +489,14 @@ class TradingAgentsCLIAdapter:
         return AdapterObservation(
             operation=AdapterOperation.GET_TASK_RESULT,
             status=status,
-            maturity=self._maturity(IntegrationMaturity.ADAPTER_PRESENT, IntegrationMaturity.CALLED),
+            maturity=self.get_task_status(task_id).maturity,
             details={"task": self._public_task(row), "result": result, "events": self._store.events(task_id)},
             diagnostics=tuple(result.get("diagnostics", [])) if isinstance(result, dict) else (),
         )
 
     def cancel_task(self, task_id: str) -> AdapterObservation:
         row = self._store.get(task_id)
-        if row.get("task_id") != task_id:
+        if row.get("status") == "UNKNOWN_OR_EXPIRED":
             return AdapterObservation(operation=AdapterOperation.CANCEL_TASK, status="UNKNOWN_OR_EXPIRED", details=row)
         with self._lock:
             cancelled = self._workers.cancel(task_id)
@@ -478,13 +513,17 @@ class TradingAgentsCLIAdapter:
     def health_check(self) -> AdapterObservation:
         install = self.inspect()
         auth = self.authentication_status()
-        status = "READY" if install.status == "READY" and auth.status == "CONFIGURED" else "DEGRADED"
+        last = self._store.list(limit=1)
+        latest = self._public_task(last[0]) if last else None
+        completed = bool(latest and latest["status"] == "COMPLETED" and
+                         latest["framework_version"] == SUPPORTED_FRAMEWORK_VERSION)
+        status = "READY" if install.status == "READY" and completed else "DEGRADED"
         maturity = self._maturity(*install.maturity, *auth.maturity)
         return AdapterObservation(
             operation=AdapterOperation.HEALTH_CHECK,
             status=status,
             maturity=maturity,
-            details={"install": install.details, "authentication": auth.details, "data_service": "NOT_VALIDATED"},
+            details={"install": install.details, "authentication": auth.details, "last_task": latest, "data_service": "NOT_VALIDATED"},
             diagnostics=install.diagnostics + auth.diagnostics,
         )
 
@@ -493,3 +532,7 @@ class TradingAgentsCLIAdapter:
 
     def close(self) -> None:
         self._workers.close()
+        with self._lock:
+            monitors = list(self._threads.values())
+        for thread in monitors:
+            thread.join(timeout=3)

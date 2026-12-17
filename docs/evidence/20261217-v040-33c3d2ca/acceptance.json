@@ -1,0 +1,159 @@
+{
+  "version": "0.4.0",
+  "python": "3.12.14",
+  "rounds": [
+    {
+      "run_id": "33c3d2caf0cd49f0bc76f0814b798c44",
+      "seconds": 128.64,
+      "cache_hits": 0,
+      "cutoff": "2026-12-17T11:44:37.889284+00:00",
+      "scan": "PARTIAL",
+      "sessions": 502,
+      "folds": 5,
+      "metrics": {
+        "return": 0.0646600538966906,
+        "cagr": 0.031952446315892225,
+        "volatility": 0.1577410772481004,
+        "sharpe": 0.2780976546014357,
+        "sortino": 0.3937867108697871,
+        "calmar": 0.18042145521019284,
+        "max_drawdown": -0.1770989280552432,
+        "drawdown_duration_sessions": 260
+      },
+      "hashes": {
+        "report.json": "a2380c1cb88661c7c3b552d2706b400a5b9c08f21665f82cd6cc571853672d7d",
+        "report.md": "e804bd0df8518bdb91b31ad2d013579ff2f970af8446fd29ef0c1ee6a28d74a8",
+        "study.json": "bc45413a7d5e97979fb9e39d7a1ff887f69fdbe940b0ff5c89f9ff5f7d645967",
+        "study.md": "afd4048bc628a9b196e15f5f02ebbbe3b2ced190fe4a520e67b9f4c203e6eb28",
+        "replay.json": "9207647abd85f1360642f608c156728adc9ea6ee698807c5ef2aa5c39334e692"
+      }
+    },
+    {
+      "run_id": "8536254a50874fbdbcdb90677851b190",
+      "seconds": 2.62,
+      "cache_hits": 5,
+      "cutoff": "2026-12-17T11:44:42.303045+00:00",
+      "scan": "PARTIAL",
+      "sessions": 502,
+      "folds": 5,
+      "metrics": {
+        "return": 0.0646600538966906,
+        "cagr": 0.031952446315892225,
+        "volatility": 0.1577410772481004,
+        "sharpe": 0.2780976546014357,
+        "sortino": 0.3937867108697871,
+        "calmar": 0.18042145521019284,
+        "max_drawdown": -0.1770989280552432,
+        "drawdown_duration_sessions": 260
+      },
+      "hashes": {
+        "report.json": "4865c893625acab16cf6fd066dc9a7504c34692555d85af455a177238ec4b9d2",
+        "report.md": "49bbd5d869211b7a381905b4687de4581d0be7884dd0ae310d6607d4363363b7",
+        "study.json": "999763e08e74bb570170298405f2b2e63fdae86ef08be81176ff8b083e85e333",
+        "study.md": "6a791d920147432c6a04d18519b80037bbc980a8965cb6d286cf216bc6598917",
+        "replay.json": "31ca90b67a514a09efc3b2270591cca6510111fa58e4595e1bf17d3ad9d8e713"
+      }
+    }
+  ],
+  "stdio": {
+    "protocol": "2025-11-25",
+    "tool_count": 39,
+    "read_run_id": "8536254a50874fbdbcdb90677851b190",
+    "snapshot_session": "2026-12-16",
+    "input_recovery": true,
+    "job_id": "1ec884280e7243998e1dd0c308e0e69f",
+    "job_run_id": "617949cd117b4e68ba602b301dd813b6"
+  },
+  "http": {
+    "protocol": "2025-11-25",
+    "tool_count": 39,
+    "read_run_id": "8536254a50874fbdbcdb90677851b190",
+    "snapshot_session": "2026-12-16",
+    "input_recovery": true,
+    "unauthorized": 401,
+    "persisted_job_read": true
+  },
+  "http_stopped": true,
+  "discovery": {
+    "requested": 5,
+    "eligible": 3
+  },
+  "short_history_source": "Market History",
+  "quick_sessions": 100,
+  "quick_run_id": "186c641be5cd447d8aeeaf88f675d8e5",
+  "forward": "PENDING",
+  "broker_enabled": false,
+  "remote_chatgpt": "NOT_VERIFIED",
+  "source": "Market History dated anonymous preview",
+  "symbols": [
+    "AAPL",
+    "MSFT",
+    "JPM"
+  ],
+  "benchmarks": [
+    "SPY",
+    "QQQM"
+  ],
+  "adjustment": "RAW",
+  "point_in_time": "RECONSTRUCTED",
+  "strategy": "multi_factor",
+  "fee_bps": 10,
+  "slippage_bps": 5,
+  "alpha_status": "NO_DEMONSTRATED_ALPHA",
+  "oos_sessions": 315,
+  "benchmark_folds_covered": {
+    "SPY": 5,
+    "QQQM": 5
+  },
+  "paper_fills": 44,
+  "optional_cross_check": {
+    "source": "Market History",
+    "input_scan": "33c3d2caf0cd49f0bc76f0814b798c44",
+    "sessions": 502,
+    "data": "REAL_RECONSTRUCTED",
+    "quantstats": "0.0.86",
+    "analytics_return_abs_difference": 0,
+    "independent_execution_engine": false,
+    "pypfopt": "1.6.0",
+    "optimizer": "COMPUTED",
+    "weights_sum": 1,
+    "broker_enabled": false
+  },
+  "distribution": {
+    "wheel": "alphamosaic-0.4.0-py3-none-any.whl",
+    "sha256": "a304f68cb3b832056fed10176a48743006f01cd138be003f9fde6ccf9e91f017",
+    "optional_installed_in_wheel_smoke": false,
+    "offline_verifier": "PASSED",
+    "offline_acceptance": "FIXTURE"
+  },
+  "checks": {
+    "windows": {
+      "python": "3.12.14",
+      "passed": 560,
+      "failed": 0,
+      "warnings": 4,
+      "live_included": 2
+    },
+    "linux": {
+      "host": "WSL Ubuntu 24.04",
+      "python": "3.12.3",
+      "passed": 558,
+      "skipped_live": 2,
+      "failed": 0,
+      "warnings": 4,
+      "installed_quick_study": "377dddee6ac14e0a9736ecfe5a8ab61b",
+      "quick_sessions": 100
+    },
+    "chrome": "Local Streamlit study submitted and 502-session report reopened",
+    "tradingagents": {
+      "runtime": "WSL2",
+      "version": "1.0.3",
+      "duplicate": "EXISTING_TASK",
+      "terminal": "AUTHORIZATION_REQUIRED",
+      "model_result": "NOT_RUN"
+    },
+    "danelfin": "NOT_CONFIGURED",
+    "sec": "NOT_CONFIGURED",
+    "remote_ci": "NOT_RUN"
+  }
+}

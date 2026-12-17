@@ -12,7 +12,7 @@ from alphamosaic.backtesting.models import (
     TargetAllocation,
     WeeklyStrategyParameters,
 )
-from alphamosaic.core.contracts import HistoricalBar
+from alphamosaic.core.contracts import DataQuality, HistoricalBar
 from alphamosaic.core.weekly_features import DerivedWeeklyClose
 from alphamosaic.data.weekly import WeeklyBar, aggregate_weekly_bars, aware_utc
 from alphamosaic.portfolio.construction import constrain_weights
@@ -66,9 +66,38 @@ class WeeklyBaselineStrategy:
             weekly[symbol] = rows
         return self._allocate_weekly(weekly, at, config)
 
+    def reconstructed_allocation(
+        self,
+        snapshot: dict[str, list[WeeklyBar]],
+        at: datetime,
+        config: ReplayConfig,
+        *,
+        research_cutoff: datetime,
+    ) -> TargetAllocation:
+        """Evaluate a retrospective price hypothesis using only weeks closed by the replay date.
+
+        Retrieval timestamps remain attached to the weekly evidence. This entry point is
+        for reconstructed daily downloads only, never the strict availability path.
+        """
+        at = aware_utc(at)
+        research_cutoff = aware_utc(research_cutoff)
+        if at > research_cutoff or config.weekly_feature_policy != "LEGACY_REJECT_RAW_ACTIONS":
+            raise ValueError("unsupported reconstructed weekly feature policy or cutoff")
+        selected: dict[str, list[WeeklyBar] | list[DerivedWeeklyClose]] = {}
+        for symbol, rows in snapshot.items():
+            completed = [row for row in rows if row.observed_at <= at]
+            if any(
+                row.pit_status != "RECONSTRUCTED" or row.data_quality != DataQuality.HISTORICAL
+                for row in completed
+            ):
+                raise ValueError("reconstructed weekly history only")
+            selected[symbol] = completed
+        return self._allocate_weekly(selected, at, config, reconstruction_cutoff=research_cutoff)
+
     def _allocate_weekly(
         self, weekly: dict[str, list[WeeklyBar] | list[DerivedWeeklyClose]],
         at: datetime, config: ReplayConfig,
+        *, reconstruction_cutoff: datetime | None = None,
     ) -> TargetAllocation:
         at = aware_utc(at)
         config = ReplayConfig.model_validate(config.model_dump())
@@ -80,7 +109,15 @@ class WeeklyBaselineStrategy:
         evidence_ids: list[str] = []
         feature_evidence: list[DerivedWeeklyClose] = []
         for symbol, rows in weekly.items():
-            if any(b.symbol != symbol or (b.available_at if isinstance(b, WeeklyBar) else b.decision_at) > at for b in rows):
+            if any(
+                b.symbol != symbol
+                or (
+                    b.observed_at > at or b.available_at > (reconstruction_cutoff or at)
+                    if isinstance(b, WeeklyBar)
+                    else b.decision_at > at
+                )
+                for b in rows
+            ):
                 raise ValueError("weekly strategy received unavailable or mismatched history")
             weeks = tuple(b.week_start for b in rows)
             if any(a + timedelta(days=7) != b for a, b in zip(weeks, weeks[1:], strict=False)):
@@ -112,7 +149,7 @@ class WeeklyBaselineStrategy:
                     if isinstance(row, DerivedWeeklyClose):
                         feature_evidence.append(row)
                         evidence_ids.append(row.dependency_fingerprint)
-                    elif symbol in scores:
+                    else:
                         evidence_ids.append(row.source_hash)
         selected = sorted(scores, key=lambda s: (-scores[s], s))[:config.max_positions]
         weights = {s: 1 / len(selected) for s in selected} if selected else {}

@@ -99,12 +99,20 @@ class QuantStatsAdapterEngine:
     ) -> EngineRun:
         # Run the canonical replay supplied by the caller's same data/strategy, then
         # calculate metrics through the independently maintained QuantStats package.
+        health = self.health()
+        if not health.dependency_installed:
+            return EngineRun(self.name, None, {}, health.status, health.diagnostics)
         replay = PaperReplayAdapter().run(
             data, strategy, strategy_name, config, start=start, end=end
         )
         if replay.result is None:
             return EngineRun(self.name, None, {}, "BLOCKED", replay.diagnostics)
-        metrics = QuantStatsAdapter().metrics(pd.Series(returns_of(replay.result)))
+        try:
+            metrics = QuantStatsAdapter().metrics(pd.Series(returns_of(replay.result)))
+        except ImportError as exc:
+            return EngineRun(
+                self.name, None, {}, "NOT_CONFIGURED", (f"analytics import failed: {exc.name}",)
+            )
         return EngineRun(
             self.name,
             replay.result,

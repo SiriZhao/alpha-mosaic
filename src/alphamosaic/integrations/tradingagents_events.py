@@ -1,4 +1,4 @@
-"""Version-bound parser for the TradingAgents 1.0.1 event stream."""
+"""Version-bound parser for the TradingAgents 1.0.3 event stream."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from typing import Any
 from alphamosaic.integrations.transport import NDJSONTransport
 
 EVENT_SCHEMA_VERSION = 1
-SUPPORTED_FRAMEWORK_VERSION = "1.0.1"
+SUPPORTED_FRAMEWORK_VERSION = "1.0.3"
 _SENSITIVE_URL = re.compile(
     r"(?i)([?&](?:token|access_token|api_key|apikey|key|code|secret)=)[^&#\s]+"
 )
@@ -199,6 +199,10 @@ class TradingAgentsEventParser:
             return None
         if self._last_sequence is not None and sequence <= self._last_sequence:
             self.diagnostics.append("EVENT_SEQUENCE_OUT_OF_ORDER")
+            return None
+        if self.events and session != self.events[0].session:
+            self.diagnostics.append("SESSION_MISMATCH")
+            return None
         self._last_sequence = sequence
         safe_event = _safe(event)
         assert isinstance(safe_event, dict)
@@ -222,24 +226,26 @@ class TradingAgentsEventParser:
     def result(self, *, exit_code: int | None) -> TradingAgentsRunResult:
         terminal: TradingAgentsEnvelope | None = None
         for event in self.events:
-            if event.event_type in {"turn.completed", "turn.failed", "turn.cancelled"}:
+            if event.event_type in {"turn.completed", "turn.failed", "turn.cancelled", "agent.capped"}:
                 terminal = event
         completed = terminal is not None and terminal.event_type == "turn.completed"
         if exit_code == 130 or terminal and terminal.event_type == "turn.cancelled":
             status = "CANCELLED"
-        elif exit_code == 2:
+        elif exit_code == 2 and any(
+            token in self.stderr.lower() for token in ("no model is set", "authentication", "api key", "sign in")
+        ):
             status = "AUTHORIZATION_REQUIRED"
         elif exit_code == 3 or terminal and terminal.event_type == "agent.capped":
             status = "PARTIAL"
-        elif exit_code not in (None, 0):
+        elif exit_code not in (None, 0) or terminal and terminal.event_type == "turn.failed":
             status = "FAILED"
-        elif completed:
+        elif completed and exit_code == 0:
             status = "COMPLETED"
         elif exit_code == 0 and terminal is None:
             status = "UNKNOWN"
         else:
             status = "UNKNOWN"
-        answer = terminal.event.get("answer") if terminal and completed else None
+        answer = terminal.event.get("answer") if terminal and status == "COMPLETED" else None
         answer = answer if isinstance(answer, str) else None
         sources_value = terminal.event.get("sources", []) if terminal and completed else []
         sources = tuple(item for item in sources_value if isinstance(item, dict)) if isinstance(sources_value, list) else ()

@@ -1,7 +1,7 @@
 """Predeclared folds, ablations and cost sensitivity, with no strategy promotion."""
 
 import math
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 import numpy as np
@@ -10,58 +10,115 @@ import pandas as pd
 from alphamosaic.backtesting.models import ReplayConfig, ReplayDataset, ReplayResult
 from alphamosaic.backtesting.replay import PaperReplayEngine, validate_dataset
 from alphamosaic.backtesting.strategies import StrategyRegistry
-from alphamosaic.core.contracts import HistoricalBar
-from alphamosaic.evaluation.quantstats_adapter import QuantStatsAdapter
+from alphamosaic.core.contracts import DataQuality, HistoricalBar
+from alphamosaic.evaluation.analytics import benchmark_metrics, returns_metrics
 
 
 def returns_of(result: ReplayResult) -> pd.Series:
     nav = pd.Series([result.config.initial_cash, *[p.nav for p in result.equity]], dtype=float)
     return pd.Series(
-        nav.pct_change().iloc[1:].to_numpy(),
+        nav.pct_change(fill_method=None).iloc[1:].to_numpy(),
         index=pd.to_datetime([p.session for p in result.equity]),
     )
 
 
+def _reference(
+    result: ReplayResult,
+    symbol: str,
+    bars: list[HistoricalBar],
+    cutoff: datetime | None,
+) -> tuple[str, np.ndarray | None]:
+    """Compare initial cash with a reference entered at the same window's first open."""
+    if cutoff is not None and cutoff.utcoffset() is None:
+        raise ValueError("aware benchmark cutoff required")
+    if result.dataset_cutoff is not None:
+        cutoff = min(cutoff, result.dataset_cutoff) if cutoff else result.dataset_cutoff
+    sessions = [p.session for p in result.equity]
+    if not sessions or not bars:
+        return "BLOCKED_MISSING_OR_DUPLICATE_HISTORY", None
+    window = [bar for bar in bars if sessions[0] <= bar.session <= sessions[-1]]
+    if len({bar.session for bar in window}) != len(window):
+        return "BLOCKED_MISSING_OR_DUPLICATE_HISTORY", None
+    if [bar.session for bar in window] != sessions:
+        return "BLOCKED_UNALIGNED_HISTORY", None
+    if any(
+        bar.known_at < bar.observed_at or (cutoff is not None and bar.known_at > cutoff)
+        for bar in window
+    ):
+        return "BLOCKED_BENCHMARK_CUTOFF", None
+    if any(
+        bar.data_quality in {DataQuality.MISSING, DataQuality.MODEL_INFERENCE}
+        or (bar.data_quality == DataQuality.FIXTURE) != (result.acceptance == "FIXTURE")
+        for bar in window
+    ):
+        return "BLOCKED_EVIDENCE_CLASS_MISMATCH", None
+    if (
+        len({bar.symbol for bar in window}) != 1
+        or (result.acceptance != "FIXTURE" and window[0].symbol != symbol)
+        or any(bar.currency != "USD" for bar in window)
+    ):
+        return "BLOCKED_BENCHMARK_IDENTITY", None
+    policies = set(result.adjustment_policies.values()) | {bar.adjustment_policy for bar in window}
+    if len(policies) != 1 or "NOT_APPLICABLE" in policies:
+        return "BLOCKED_RETURN_BASIS_MISMATCH", None
+    if result.dividend_entitlements or any(":DIVIDEND:" in item for item in result.applied_actions):
+        return "BLOCKED_PRICE_BENCHMARK_FOR_DIVIDEND_REPLAY", None
+    if any(not math.isfinite(x) or x <= 0 for bar in window for x in (bar.open, bar.close)):
+        return "BLOCKED_INVALID_BENCHMARK_PRICE", None
+    prices = np.array([window[0].open, *[bar.close for bar in window]], dtype=float)
+    status = {
+        "TOTAL_RETURN": "TOTAL_RETURN_DIAGNOSTIC",
+        "UNKNOWN": "UNKNOWN_ADJUSTMENT_PRICE_DIAGNOSTIC",
+    }.get(window[0].adjustment_policy, "PRICE_RETURN_DIAGNOSTIC_NOT_TOTAL_RETURN")
+    return status, prices[1:] / prices[:-1] - 1
+
+
+def _relative_metrics(
+    returns: np.ndarray, reference: np.ndarray, net: float | None
+) -> dict[str, float | None]:
+    values = returns_metrics(reference)
+    values.update(benchmark_metrics(returns, reference))
+    ref_return = values["return"]
+    values["excess_return"] = (
+        net - ref_return if net is not None and ref_return is not None else None
+    )
+    return values
+
+
+def _costs(result: ReplayResult) -> dict[str, float]:
+    return {
+        "fees_usd": result.fees,
+        "slippage_cost_usd": result.slippage_cost,
+        "spread_cost_usd": result.spread_cost,
+        "total_execution_cost_usd": result.fees + result.slippage_cost + result.spread_cost,
+    }
+
+
 def summarize(
-    result: ReplayResult, benchmarks: dict[str, list[HistoricalBar]], seed: int = 42
+    result: ReplayResult,
+    benchmarks: dict[str, list[HistoricalBar]],
+    seed: int = 42,
+    *,
+    cutoff: datetime | None = None,
 ) -> dict[str, Any]:
-    returns = returns_of(result)
-    adapter = QuantStatsAdapter()
-    metrics = adapter.metrics(returns)
+    returns = returns_of(result).to_numpy(dtype=float)
+    metrics = returns_metrics(returns)
     comparisons: dict[str, dict[str, float | None]] = {}
     comparisons_status: dict[str, str] = {}
     uncertainty: dict[str, Any] = {}
     for symbol, bars in benchmarks.items():
-        if not bars or len({b.session for b in bars}) != len(bars):
-            comparisons_status[symbol] = "BLOCKED_MISSING_OR_DUPLICATE_HISTORY"
+        comparisons_status[symbol], reference = _reference(result, symbol, bars, cutoff)
+        if reference is None:
             continue
-        prices = pd.Series(
-            [b.close for b in bars], index=pd.to_datetime([b.session for b in bars]), dtype=float
-        )
-        reference = prices.pct_change().reindex(returns.index)
-        if returns.index[0] == prices.index[0]:
-            reference.iloc[0] = bars[0].close / bars[0].open - 1
-        if reference.isna().any():
-            comparisons_status[symbol] = "BLOCKED_UNALIGNED_HISTORY"
-            continue
-        values = adapter.metrics(reference)
+        comparisons[symbol] = _relative_metrics(returns, reference, metrics["return"])
         excess = returns - reference
-        std = float(excess.std(ddof=1))
-        values["information_ratio"] = float(excess.mean() / std * np.sqrt(252)) if std > 0 else None
-        values["excess_return"] = float(metrics["return"] or 0) - float(values["return"] or 0)
-        comparisons[symbol] = values
-        comparisons_status[symbol] = "PRICE_RETURN_DIAGNOSTIC_NOT_TOTAL_RETURN"
         if len(excess) >= 20:
             rng = np.random.default_rng(seed)
-            x = excess.to_numpy()
             blocks = 5
-            samples = []
-            for _ in range(500):
-                starts = rng.integers(0, len(x), size=(len(x) + blocks - 1) // blocks)
-                draws = np.concatenate(
-                    [x[(start + np.arange(blocks)) % len(x)] for start in starts]
-                )[: len(x)]
-                samples.append(float(draws.mean()))
+            count = len(excess)
+            starts = rng.integers(0, count, size=(500, (count + blocks - 1) // blocks))
+            indices = (starts[..., None] + np.arange(blocks)) % count
+            samples = excess[indices.reshape(500, -1)[:, :count]].mean(axis=1)
             uncertainty[symbol] = {
                 "mean_daily_excess_95pct_block_bootstrap": [
                     float(v) for v in np.quantile(samples, [0.025, 0.975])
@@ -72,15 +129,20 @@ def summarize(
                 "interpretation": "Historical uncertainty diagnostic, no return probability",
             }
     return {
+        "analytics": "alphamosaic-native",
+        "benchmark_method": "Frictionless first open to last close, same sessions as net paper NAV",
         "metrics": metrics,
+        "regimes": regime_analysis(result, benchmarks["SPY"])
+        if "SPY" in comparisons
+        else {"status": "BLOCKED", "reason": "MISSING_VALID_SPY"},
         "benchmarks": comparisons,
         "benchmark_status": comparisons_status,
         "uncertainty": uncertainty,
         "observations": len(returns),
         "fill_count": len(result.fills),
         "turnover": result.turnover,
-        "fees_usd": result.fees,
-        "slippage_cost_usd": result.slippage_cost,
+        **_costs(result),
+        "execution_status": "FILLED" if result.fills else "NO_TRADES",
         "net_return_after_costs": metrics["return"],
     }
 
@@ -91,6 +153,8 @@ def walk_forward(
     strategy: str = "momentum",
     train_sessions: int = 126,
     test_sessions: int = 63,
+    *,
+    benchmarks: dict[str, list[HistoricalBar]] | None = None,
 ) -> dict[str, Any]:
     validate_dataset(data)
     if train_sessions < config.lookback + 1 or test_sessions < 10:
@@ -98,9 +162,13 @@ def walk_forward(
     sessions = [b.session for b in next(iter(data.bars.values()))]
     if len(sessions) < train_sessions + test_sessions:
         return {"status": "BLOCKED", "reason": "INSUFFICIENT_OOS_SAMPLE", "folds": []}
-    folds = []
+    engine = PaperReplayEngine()
+    implementation = StrategyRegistry().get(strategy)
+    in_sample = engine.run(data, implementation, strategy, config, end=sessions[train_sessions - 1])
+    benchmarks = benchmarks or {}
+    folds: list[dict[str, Any]] = []
     pooled: list[float] = []
-    dates: list[date] = []
+    reference_windows: dict[str, list[np.ndarray]] = {symbol: [] for symbol in benchmarks}
     for index in range(train_sessions, len(sessions) - test_sessions + 1, test_sessions):
         # Fixed predeclared signal. Training is warmup only; no optimization on holdout.
         fold_data = data.model_copy(
@@ -116,39 +184,78 @@ def walk_forward(
                     <= a.effective_date
                     <= sessions[index + test_sessions - 1]
                 ],
+                "opening_evidence": [
+                    item
+                    for item in data.opening_evidence
+                    if sessions[index - train_sessions]
+                    <= item.session
+                    <= sessions[index + test_sessions - 1]
+                ],
             }
         )
-        result = PaperReplayEngine().run(
+        result = engine.run(
             fold_data,
-            StrategyRegistry().get(strategy),
+            implementation,
             strategy,
             config,
             start=sessions[index],
             end=sessions[index + test_sessions - 1],
         )
-        returns = returns_of(result)
-        pooled.extend(returns.to_list())
-        dates.extend([p.session for p in result.equity])
+        returns = returns_of(result).to_numpy(dtype=float)
+        pooled.extend(returns.tolist())
+        metrics = returns_metrics(returns)
+        comparisons = {}
+        statuses = {}
+        for symbol, bars in benchmarks.items():
+            status, reference = _reference(result, symbol, bars, data.cutoff)
+            statuses[symbol] = status
+            if reference is not None:
+                comparisons[symbol] = _relative_metrics(returns, reference, metrics["return"])
+                reference_windows[symbol].append(reference)
         folds.append(
             {
                 "train_start": str(sessions[index - train_sessions]),
                 "train_end": str(sessions[index - 1]),
                 "test_start": str(sessions[index]),
                 "test_end": str(sessions[index + test_sessions - 1]),
-                "metrics": QuantStatsAdapter().metrics(returns),
+                "metrics": metrics,
+                "benchmarks": comparisons,
+                "benchmark_status": statuses,
+                **_costs(result),
                 "observations": len(returns),
                 "fills": len(result.fills),
             }
         )
+    pooled_metrics = returns_metrics(pooled)
     return {
         "status": "COMPUTED",
+        "in_sample": {
+            "start": str(sessions[0]),
+            "end": str(sessions[train_sessions - 1]),
+            "observations": train_sessions,
+            "metrics": returns_metrics(returns_of(in_sample).to_numpy(dtype=float)),
+            "fills": len(in_sample.fills),
+            **_costs(in_sample),
+        },
         "folds": folds,
         "observations": len(pooled),
-        "pooled_metrics": QuantStatsAdapter().metrics(
-            pd.Series(pooled, index=pd.to_datetime(dates))
-        ),
+        "unscored_trailing_sessions": len(sessions) - train_sessions - len(pooled),
+        "pooled_metrics": pooled_metrics,
+        "pooled_benchmarks": {
+            symbol: _relative_metrics(
+                np.array(pooled), np.concatenate(windows), pooled_metrics["return"]
+            )
+            for symbol, windows in reference_windows.items()
+            if len(windows) == len(folds)
+        },
+        "benchmark_folds_covered": {
+            symbol: len(windows) for symbol, windows in reference_windows.items()
+        },
+        "folds_with_fills": sum(fold["fills"] > 0 for fold in folds),
         "limitations": [
             "Each fold starts fresh cash; pooled returns describe reset fold experiments",
+            "Benchmarks reset at each first test open without costs. In-sample includes signal warmup",
+            "Only complete predeclared test windows are pooled",
             "Predeclared parameters, no best strategy chosen",
             "Historical OOS is not forward performance",
         ],
@@ -170,7 +277,10 @@ def parameter_sensitivity(
     ranking or promotion decision.
     """
     validate_dataset(data)
-    if config.decision_frequency != "DAILY" or config.weekly_feature_policy != "LEGACY_REJECT_RAW_ACTIONS":
+    if (
+        config.decision_frequency != "DAILY"
+        or config.weekly_feature_policy != "LEGACY_REJECT_RAW_ACTIONS"
+    ):
         raise ValueError("parameter sensitivity requires the default DAILY feature policy")
     if strategy.startswith("weekly_"):
         raise ValueError("parameter sensitivity requires a registered daily strategy")
@@ -185,9 +295,9 @@ def parameter_sensitivity(
     ordered_lookbacks = tuple(sorted(lookbacks))
     for lookback in ordered_lookbacks:
         strategy_impl = StrategyRegistry().get(strategy)
-        case_config = ReplayConfig.model_validate({
-            **config.model_dump(), "lookback": lookback, "decision_frequency": "DAILY"
-        })
+        case_config = ReplayConfig.model_validate(
+            {**config.model_dump(), "lookback": lookback, "decision_frequency": "DAILY"}
+        )
         try:
             replay = engine.run(data, strategy_impl, strategy, case_config, start, end)
         except ValueError as exc:
@@ -201,29 +311,37 @@ def parameter_sensitivity(
         execution_status = "NO_TRADES" if not replay.fills else "FLAT_NAV" if flat_nav else "FILLED"
         warnings = []
         if not replay.fills:
-            warnings.append("NO_TRADES_OR_FLAT_NAV: arithmetic result is not evidence of executable robustness")
+            warnings.append(
+                "NO_TRADES_OR_FLAT_NAV: arithmetic result is not evidence of executable robustness"
+            )
         elif flat_nav:
             warnings.append("FLAT_NAV: no observed economic movement in this replay")
-        cases.append({
-            "lookback": lookback,
-            "status": "COMPUTED",
-            "metrics": QuantStatsAdapter().metrics(returns),
-            "observations": len(returns),
-            "fills": len(replay.fills),
-            "turnover": replay.turnover,
-            "fees_usd": replay.fees,
-            "slippage_cost_usd": replay.slippage_cost,
-            "execution_status": execution_status,
-            "period": {
-                "start": replay.equity[0].session.isoformat() if replay.equity else None,
-                "end": replay.equity[-1].session.isoformat() if replay.equity else None,
-            },
-            "warnings": warnings,
-        })
+        cases.append(
+            {
+                "lookback": lookback,
+                "status": "COMPUTED",
+                "metrics": returns_metrics(returns.to_numpy(dtype=float)),
+                "observations": len(returns),
+                "fills": len(replay.fills),
+                "turnover": replay.turnover,
+                "fees_usd": replay.fees,
+                "slippage_cost_usd": replay.slippage_cost,
+                "execution_status": execution_status,
+                "period": {
+                    "start": replay.equity[0].session.isoformat() if replay.equity else None,
+                    "end": replay.equity[-1].session.isoformat() if replay.equity else None,
+                },
+                "warnings": warnings,
+            }
+        )
     computed_cases = sum(case["status"] == "COMPUTED" for case in cases)
     failed_cases = sum(case["status"] == "FAILED" for case in cases)
     return {
-        "status": "COMPUTED" if computed_cases and not failed_cases else "PARTIAL" if computed_cases else "FAILED",
+        "status": "COMPUTED"
+        if computed_cases and not failed_cases
+        else "PARTIAL"
+        if computed_cases
+        else "FAILED",
         "strategy": strategy,
         "grid": [{"lookback": value} for value in ordered_lookbacks],
         "cases": cases,
@@ -242,17 +360,23 @@ def parameter_sensitivity(
 def regime_analysis(result: ReplayResult, benchmark: list[HistoricalBar]) -> dict[str, Any]:
     if len(benchmark) < 61:
         return {"status": "BLOCKED", "reason": "MISSING_BENCHMARK_REGIME_HISTORY"}
-    series = pd.Series(
-        [b.close for b in benchmark], index=pd.to_datetime([b.session for b in benchmark])
-    )
-    regime = (series > series.rolling(60).mean()).shift(1).reindex(returns_of(result).index)
+    _, reference = _reference(result, "SPY", benchmark, result.dataset_cutoff)
+    if reference is None:
+        return {"status": "BLOCKED", "reason": "INVALID_BENCHMARK_REGIME_HISTORY"}
     returns = returns_of(result)
+    by_date = {bar.session: bar.close for bar in benchmark}
+    series = pd.Series([by_date[point.session] for point in result.equity], index=returns.index)
+    average = pd.Series(series.rolling(60).mean(), index=returns.index)
+    # Comparing a price with NaN yields False, which would incorrectly classify warmup as OTHER.
+    regime = (series > average).astype("boolean").where(average.notna()).shift(1)
     return {
+        "status": "COMPUTED" if regime.notna().any() else "INSUFFICIENT_HISTORY",
+        "warmup_excluded": int(regime.isna().sum()),
         "definition": "Prior close vs prior SMA60; missing warmup excluded",
         "regimes": {
             label: {
                 "observations": int(mask.sum()),
-                "metrics": QuantStatsAdapter().metrics(pd.Series(returns.loc[mask]))
+                "metrics": returns_metrics(returns.loc[mask].to_numpy(dtype=float))
                 if mask.sum() >= 2
                 else None,
             }
@@ -290,13 +414,19 @@ def experiment(
                 "reason": "MISSING_LICENSED_VERIFIED_PIT_SIGNAL_SERIES",
             }
             continue
-        strategy_config = config.model_copy(update={"decision_frequency": "WEEKLY" if name.startswith("weekly_") else "DAILY"})
+        strategy_config = config.model_copy(
+            update={"decision_frequency": "WEEKLY" if name.startswith("weekly_") else "DAILY"}
+        )
         try:
             replay = engine.run(data, registry.get(name), name, strategy_config)
         except ValueError as exc:
             if not name.startswith("weekly_"):
                 raise
-            results[name] = {"status": "BLOCKED", "reason": str(exc), "decision_frequency": "WEEKLY"}
+            results[name] = {
+                "status": "BLOCKED",
+                "reason": str(exc),
+                "decision_frequency": "WEEKLY",
+            }
             continue
         replays[name] = replay
         results[name] = {
@@ -315,7 +445,7 @@ def experiment(
     summary = summarize(momentum, benchmarks, config.seed)
     equal_weight = engine.run(data, registry.get("buy_and_hold"), "buy_and_hold", daily_config)
     parameter_grid = parameter_sensitivity(data, daily_config, "momentum")
-    walk_forward_result = walk_forward(data, daily_config)
+    walk_forward_result = walk_forward(data, daily_config, benchmarks=benchmarks)
     trial_components = {
         "strategy_cases": len(results),
         "slippage_cases": len(sensitivity),
@@ -328,7 +458,7 @@ def experiment(
         "status": "COMPUTED",
         "alpha_status": "INSUFFICIENT_EVIDENCE_NO_DEMONSTRATED_ALPHA",
         "engine": engine.name,
-        "analytics": "QuantStats",
+        "analytics": "alphamosaic-native",
         "acceptance": momentum.acceptance,
         "strategies": results,
         "walk_forward": walk_forward_result,

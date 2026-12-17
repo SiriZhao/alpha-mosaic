@@ -23,9 +23,12 @@ def runtime_manifest() -> dict[str, object]:
         except PackageNotFoundError:
             dependencies[name] = "NOT_INSTALLED"
     git_sha = None
-    if package.parent.name == "src":
-        result = subprocess.run(["git", "rev-parse", "HEAD"], cwd=package.parent.parent, capture_output=True, text=True, timeout=5, check=False)
-        git_sha = result.stdout.strip() if result.returncode == 0 else None
+    if package.parent.name == "src" and (package.parent.parent / ".git").exists():
+        try:
+            result = subprocess.run(["git", "rev-parse", "HEAD"], cwd=package.parent.parent, capture_output=True, text=True, timeout=5, check=False)
+            git_sha = result.stdout.strip() if result.returncode == 0 else None
+        except (OSError, subprocess.TimeoutExpired):
+            git_sha = None
     return {
         "package_version": __version__, "python": platform.python_version(),
         "interpreter": sys.executable, "package_path": str(package),

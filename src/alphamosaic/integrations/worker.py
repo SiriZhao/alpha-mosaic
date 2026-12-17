@@ -19,6 +19,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
+from typing import IO
 
 
 class WorkerStatus(StrEnum):
@@ -53,7 +54,10 @@ class TrustedWorkerSpec:
 
     @property
     def argv_prefix(self) -> tuple[str, ...]:
-        return (self.executable, *self.fixed_args)
+        # The desktop caller may invoke the wheel via an absolute path while
+        # PATH contains a different Python installation or no Python at all.
+        executable = sys.executable if self.executable == Path(sys.executable).name else self.executable
+        return (executable, *self.fixed_args)
 
 
 @dataclass
@@ -69,7 +73,7 @@ class WorkerRecord:
     stderr: str = ""
     diagnostics: list[str] = field(default_factory=list)
     _cancel_requested: bool = field(default=False, repr=False)
-    _process: subprocess.Popen[str] | None = field(default=None, repr=False)
+    _process: subprocess.Popen[bytes] | None = field(default=None, repr=False)
     _future: Future[None] | None = field(default=None, repr=False)
 
     def snapshot(self) -> dict[str, object]:
@@ -97,6 +101,7 @@ class WorkerSupervisor:
         self._max_tasks = max_tasks
         self._max_retained_tasks = max_tasks * 8
         self._records: dict[str, WorkerRecord] = {}
+        self._closed = False
         self._by_key: dict[str, str] = {}
         self._lock = threading.RLock()
 
@@ -120,6 +125,8 @@ class WorkerSupervisor:
         input_text: str = "",
     ) -> str:
         with self._lock:
+            if self._closed:
+                raise RuntimeError("worker supervisor is closed")
             existing = self._by_key.get(idempotency_key)
             if existing is not None:
                 return existing
@@ -164,9 +171,7 @@ class WorkerSupervisor:
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
+                text=False,
                 shell=False,
                 creationflags=creationflags,
                 start_new_session=start_new_session,
@@ -175,45 +180,95 @@ class WorkerSupervisor:
                 record._process = process
                 cancelled_before_communicate = record._cancel_requested
             if cancelled_before_communicate:
-                self._terminate_process(record, process)
-            try:
-                stdout, stderr = process.communicate(
-                    input=input_text,
-                    timeout=min(spec.timeout_seconds, spec.resource_limit_seconds or spec.timeout_seconds),
-                )
-            except subprocess.TimeoutExpired:
-                self._terminate_process(record, process)
-                stdout, stderr = process.communicate()
-                with self._lock:
-                    record.status = WorkerStatus.FAILED
-                    record.diagnostics.append("WORKER_TIMEOUT")
-                    secrets = tuple(environment.values())
-                    record.stdout = self._bounded(self._redact(stdout, secrets), spec.max_output_bytes)
-                    record.stderr = self._bounded(self._redact(stderr, secrets), spec.max_output_bytes)
-                    record.return_code = process.returncode
-                    record.completed_at = time.time()
-                return
+                self._terminate_process(process)
+            stdout, stderr, error = self._capture(process, spec, input_text)
+            secrets = tuple(
+                value for key, value in environment.items()
+                if key.endswith(("KEY", "TOKEN", "SECRET")) or (len(value) > 3 and key not in {
+                    "TRADINGAGENTS_MODEL", "TRADINGAGENTS_BASE_URL"
+                })
+            )
             with self._lock:
-                secrets = tuple(environment.values())
                 record.stdout = self._bounded(self._redact(stdout, secrets), spec.max_output_bytes)
                 record.stderr = self._bounded(self._redact(stderr, secrets), spec.max_output_bytes)
                 record.return_code = process.returncode
-                if record.status == WorkerStatus.CANCELLED:
+                if record._cancel_requested:
+                    record.status = WorkerStatus.CANCELLED
                     record.diagnostics.append("WORKER_CANCELLED")
+                elif error:
+                    record.status = WorkerStatus.FAILED
+                    record.diagnostics.append(error)
                 elif process.returncode == 0:
                     record.status = WorkerStatus.READY
                 else:
                     record.status = WorkerStatus.FAILED
                     record.diagnostics.append("WORKER_NONZERO_EXIT")
                 record.completed_at = time.time()
-        except OSError as exc:
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
             with self._lock:
-                record.status = WorkerStatus.FAILED
+                record.status = WorkerStatus.CANCELLED if record._cancel_requested else WorkerStatus.FAILED
                 record.diagnostics.append(f"WORKER_START_FAILED:{type(exc).__name__}")
                 record.completed_at = time.time()
         finally:
             with self._lock:
                 record._process = None
+
+    def _capture(
+        self, process: subprocess.Popen[bytes], spec: TrustedWorkerSpec, payload: str,
+    ) -> tuple[str, str, str | None]:
+        """Drain both streams concurrently; communicate() buffers everything before truncation."""
+        deadline = time.monotonic() + min(spec.timeout_seconds, spec.resource_limit_seconds or spec.timeout_seconds)
+        limit = spec.max_output_bytes
+        exceeded = threading.Event()
+        output, errors = bytearray(), bytearray()
+
+        def drain(stream: IO[bytes], target: bytearray) -> None:
+            with stream:
+                while chunk := stream.read(min(16384, limit + 1)):
+                    space = limit - len(target)
+                    target.extend(chunk[:space])
+                    if len(chunk) > space:
+                        exceeded.set()
+                        return
+
+        def send(stream: IO[bytes]) -> None:
+            try:
+                with stream:
+                    stream.write(payload.encode("utf-8"))
+            except OSError:
+                # A cancelled child may exit before it reads the input.
+                return
+
+        assert process.stdin and process.stdout and process.stderr
+        threads = (
+            threading.Thread(target=drain, args=(process.stdout, output), daemon=True),
+            threading.Thread(target=drain, args=(process.stderr, errors), daemon=True),
+            threading.Thread(target=send, args=(process.stdin,), daemon=True),
+        )
+        for thread in threads:
+            thread.start()
+        failure = None
+        while process.poll() is None:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or exceeded.is_set():
+                failure = "WORKER_OUTPUT_LIMIT" if exceeded.is_set() else "WORKER_TIMEOUT"
+                self._terminate_process(process)
+                process.wait(timeout=3)
+                break
+            try:
+                process.wait(timeout=min(0.1, remaining))
+            except subprocess.TimeoutExpired:
+                continue
+        for thread in threads:
+            thread.join(timeout=1)
+        if any(thread.is_alive() for thread in threads):
+            failure = failure or "WORKER_STREAM_TIMEOUT"
+        if exceeded.is_set():
+            return "", "", "WORKER_OUTPUT_LIMIT"
+        def decode(raw: bytearray) -> str:
+            return raw.decode("utf-8", "replace").replace("\r\n", "\n").replace("\r", "\n")
+
+        return decode(output), decode(errors), failure
 
     @staticmethod
     def _bounded(value: str, limit: int) -> str:
@@ -229,7 +284,17 @@ class WorkerSupervisor:
             if secret:
                 redacted = redacted.replace(secret, "[REDACTED]")
         redacted = re.sub(
-            r"(?i)(api[_-]?key|access[_-]?token|oauth[_-]?token)(\s*[=:]\s*)([^\s,;]+)",
+            r"(?i)([?&](?:token|access_token|api_key|apikey|key|code|secret)=)[^&#\s\\\x22]+",
+            r"\1[REDACTED]",
+            redacted,
+        )
+        redacted = re.sub(
+            r'(?i)("(?:api[_-]?key|access[_-]?token|oauth[_-]?token|secret|token)"\s*:\s*")[^"]*',
+            r"\1[REDACTED]",
+            redacted,
+        )
+        redacted = re.sub(
+            r"(?i)(api[_-]?key|access[_-]?token|oauth[_-]?token)(\s*[=:]\s*)([^\s,;&\x22]+)",
             r"\1\2[REDACTED]",
             redacted,
         )
@@ -248,15 +313,18 @@ class WorkerSupervisor:
             if len(self._records) < self._max_retained_tasks:
                 break
 
-    def _terminate_process(self, record: WorkerRecord, process: subprocess.Popen[str]) -> None:
-        with self._lock:
-            record.status = WorkerStatus.CANCELLED
+    @staticmethod
+    def _terminate_process(process: subprocess.Popen[bytes]) -> None:
         if sys.platform == "win32":
-            subprocess.run(
-                ["taskkill", "/PID", str(process.pid), "/T", "/F"],
-                capture_output=True,
-                check=False,
-            )
+            try:
+                subprocess.run(
+                    ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                    capture_output=True, check=False, timeout=3, creationflags=subprocess.CREATE_NO_WINDOW,
+                )
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+            if process.poll() is None:
+                process.kill()
         else:
             try:
                 os.killpg(process.pid, signal.SIGTERM)
@@ -288,7 +356,7 @@ class WorkerSupervisor:
             process = record._process
             record._cancel_requested = True
         if process is not None:
-            self._terminate_process(record, process)
+            self._terminate_process(process)
             return True
         return True
 
@@ -301,6 +369,7 @@ class WorkerSupervisor:
 
     def close(self) -> None:
         with self._lock:
+            self._closed = True
             task_ids = [
                 task_id for task_id, record in self._records.items()
                 if record.status in {WorkerStatus.QUEUED, WorkerStatus.RUNNING}

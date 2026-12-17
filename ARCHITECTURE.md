@@ -1,9 +1,11 @@
 # Architecture
 
-Alpha Mosaic is an **Agent-native Quantitative Research Hub**. ChatGPT and compatible agents are the main user-facing clients. Portable Skills direct research requests to one MCP tool surface, which delegates to one `ApplicationService`.
+The IDE owns the model, the conversation and optional search or subagents. The native Skill in `skills/alphamosaic` selects **one workspace-scoped MCP server** in Codex, Claude Code or OpenCode. The connector packages the current wheel and locked base requirements. The host starts uv in an isolated environment without a shared application server.
+
+The agent profile exposes ten tools. A job returns a receipt, then the agent projects small verified sections and can replay another scenario on the same input snapshot. User-requested notes are model inferences stored separately from observations. The full 39-tool interface and five older Skills remain available to existing clients. Both profiles use the same `ApplicationService`.
 
 ```text
-ChatGPT / compatible agent
+Codex / Claude Code / OpenCode / compatible client
           |
    Alpha Mosaic Skills
           |

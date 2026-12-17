@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 - 2026-12-17
+
+- Added one native research Skill and project-scoped MCP configuration for Codex, Claude Code and OpenCode. A portable connector carries the wheel, locked dependencies and Skill resources.
+- Added a ten-tool host-model profile with asynchronous research, verified evidence sections, local scenario comparisons and persistent inference notes. No external model is invoked by these tools.
+- Retained the full MCP profile, optional terminal and legacy integration package. Added real client discovery and live Codex protocol probes.
+
 ## 0.4.0 - 2026-12-17
 
 - Added a keyless daily price path, explicit extended preview, per-source caching, evidence-preserving failover and stricter SEC filing alignment.

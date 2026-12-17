@@ -56,6 +56,14 @@ jobs:
       - name: Local MCP protocol handshake
         run: uv run --no-sync python scripts/mcp_smoke.py
       - run: uv build
+      - name: Native Skill and isolated MCP connector
+        shell: bash
+        run: |
+          bundle="dist/alphamosaic-agent-$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])').pyz"
+          uv run --no-project --script install.py --build-bundle "$bundle"
+          uv run --no-project --python 3.12 python "$bundle" --project "$RUNNER_TEMP/Research space"
+          uv run --no-sync python scripts/agent_smoke.py --project "$RUNNER_TEMP/Research space"
+          uv run --no-project --python 3.12 python "$bundle" --project "$RUNNER_TEMP/Research space" --remove
       - name: Clean wheel smoke
         shell: bash
         run: |

@@ -1,0 +1,373 @@
+{
+  "version": "0.5.0",
+  "wheel_sha256": "7d94febb548744593a17987bf2852d1578a28dc0ad64b215bb877f1fec6fa776",
+  "native_windows": {
+    "started": "2026-12-17T12:17:16.192247+00:00",
+    "lab": "runtime/host-lab/b598a094aaab",
+    "installer": "alphamosaic-agent-0.5.0.pyz",
+    "sha256": "2ec3a6ba3f3a90a247a50aed1e7508e872d27e3d0739023cebb663daba252317",
+    "model_turns": "NOT_RUN",
+    "scope": "CLI skill discovery and MCP connection; calls only where listed",
+    "hosts": {
+      "codex": {
+        "status": "PASS",
+        "skill": "skills/list",
+        "mcp": "CONNECTED",
+        "calls": {
+          "research_recall": "READY",
+          "get_forward_performance": "NOT_CONFIGURED"
+        },
+        "version": "0.178.0",
+        "tool_count": 10,
+        "broker_enabled": false,
+        "live": {
+          "status": "PASS",
+          "job_id": "ee8cfd915b6746a1aea09b45ade0d55a",
+          "symbols": [
+            "AAPL",
+            "MSFT",
+            "JPM"
+          ],
+          "extended": false,
+          "freeze": false,
+          "polls": 5,
+          "job_status": "READY",
+          "run_id": "cfbb9352f08e4af3ada29827df146163",
+          "cutoff": "2026-12-17T12:17:38.679692+00:00",
+          "acceptance": "REAL_DATA",
+          "study_status": "COMPLETED",
+          "evidence": {
+            "overview": {
+              "status": "READY",
+              "compact_utf8_bytes": 2782,
+              "evidence_refs": [
+                "study.json#/ranking",
+                "study.json#/exclusions",
+                "study.json#/benchmark_validity"
+              ],
+              "ranking": [
+                "AAPL",
+                "MSFT",
+                "JPM"
+              ],
+              "scan_status": "PARTIAL",
+              "exclusions": []
+            },
+            "stock:AAPL": {
+              "status": "READY",
+              "compact_utf8_bytes": 2412,
+              "evidence_refs": [
+                "report.json#/report/source_batches/AAPL/bars/99",
+                "study.json#/ranking/0",
+                "report.json#/report/candidates/0/factor_evidence",
+                "study.json#/research/0"
+              ],
+              "session": "2026-12-16",
+              "data_quality": "HISTORICAL",
+              "source": "Market History",
+              "adjustment_policy": "RAW"
+            },
+            "stock:MSFT": {
+              "status": "READY",
+              "compact_utf8_bytes": 2427,
+              "evidence_refs": [
+                "report.json#/report/source_batches/MSFT/bars/99",
+                "study.json#/ranking/1",
+                "report.json#/report/candidates/1/factor_evidence",
+                "study.json#/research/1"
+              ],
+              "session": "2026-12-16",
+              "data_quality": "HISTORICAL",
+              "source": "Market History",
+              "adjustment_policy": "RAW"
+            },
+            "stock:JPM": {
+              "status": "READY",
+              "compact_utf8_bytes": 2420,
+              "evidence_refs": [
+                "report.json#/report/source_batches/JPM/bars/99",
+                "study.json#/ranking/2",
+                "report.json#/report/candidates/2/factor_evidence",
+                "study.json#/research/2"
+              ],
+              "session": "2026-12-16",
+              "data_quality": "HISTORICAL",
+              "source": "Market History",
+              "adjustment_policy": "RAW"
+            },
+            "portfolio": {
+              "status": "READY",
+              "compact_utf8_bytes": 1564,
+              "evidence_refs": [
+                "study.json#/portfolio"
+              ],
+              "risk": "COMPUTED"
+            },
+            "strategy": {
+              "status": "READY",
+              "compact_utf8_bytes": 2715,
+              "evidence_refs": [
+                "study.json#/parameters",
+                "study.json#/strategy",
+                "study.json#/strategy/result/benchmarks",
+                "study.json#/strategy/result/walk_forward"
+              ],
+              "replay_status": "COMPLETED",
+              "observations": 100,
+              "fills": 2,
+              "benchmarks": [
+                "QQQM",
+                "SPY"
+              ],
+              "walk_forward": "BLOCKED",
+              "reason": "INSUFFICIENT_OOS_SAMPLE"
+            },
+            "sources": {
+              "status": "READY",
+              "compact_utf8_bytes": 2202,
+              "evidence_refs": [
+                "report.json#/report/evidence/0",
+                "report.json#/report/evidence/1",
+                "report.json#/report/evidence/2",
+                "report.json#/report/evidence/3",
+                "report.json#/report/evidence/4"
+              ],
+              "providers": [
+                {
+                  "symbol": "AAPL",
+                  "source": "Market History",
+                  "status": "OK",
+                  "row_count": 100,
+                  "data_quality": "HISTORICAL"
+                },
+                {
+                  "symbol": "MSFT",
+                  "source": "Market History",
+                  "status": "OK",
+                  "row_count": 100,
+                  "data_quality": "HISTORICAL"
+                },
+                {
+                  "symbol": "JPM",
+                  "source": "Market History",
+                  "status": "OK",
+                  "row_count": 100,
+                  "data_quality": "HISTORICAL"
+                },
+                {
+                  "symbol": "SPY",
+                  "source": "Market History",
+                  "status": "OK",
+                  "row_count": 100,
+                  "data_quality": "HISTORICAL"
+                },
+                {
+                  "symbol": "QQQM",
+                  "source": "Market History",
+                  "status": "OK",
+                  "row_count": 100,
+                  "data_quality": "HISTORICAL"
+                }
+              ]
+            }
+          },
+          "bundle": "runtime/host-lab/b598a094aaab/home/.alphamosaic/ide/workspaces/18081f069c18e5e7307c/research/reports/cfbb9352f08e4af3ada29827df146163",
+          "recall": {
+            "status": "READY",
+            "matched": 1,
+            "compact_utf8_bytes": 354
+          },
+          "scenario": {
+            "status": "READY",
+            "compact_utf8_bytes": 4279,
+            "evidence_refs": [
+              "study.json#/parameters",
+              "study.json#/strategy",
+              "report.json#/report/source_batches"
+            ],
+            "versions": {
+              "study": "0.5.0",
+              "runtime": "0.5.0"
+            },
+            "baseline_slippage_bps": 5,
+            "scenario_slippage_bps": 10.0,
+            "observations": 100,
+            "delta_reconciled": true
+          }
+        }
+      },
+      "claude": {
+        "status": "PASS",
+        "skill": "initialize.commands",
+        "mcp": "CONNECTED",
+        "calls": {},
+        "version": "2.1.348",
+        "tool_count": 10
+      },
+      "opencode": {
+        "status": "PASS",
+        "skill": "debug skill",
+        "mcp": "CONNECTED",
+        "calls": {},
+        "version": "1.19.6"
+      }
+    },
+    "installation": "PASS",
+    "status": "PASS",
+    "live_requested": true,
+    "finished": "2026-12-17T12:17:53.934078+00:00"
+  },
+  "linux_connector": {
+    "model_turns": "NOT_RUN",
+    "live": true,
+    "extended": false,
+    "protocol": "2025-11-25",
+    "tools": 10,
+    "ready_s": 1.415,
+    "run_id": "e6a52b2673644c4791f6c2be621f8b71",
+    "cutoff": "2026-12-17T12:17:25.204314+00:00",
+    "acceptance": "REAL_DATA",
+    "study_s": 7.794,
+    "scan": "PARTIAL",
+    "sources": {
+      "AAPL": [
+        "Market History",
+        100,
+        "HISTORICAL"
+      ],
+      "MSFT": [
+        "Market History",
+        100,
+        "HISTORICAL"
+      ],
+      "JPM": [
+        "Market History",
+        100,
+        "HISTORICAL"
+      ],
+      "SPY": [
+        "Market History",
+        100,
+        "HISTORICAL"
+      ],
+      "QQQM": [
+        "Market History",
+        100,
+        "HISTORICAL"
+      ]
+    },
+    "bytes_by_section": {
+      "overview": 2782,
+      "stock": 2427,
+      "strategy": 2715,
+      "portfolio": 1564,
+      "sources": 2202
+    },
+    "study_json_bytes": 34587,
+    "unchanged": true,
+    "reconnect": true,
+    "net_return": -0.08885450915464965,
+    "scenario_net_return": -0.08935020900929957,
+    "delta": -0.0004956998546499225,
+    "folds": 0
+  },
+  "windows_extended_cached": {
+    "model_turns": "NOT_RUN",
+    "live": true,
+    "extended": true,
+    "protocol": "2025-11-25",
+    "tools": 10,
+    "ready_s": 3.922,
+    "run_id": "5cea2b9b0d97469dbfe7f808c3990a86",
+    "cutoff": "2026-12-17T12:17:05.411307+00:00",
+    "acceptance": "REAL_DATA",
+    "study_s": 6.219,
+    "scan": "PARTIAL",
+    "sources": {
+      "AAPL": [
+        "Market History",
+        502,
+        "HISTORICAL"
+      ],
+      "MSFT": [
+        "Market History",
+        502,
+        "HISTORICAL"
+      ],
+      "JPM": [
+        "Market History",
+        502,
+        "HISTORICAL"
+      ],
+      "SPY": [
+        "Market History",
+        502,
+        "HISTORICAL"
+      ],
+      "QQQM": [
+        "Market History",
+        502,
+        "HISTORICAL"
+      ]
+    },
+    "bytes_by_section": {
+      "overview": 2782,
+      "stock": 2427,
+      "strategy": 5822,
+      "portfolio": 1564,
+      "sources": 2197
+    },
+    "study_json_bytes": 50748,
+    "unchanged": true,
+    "reconnect": true,
+    "net_return": 0.0646600538966906,
+    "scenario_net_return": 0.05832070408097745,
+    "delta": -0.006339349815713158,
+    "folds": 5,
+    "scenario_bytes": 6877,
+    "paired_folds_verified": 5,
+    "oos_delta": -0.004301553677874104,
+    "evaluation_status": "DEGRADED"
+  },
+  "windows_cached_sources": 5,
+  "prior_cold_fetch_before_fold_detail_change": {
+    "run_id": "14de248733b546168dd570d98777724c",
+    "cutoff": "2026-12-17T12:11:51.586265+00:00",
+    "study_s": 135.844,
+    "acceptance": "REAL_DATA"
+  },
+  "scenario_same_snapshot": {
+    "baseline": {
+      "beat_spy": 2,
+      "window_fills": 34,
+      "window_cost_usd": 1477.3266013735001,
+      "pooled_return": 0.06847655012713827,
+      "unscored_trailing_sessions": 61,
+      "diagnostics": [
+        "RECONSTRUCTED_HISTORY_NOT_CERTIFIED_PIT",
+        "SURVIVORSHIP_DELISTING_COVERAGE_NOT_VERIFIED",
+        "CORPORATE_ACTION_COVERAGE_NOT_VERIFIED",
+        "DAILY_OPEN_FILL_APPROXIMATION_NO_AUCTION_OR_ORDER_BOOK_DATA",
+        "SIGNAL_SESSION_VOLUME_PROXY_V1_NOT_VERIFIED_OPEN_LIQUIDITY",
+        "REVISED_BARS_NOT_KNOWN_AT_HISTORICAL_DECISION_UNTRUSTED"
+      ]
+    },
+    "scenario": {
+      "beat_spy": 2,
+      "window_fills": 33,
+      "window_cost_usd": 1967.302721907,
+      "pooled_return": 0.06417499644926417,
+      "unscored_trailing_sessions": 61,
+      "diagnostics": [
+        "RECONSTRUCTED_HISTORY_NOT_CERTIFIED_PIT",
+        "SURVIVORSHIP_DELISTING_COVERAGE_NOT_VERIFIED",
+        "CORPORATE_ACTION_COVERAGE_NOT_VERIFIED",
+        "DAILY_OPEN_FILL_APPROXIMATION_NO_AUCTION_OR_ORDER_BOOK_DATA",
+        "SIGNAL_SESSION_VOLUME_PROXY_V1_NOT_VERIFIED_OPEN_LIQUIDITY",
+        "REVISED_BARS_NOT_KNOWN_AT_HISTORICAL_DECISION_UNTRUSTED"
+      ]
+    }
+  },
+  "qualification": "Historical reconstruction. Heuristic ranking. No demonstrated alpha. No brokerage.",
+  "host_inference": "No client model prompt in these probes. Independent Codex subagent interpreted the skill through an explicit stdio connection."
+}

@@ -1,12 +1,44 @@
-# AlphaMosaic 0.4.0
+# AlphaMosaic 0.5.0 · Equity research in your agent
 
-[简体中文](README.zh-CN.md) · [Current evidence](CURRENT_STATE.md) · [ChatGPT setup](docs/CHATGPT_CONNECTION.md)
+[简体中文](README.zh-CN.md) · [Verified results](CURRENT_STATE.md) · [Native Skill](skills/alphamosaic/SKILL.md)
 
-Research US equities from a terminal, a local web workspace, or an MCP client. A single study captures daily prices, validates instruments, ranks candidates, estimates portfolio risk, and runs a costed strategy replay against SPY and QQQM. Core research needs no paid model, account or API key.
+Ask Codex, Claude Code or OpenCode to research US equities. Your host model plans the investigation, checks primary sources, challenges the thesis and explains its conclusions. AlphaMosaic supplies verified market snapshots, ranking, risk attribution and costed replay through local MCP tools. Use your existing host account. No second model subscription, global Python package, browser or persistent service is required.
 
-## Start here
+## Connect a workspace
 
-From the checkout, use [uv](https://docs.astral.sh/uv/) with Python 3.12.
+With [uv](https://docs.astral.sh/uv/) available, run **one** command from the folder you want to open in your IDE. Substitute the path to the release connector or source checkout.
+
+```bash
+uv run --no-project --python 3.12 python /path/to/alphamosaic-agent-0.5.0.pyz --host all
+```
+
+```bash
+uv run --no-project --script /path/to/alpha-mosaic/install.py --host all
+```
+
+From this repository, `uv run --no-project --script install.py --project ../research` connects all three hosts to a new or existing research folder. Choose `--host codex`, `--host claude` or `--host opencode` to connect just one. The connector stages the bundled wheel and locked base dependencies in a private cache and probes the server. Keep uv available. The original archive or checkout can be moved afterwards.
+
+| Host | Project Skill | Local server | Getting started |
+|---|---|---|---|
+| [Codex](https://developers.openai.com/codex/mcp/) | `.agents/skills/alphamosaic` | `.codex/config.toml` | Open a trusted project in a new session and use `$alphamosaic` |
+| [Claude Code](https://code.claude.com/docs/en/mcp) | `.claude/skills/alphamosaic` | `.mcp.json` | Approve project MCP and use `/alphamosaic` |
+| [OpenCode](https://opencode.ai/docs/skills/) | Shared `.agents/skills/alphamosaic` | `opencode.json` or existing `opencode.jsonc` | Ask for alphamosaic and check `opencode mcp list` |
+
+Project settings contain local absolute paths. Keep them out of shared commits. Reconnect to upgrade or append `--remove` to disconnect and retain research. Existing unrelated servers and comments survive updates. OpenCode format follows existing settings or the local major version. Override with `--opencode-version 1` or [version 2](https://opencode.ai/docs/mcp-servers/).
+
+## Try a conversation
+
+> Compare AAPL, MSFT and JPM. Which name contributes the most risk to an equal-weight portfolio? Use two years of data to check the after-cost strategy against SPY and challenge it out of sample.
+
+> Double one-way slippage from 5 to 10 basis points on that same snapshot. How does the conclusion change?
+
+> Save the case, the strongest counterargument and an observable invalidation condition. Recall it next time.
+
+The Skill uses `research_start` and `research_status` for one job, then requests only relevant sections through `research_evidence`. It reuses verified inputs for `research_scenario` without fresh quotes. The host can independently check filings or news with its own search tools. Optional notes retain the `MODEL_INFERENCE` label and never feed prices or scores. Paper observation requires an explicit request.
+
+The three hosts share a workspace-specific `research_home` under `~/.alphamosaic/ide/workspaces/<id>/research`. Use `research_recall` for the last eight verified runs or prior notes by ID. Moving a workspace changes its ID. The CLI defaults below are separate. Standard anonymous history covers up to 100 sessions. Rolling evaluation needs 189 or more. Extended requests for three stocks and two benchmarks take roughly two to three minutes on a cold cache under the [provider limits](https://getmarkethistory.com/docs/limits).
+
+## Optional developer and compatibility entry points
 
 ```bash
 uv run --locked --no-dev alphamosaic study AAPL,MSFT,JPM
@@ -24,7 +56,7 @@ Open [localhost](http://127.0.0.1:8501) and select Market Study. You can launch 
 To install a local build in a fresh Python 3.12 virtual environment, use the wheel directly.
 
 ```bash
-python -m pip install ./dist/alphamosaic-0.4.0-py3-none-any.whl
+python -m pip install ./dist/alphamosaic-0.5.0-py3-none-any.whl
 alphamosaic doctor
 alphamosaic analyze AAPL
 alphamosaic compare AAPL,MSFT,JPM
@@ -88,6 +120,8 @@ uv run --no-sync pytest -q -W error::RuntimeWarning
 uv run --no-sync python scripts/mcp_smoke.py
 uv lock --check
 uv build
+uv run --no-project --script install.py --build-bundle dist/alphamosaic-agent-0.5.0.pyz
+uv run --no-sync python scripts/verify_agent_hosts.py --bundle dist/alphamosaic-agent-0.5.0.pyz
 ```
 
 For opt-in live acceptance run `uv run --no-sync python scripts/live_acceptance.py --live --home runtime/new-run` with a new directory. It retrieves public data, creates local paper records, exercises both MCP transports and stores timings and checksums. Fixture runs establish software behavior only.

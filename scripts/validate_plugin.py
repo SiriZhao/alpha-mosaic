@@ -1,6 +1,7 @@
 """Validate the portable AlphaMosaic agent package without network access."""
 
 import json
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,7 +19,7 @@ def main() -> int:
     plugin = json.loads((PLUGIN / "plugin.json").read_text(encoding="utf-8"))
     mcp = json.loads((PLUGIN / "mcp.json").read_text(encoding="utf-8"))
     assert plugin["name"] == "alphamosaic"
-    assert plugin["version"] == "0.4.0"
+    assert plugin["version"] == tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     server = mcp["mcpServers"]["alphamosaic-local"]
     assert server["type"] == "stdio"
     assert server["command"] == "alphamosaic"

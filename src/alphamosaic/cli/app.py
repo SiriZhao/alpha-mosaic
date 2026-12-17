@@ -402,7 +402,10 @@ def forward_status(symbol: str | None = None) -> None:
 
 
 @mcp_app.command("serve")
-def mcp_serve(http: bool = False, port: int = typer.Option(8000, min=1, max=65535)) -> None:
+def mcp_serve(
+    http: bool = False, port: int = typer.Option(8000, min=1, max=65535),
+    agent: bool = typer.Option(False, "--agent", help="Compact host-model tools and local notes."),
+) -> None:
     """Start MCP on stdio or opt into loopback Streamable HTTP at /mcp."""
     from alphamosaic.mcp.server import create_server
 
@@ -412,12 +415,12 @@ def mcp_serve(http: bool = False, port: int = typer.Option(8000, min=1, max=6553
         from alphamosaic.mcp.remote import create_remote_app
 
         try:
-            http_app = create_remote_app()
+            http_app = create_remote_app(profile="agent" if agent else "full")
         except ValueError as exc:
             raise typer.BadParameter(str(exc)) from exc
         uvicorn.run(http_app, host="127.0.0.1", port=port)
     else:
-        create_server().run(transport="stdio")
+        create_server(profile="agent" if agent else "full").run(transport="stdio")
 
 
 if __name__ == "__main__":

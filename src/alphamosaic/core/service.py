@@ -3,6 +3,7 @@
 import hashlib
 import json
 import platform
+import sqlite3
 import threading
 import time
 from collections.abc import Mapping, Sequence
@@ -60,6 +61,7 @@ class ApplicationService:
             self.settings = self.settings.model_copy(update={"market": market_override})
         self.home = self.settings.home
         market = self.settings.market
+        self._provider_injected = provider is not None
         self.provider = provider or MarketDataProvider(
             self.home, timeout=market.timeout, cache_ttl=market.cache_ttl, source=market.source,
             fundamentals=market.fundamentals if fundamentals is None else fundamentals,
@@ -834,12 +836,7 @@ class ApplicationService:
         """Evaluate the declared universe, independently of today's candidate ranking."""
         started = time.monotonic()
         strategy = strategy.lower()
-        if strategy not in {s["name"] for s in StrategyRegistry().list()} or strategy in {
-            "quality", "value", "signal_consensus", "ai_rating"
-        }:
-            raise ValueError("study requires a registered price-based strategy")
-        config = ReplayConfig(fee_bps=fee_bps, slippage_bps=slippage_bps,
-                              decision_frequency="WEEKLY" if strategy.startswith("weekly_") else "DAILY")
+        config = self._study_config(strategy, fee_bps, slippage_bps)
         if not 1 <= top <= 5 or not 1 <= limit <= 10:
             raise ValueError("study requires top 1..5 and limit 1..10")
         if symbols is not None:
@@ -849,15 +846,7 @@ class ApplicationService:
         scan = self.scan(universe_limit=limit, top=top, symbols=symbols, persist=False,
                          evaluate=False, history_days=750)
         universe = scan.universe_symbols
-        batches = {}
-        for symbol, raw in scan.source_batches.items():
-            try:
-                batches[symbol] = DataBatch.model_validate(raw)
-            except ValueError:
-                if symbol not in scan.exclusions and symbol not in ("SPY", "QQQM"):
-                    raise
-                batches[symbol] = DataBatch(status=Status.INVALID_DATA, evidence=[])
-        verify(scan)
+        batches = self._study_batches(scan)
         decisions = self.research_engine.research(
             scan.research_queue, batches=batches, cutoff=scan.cutoff,
         )
@@ -899,8 +888,135 @@ class ApplicationService:
         self.store.save(scan, study=study, ledger=ledger)
         return self.store.study(scan.run_id)
 
+    def research_note(
+        self, run_id: str, thesis: str, countercase: str, invalidation: str, citations: list[str],
+    ) -> dict[str, Any]:
+        from alphamosaic.reporting.notebook import save_note
+
+        try:
+            study = self.study_report(run_id)
+            if study.get("status") == "NO_REPORT":
+                return {"status": "MISSING"}
+            return save_note(self.home / "host-notes.sqlite", study, thesis,
+                             countercase, invalidation, citations)
+        except (OSError, ValueError, TypeError, KeyError, sqlite3.Error) as error:
+            return {"status": "FAILED", "diagnostics": [type(error).__name__]}
+
+    def research_recall(self, run_id: str | None = None, offset: int = 0) -> dict[str, Any]:
+        from alphamosaic.reporting.notebook import read_notes, recent
+
+        if not 0 <= offset <= 1_000_000 or (run_id is None and offset):
+            return {"status": "INVALID_INPUT"}
+        try:
+            if run_id is None:
+                return recent(self.store)
+            study = self.study_report(run_id)
+            if study.get("status") == "NO_REPORT":
+                return {"status": "MISSING"}
+            return read_notes(self.home / "host-notes.sqlite", study, offset)
+        except (OSError, ValueError, TypeError, KeyError, sqlite3.Error) as error:
+            return {"status": "FAILED", "diagnostics": [type(error).__name__]}
+
     def study_report(self, run_id: str) -> dict[str, Any]:
         return self.store.study(run_id)
+
+    @staticmethod
+    def study_strategies() -> set[str]:
+        return {item["name"] for item in StrategyRegistry().list()} - {
+            "quality", "value", "signal_consensus", "ai_rating",
+        }
+
+    @staticmethod
+    def _study_config(strategy: str, fee_bps: float, slippage_bps: float) -> ReplayConfig:
+        if strategy not in ApplicationService.study_strategies():
+            raise ValueError("study requires a registered price-based strategy")
+        return ReplayConfig(
+            fee_bps=fee_bps, slippage_bps=slippage_bps,
+            decision_frequency="WEEKLY" if strategy.startswith("weekly_") else "DAILY",
+        )
+
+    @staticmethod
+    def _study_batches(scan: ScanReport) -> dict[str, DataBatch]:
+        batches = {}
+        for symbol, raw in scan.source_batches.items():
+            try:
+                batches[symbol] = DataBatch.model_validate(raw)
+            except ValueError:
+                if symbol not in scan.exclusions and symbol not in ("SPY", "QQQM"):
+                    raise
+                batches[symbol] = DataBatch(status=Status.INVALID_DATA, evidence=[])
+        verify(scan)
+        return batches
+
+    def _study_scan(self, study: dict[str, Any]) -> ScanReport:
+        report = self.store.get(study["run_id"])
+        if (report is None or report.cutoff.isoformat() != study["cutoff"]
+                or report.universe_symbols != study["universe"]):
+            raise ValueError("inconsistent scan and study snapshot")
+        return report
+
+    def research_scenario(
+        self, run_id: str, strategy: str | None = None, fee_bps: float | None = None,
+        slippage_bps: float | None = None,
+    ) -> dict[str, Any]:
+        """Run a local counterfactual against the original universe without persisting any new signals."""
+        from alphamosaic.core.agent_evidence import scenario_comparison
+
+        if strategy is not None:
+            strategy = strategy.lower()
+        if ((strategy is not None and strategy not in self.study_strategies())
+                or any(value is not None and not 0 <= value <= 1000 for value in (fee_bps, slippage_bps))):
+            return {"status": "INVALID_INPUT", "diagnostics": ["price strategy and 0..1000 bps required"]}
+        study = self.study_report(run_id)
+        if study.get("status") == "NO_REPORT":
+            return {"status": "MISSING", "run_id": run_id, "diagnostics": ["NO_REPORT"], "broker_enabled": False}
+        scan = self._study_scan(study)
+        batches = self._study_batches(scan)
+        original = study["parameters"]
+        updated = {
+            **original,
+            "strategy": original["strategy"] if strategy is None else strategy,
+            "fee_bps": original["fee_bps"] if fee_bps is None else fee_bps,
+            "slippage_bps": original["slippage_bps"] if slippage_bps is None else slippage_bps,
+        }
+
+        def replay(params: dict[str, Any]) -> dict[str, Any]:
+            config = self._study_config(params["strategy"], params["fee_bps"], params["slippage_bps"])
+            evaluation = self._replay(scan.universe_symbols, batches, scan.cutoff, params["strategy"],
+                                      config, True, False, time.monotonic())
+            evaluation.get("result", {}).pop("replay", None)
+            return evaluation
+
+        baseline = study["strategy"] if study.get("version") == __version__ else replay(original)
+        alternative = replay(updated)
+        return scenario_comparison(study, baseline, alternative, updated, __version__)
+
+    def agent_study(
+        self, symbols: list[str] | None, *, limit: int, top: int, extended: bool,
+        freeze: bool, strategy: str, fee_bps: float, slippage_bps: float,
+    ) -> dict[str, Any]:
+        """Keep job receipts small. The complete study is held by the verified report store."""
+        service = self
+        if extended and not self._provider_injected:
+            service = ApplicationService(home=self.home, extended=True)
+        result = service.study(
+            symbols, limit=limit, top=top, freeze=freeze, strategy=strategy,
+            fee_bps=fee_bps, slippage_bps=slippage_bps,
+        )
+        return {key: result[key] for key in ("status", "run_id", "acceptance", "cutoff")}
+
+    def research_evidence(
+        self, run_id: str, section: str = "overview", symbol: str | None = None,
+    ) -> dict[str, Any]:
+        """Project a section only after checking every file in the matching study bundle."""
+        from alphamosaic.core.agent_evidence import project_evidence
+
+        study = self.study_report(run_id)
+        if study.get("status") == "NO_REPORT":
+            return {"status": "MISSING", "run_id": run_id, "section": section,
+                    "diagnostics": ["NO_REPORT"], "broker_enabled": False}
+        report = self._study_scan(study) if section in {"stock", "sources"} else None
+        return project_evidence(study, section, symbol, report)
 
     def latest_report(self) -> dict[str, Any]:
         report = self.store.latest()

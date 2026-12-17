@@ -4,7 +4,7 @@ import hmac
 import os
 import time
 from collections import defaultdict, deque
-from typing import Any
+from typing import Any, Literal
 
 from starlette.applications import Starlette
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -38,11 +38,13 @@ class SecurityMiddleware(BaseHTTPMiddleware):
         return await call_next(request)
 
 
-def create_remote_app(token: str | None = None, requests_per_minute: int = 60) -> Starlette:
+def create_remote_app(
+    token: str | None = None, requests_per_minute: int = 60, *, profile: Literal["full", "agent"] = "full",
+) -> Starlette:
     bearer = token or os.environ.get("ALPHAMOSAIC_MCP_TOKEN")
     if not bearer or len(bearer) < 16 or not bearer.isascii() or any(c.isspace() for c in bearer):
         raise ValueError("ALPHAMOSAIC_MCP_TOKEN must be supplied and at least 16 characters")
-    server = create_server()
+    server = create_server(profile=profile)
     app = server.streamable_http_app(
         streamable_http_path="/mcp", stateless_http=False, json_response=True, max_request_body_size=4 * 1024 * 1024,
         session_idle_timeout=1800, max_sessions=100,

@@ -5,7 +5,7 @@ import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 
 from mcp.server.mcpserver import MCPServer
 from mcp_types import ToolAnnotations
@@ -48,22 +48,152 @@ def _external_write(*, idempotent: bool = False) -> ToolAnnotations:
     return _annotations(idempotent, read_only=False, open_world=True)
 
 
-def create_server(service: ApplicationService | None = None) -> MCPServer:
+def create_server(
+    service: ApplicationService | None = None, *, profile: Literal["full", "agent"] = "full",
+) -> MCPServer:
+    if profile not in {"full", "agent"}:
+        raise ValueError("profile must be full or agent")
     application = service or ApplicationService()
     jobs = JobManager(home=application.home)
 
+    stopped = False
+    active_transports = 0
+
     @asynccontextmanager
     async def lifespan(server: MCPServer) -> AsyncIterator[None]:
+        nonlocal jobs, stopped, active_transports
+        if stopped:
+            jobs = JobManager(home=application.home)
+            stopped = False
+        active_transports += 1
         try:
             yield
         finally:
-            jobs.close()
+            active_transports -= 1
+            if not active_transports:
+                jobs.close()
+                stopped = True
 
     server = MCPServer(
         "AlphaMosaic",
         lifespan=lifespan,
-        instructions="Research-only financial intelligence. Sourced or missing values only; broker execution disabled.",
+        instructions=(
+            "Research only. Start one study, poll research_status, then reuse its run_id for evidence. "
+            "Cite evidence_refs. Missing values stay unknown. Historical replay is not forward performance. "
+            "Only freeze paper signals when explicitly requested. No broker execution."
+            if profile == "agent" else
+            "Research-only financial intelligence. Sourced or missing values only; broker execution disabled."
+        ),
     )
+
+    @server.tool(annotations=_local_write())
+    def cancel_queued_job(job_id: str) -> dict[str, Any]:
+        """Cancel work that has not started; running work cannot be force-cancelled."""
+        return jobs.cancel(job_id)
+
+    @server.tool(annotations=_local_read())
+    def get_signal_history(symbol: str | None = None) -> dict[str, Any]:
+        """Read frozen paper signal records, optionally filtered by ticker."""
+        return application.signal_history(symbol)
+
+    @server.tool(annotations=_local_read())
+    def get_forward_performance(symbol: str | None = None) -> dict[str, Any]:
+        """Read forward paper outcomes and pending sample counts."""
+        return application.forward_performance(symbol)
+
+    @server.tool(annotations=_external_write())
+    def evaluate_forward(signal_id: str) -> dict[str, Any]:
+        """Fetch provider observations and append outcomes for a frozen paper signal."""
+        return application.evaluate_forward(signal_id)
+
+    if profile == "agent":
+        @server.tool(annotations=_external_write())
+        def research_start(
+            symbols: list[str] | None = None, limit: int = 5, top: int = 3,
+            extended: bool = False, freeze: bool = False, strategy: str = "multi_factor",
+            fee_bps: float = 10, slippage_bps: float = 5,
+        ) -> dict[str, Any]:
+            """Start a study of 1..10 US tickers or omit symbols for discovery (limit 1..10). Return up to top (1..5) candidates. Extended requests longer history. Freeze paper signals only with explicit consent. Price strategies include multi_factor, momentum, trend, equal_weight and buy_and_hold. Costs are one-way basis points (0..1000)."""
+            if symbols is not None:
+                checked = _symbols(symbols, minimum=1, maximum=10)
+                if isinstance(checked, dict):
+                    return {"status": "INVALID_INPUT", "diagnostics": ["expected 1..10 valid US tickers"]}
+                symbols = checked
+            if not (1 <= limit <= 10 and 1 <= top <= 5 and 0 <= fee_bps <= 1000 and 0 <= slippage_bps <= 1000):
+                return {"status": "INVALID_INPUT", "diagnostics": ["study bounds exceeded"]}
+            strategy = strategy.lower()
+            available = application.study_strategies()
+            if strategy not in available:
+                return {"status": "INVALID_INPUT", "diagnostics": ["price strategy required"],
+                        "available": sorted(available)}
+            key = repr(("agent", symbols, limit, top, extended, freeze, strategy, fee_bps, slippage_bps))
+            try:
+                job_id = jobs.submit(lambda: application.agent_study(
+                    symbols, limit=limit, top=top, extended=extended, freeze=freeze,
+                    strategy=strategy, fee_bps=fee_bps, slippage_bps=slippage_bps,
+                ), key=key)
+            except ValueError:
+                return {"status": "BUSY", "diagnostics": ["job capacity reached"]}
+            return {"status": "QUEUED", "job_id": job_id}
+
+        @server.tool(annotations=_local_read())
+        async def research_status(job_id: str) -> dict[str, Any]:
+            """Poll QUEUED or RUNNING. READY or DEGRADED with run_id enables research_evidence. Other states are terminal."""
+            if not re.fullmatch("[a-f0-9]{32}", job_id):
+                return {"status": "INVALID_INPUT", "diagnostics": ["invalid job id"]}
+            state = await asyncio.to_thread(jobs.status, job_id)
+            receipt = {k: state[k] for k in ("job_id", "status", "persistence_error") if k in state}
+            result = state.get("result")
+            if isinstance(result, dict) and all(k in result for k in ("run_id", "status", "acceptance", "cutoff")):
+                receipt.update(run_id=result["run_id"], study_status=result["status"],
+                               acceptance=result["acceptance"], cutoff=result["cutoff"])
+            elif state.get("diagnostics"):
+                receipt["diagnostics"] = [str(item)[:128] for item in state["diagnostics"][:3]]
+            elif state["status"] in {"READY", "DEGRADED"}:
+                receipt.update(status="FAILED", diagnostics=["not a research study"])
+            return receipt
+
+        @server.tool(annotations=_local_read())
+        async def research_evidence(
+            run_id: str,
+            section: Literal["overview", "stock", "portfolio", "strategy", "sources"] = "overview",
+            symbol: str | None = None,
+        ) -> dict[str, Any]:
+            """Read one verified section from a completed study without fetching data. Supply symbol for stock, optionally for sources. Cite run_id and evidence_refs. Ratios are fractions."""
+            if not re.fullmatch("[a-f0-9]{32}", run_id):
+                return {"status": "INVALID_INPUT", "diagnostics": ["invalid run id"]}
+            if symbol is not None:
+                symbol = symbol.strip().upper()
+                if not _SYMBOL.fullmatch(symbol) or section not in {"stock", "sources"}:
+                    return {"status": "INVALID_INPUT", "diagnostics": ["symbol only for stock or sources"]}
+            elif section == "stock":
+                return {"status": "INVALID_INPUT", "diagnostics": ["stock requires symbol"]}
+            try:
+                return await asyncio.to_thread(application.research_evidence, run_id, section, symbol)
+            except (ValueError, OSError, KeyError, TypeError):
+                return {"status": "DEGRADED", "run_id": run_id, "section": section,
+                        "diagnostics": ["REPORT_VERIFICATION_FAILED"], "broker_enabled": False}
+
+        @server.tool(annotations=_local_read())
+        async def research_scenario(
+            run_id: str, strategy: str | None = None, fee_bps: float | None = None,
+            slippage_bps: float | None = None,
+        ) -> dict[str, Any]:
+            """Replay the same verified universe and cutoff with optional price strategy or one-way cost changes (0..1000 bps). Omitted inputs stay unchanged. Delta is scenario minus baseline. No fetch, report writes or paper signals."""
+            if not re.fullmatch("[a-f0-9]{32}", run_id):
+                return {"status": "INVALID_INPUT", "diagnostics": ["invalid run id"]}
+            try:
+                return await asyncio.to_thread(
+                    application.research_scenario, run_id, strategy, fee_bps, slippage_bps,
+                )
+            except (ValueError, OSError, KeyError, TypeError):
+                return {"status": "DEGRADED", "run_id": run_id, "broker_enabled": False,
+                        "diagnostics": ["SCENARIO_VERIFICATION_OR_REPLAY_FAILED"]}
+
+        from alphamosaic.mcp.agent import register_notes
+
+        register_notes(server, application)
+        return server
 
     @server.tool(annotations=_local_read())
     def system_status() -> dict[str, Any]:
@@ -142,11 +272,6 @@ def create_server(service: ApplicationService | None = None) -> MCPServer:
     def research_plan_report(plan_id: str) -> dict[str, Any]:
         """Read a saved research plan report by plan ID."""
         return application.research_plan_report(plan_id)
-
-    @server.tool(annotations=_local_write())
-    def cancel_queued_job(job_id: str) -> dict[str, Any]:
-        """Cancel work that has not started; running work cannot be force-cancelled."""
-        return jobs.cancel(job_id)
 
     @server.tool(annotations=_local_write())
     def run_research_experiment(config: ExperimentConfig) -> dict[str, Any]:
@@ -259,21 +384,6 @@ def create_server(service: ApplicationService | None = None) -> MCPServer:
             slippage_bps=slippage_bps,
             compare_analytics=compare_analytics,
         )
-
-    @server.tool(annotations=_local_read())
-    def get_signal_history(symbol: str | None = None) -> dict[str, Any]:
-        """Read frozen paper signal records, optionally filtered by ticker."""
-        return application.signal_history(symbol)
-
-    @server.tool(annotations=_local_read())
-    def get_forward_performance(symbol: str | None = None) -> dict[str, Any]:
-        """Read forward paper outcomes and pending sample counts."""
-        return application.forward_performance(symbol)
-
-    @server.tool(annotations=_external_write())
-    def evaluate_forward(signal_id: str) -> dict[str, Any]:
-        """Fetch provider observations and append outcomes for a frozen paper signal."""
-        return application.evaluate_forward(signal_id)
 
     @server.tool(annotations=_external_read())
     async def generate_investment_report(symbols: list[str], profile: str = "FAST") -> dict[str, Any]:

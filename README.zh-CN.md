@@ -1,12 +1,46 @@
-# AlphaMosaic 0.4.0
+# AlphaMosaic 0.5.0 · Agent 美股研究
 
-[English](README.md) · [中文使用说明](README.zh-CN.md) · [验收记录](CURRENT_STATE.md)
+[English](README.md) · [验收记录](CURRENT_STATE.md) · [原生 Skill](skills/alphamosaic/SKILL.md)
 
-输入一组美股代码，即可获取截至最近一个已收盘交易日的日线，查看候选排序、个股证据、组合风险和计入成本的策略重放。核心路径无需模型、密钥或券商账户。仅用于研究和纸面观察。
+直接在 Codex、Claude Code 或 OpenCode 里提问。宿主模型负责拆解问题、判断证据、查找反例和回答追问。AlphaMosaic 用本地 MCP 工具获取日线、计算因子、比较组合风险、回放策略并保留可复核的证据。沿用宿主已有的模型与计费方式。核心工具无需额外模型密钥、常驻服务、网页或独立客户端。
 
-## 第一次运行
+## 把 Skill 和 MCP 接到工作目录
 
-在项目目录执行以下命令。[uv](https://docs.astral.sh/uv/) 会根据项目配置使用 Python 3.12 并安装锁定依赖。
+准备好 [uv](https://docs.astral.sh/uv/)，进入想让 Agent 做研究的目录。在下面两种方式中任选一种，把路径换成下载的接入包或源码所在位置。
+
+```bash
+uv run --no-project --python 3.12 python /path/to/alphamosaic-agent-0.5.0.pyz --host all
+```
+
+```bash
+uv run --no-project --script /path/to/alpha-mosaic/install.py --host all
+```
+
+也可以在本仓库根目录执行 `uv run --no-project --script install.py --host all --project ../research`，然后用 IDE 打开 `../research`。只需要一个宿主时改成 `--host codex`、`--host claude` 或 `--host opencode`。首次接入会下载 Python 3.12 和锁定的基础依赖并试启动工具进程。此后由宿主启动和释放 stdio 进程。接入包和源码都可移走，保留 uv 和它的本地缓存即可。
+
+| 宿主 | Skill 路径 | MCP 配置 | 首次使用 |
+|---|---|---|---|
+| [Codex](https://developers.openai.com/codex/mcp/) | `.agents/skills/alphamosaic` | `.codex/config.toml` | 在已信任项目的新会话中输入 `$alphamosaic` |
+| [Claude Code](https://code.claude.com/docs/en/mcp) | `.claude/skills/alphamosaic` | `.mcp.json` | 确认项目 MCP 后输入 `/alphamosaic` |
+| [OpenCode](https://opencode.ai/docs/skills/) | 共用 `.agents/skills/alphamosaic` | `opencode.json` 或已有的 `opencode.jsonc` | 直接要求使用 alphamosaic，`opencode mcp list` 查看连接 |
+
+接入器只调整指定项目，保留已有的其他服务与注释。配置含本机绝对路径，请勿跨机器复制或提交。重复执行可升级，追加 `--remove` 可移除选定的接入项，保留研究数据。OpenCode 会依据已有配置或本机主版本选择格式，也支持 `--opencode-version 1` 和 [版本 2](https://opencode.ai/docs/mcp-servers/)。
+
+## 从一段对话开始
+
+> 比较 AAPL、MSFT、JPM 的强弱，指出哪只股票对等权组合风险贡献最大。用最近两年的日线检查策略扣费后能否跑赢 SPY，列出样本外反证。
+
+> 只用刚才那份行情，把单边滑点从 5 个基点提高到 10 个基点。结论有变化吗？
+
+> 保存我的研究论点、最有力的反例和失效条件。下次复盘时先找回这份报告。
+
+首次请求用 `research_start`，长任务用 `research_status` 续查。`research_evidence` 按需给出概览、个股、组合、策略、来源及 JSON 定位。情景追问用 `research_scenario` 固定原始股票池和截止日，避免重新请求行情。对话可以使用宿主原有的检索与子 Agent 能力核查财报、公告及因果解释。宿主生成的笔记始终为 `MODEL_INFERENCE`，与行情和排名分开保存。只有用户明确要求才冻结前向观察。
+
+同一工作目录的三个宿主可以共享历史。接入输出的 `research_home` 指向 `~/.alphamosaic/ide/workspaces/<标识>/research`。用 `research_recall` 查最近八份通过校验的报告或按编号读取笔记。不同项目分开保存。移动工作目录会改变标识。旧 CLI 的配置与运行目录见下文。
+
+默认匿名日线最多 100 个交易日，不足 189 日时滚动分析显示 `BLOCKED`。要求滚动验证时，Skill 会选用扩展历史。三个标的加两个基准首次约需两至三分钟，具体取决于缓存和[数据源限额](https://getmarkethistory.com/docs/limits)。
+
+## 开发与兼容入口（可选）
 
 ```bash
 uv run --locked --no-dev alphamosaic study AAPL,MSFT,JPM
@@ -25,7 +59,7 @@ uv run --locked --extra terminal alphamosaic terminal
 也可在 Python 3.12 虚拟环境里安装本地构建产物。
 
 ```bash
-python -m pip install ./dist/alphamosaic-0.4.0-py3-none-any.whl
+python -m pip install ./dist/alphamosaic-0.5.0-py3-none-any.whl
 alphamosaic doctor
 alphamosaic analyze AAPL
 alphamosaic compare AAPL,MSFT,JPM
@@ -84,6 +118,8 @@ uv run --no-sync pytest -q -W error::RuntimeWarning
 uv run --no-sync python scripts/mcp_smoke.py
 uv lock --check
 uv build
+uv run --no-project --script install.py --build-bundle dist/alphamosaic-agent-0.5.0.pyz
+uv run --no-sync python scripts/verify_agent_hosts.py --bundle dist/alphamosaic-agent-0.5.0.pyz
 ```
 
 真实验收需显式执行 `uv run --no-sync python scripts/live_acceptance.py --live --home runtime/new-run`。每次指定全新目录。验收会请求公开行情，在本机启停临时认证服务，保存纸面观察、校验结果和运行耗时。离线用例中的 `FIXTURE` 仅验证软件行为。参阅[架构](ARCHITECTURE.md)、[贡献](CONTRIBUTING.md)和[安全说明](SECURITY.md)。

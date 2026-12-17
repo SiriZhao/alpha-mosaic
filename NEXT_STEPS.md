@@ -1,9 +1,9 @@
-# 下一步 · 0.4.0 · 2026-12-17
+# 下一步 · 0.5.0 · 2026-12-17
 
-1. 用 `alphamosaic forward-status` 查看已冻结的研究信号，完整交易日到期后用 `forward-evaluate` 更新 T+5、T+20、T+60。首次验收没有成熟样本。不得把历史滚动窗口当作前向业绩。
-2. 需要基本面时，按 [SEC 访问说明](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data) 配置真实的 `ALPHAMOSAIC_SEC_USER_AGENT`，复核财报披露日、单位和缺失项。OpenBB/Nasdaq、Danelfin 和外部模型按各自许可与凭据单独实测，保留无权限和失败结果。
-3. 在具备权限的 ChatGPT 工作区验证端点认证、工具发现、研究任务和报告回读。当前 stdio 和认证 HTTP 只在本地验证。接入前检查数据许可和会话隔离。
-4. 对需要严格时点结论的研究补齐历史成分、退市与公司行为，再用独立留出数据验证。当前股价重放没有这些资格。
-5. 若要发布，先核对远端身份、分支和授权，再对拟发布提交执行远程 CI（包括 macOS）。本次为本地交付，未创建远程分支、标签或 Release。
+1. 在各自已授权、使用常用模型的真实客户端会话中，分别验证自然语言自动选用、显式调用、检索来源和长期复盘。使用 [原生 Skill 行为用例](tests/test_native_skill.py) 中的正反例，记录宿主版本与模型。当前协议测试没有发送模型提示，独立 Codex 子任务采用显式加载。
+2. 以 OpenCode 2 实际 CLI 复测新版配置。目前安装器已有两种格式的合并和移除测试，真实验收版本为 1.19.6。发布之前另验 macOS 和远端 CI。
+3. 需要基本面时依照 [SEC 访问说明](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data) 配置真实联系信息，检查披露日、单位和缺失字段。付费模型、Danelfin、OpenBB/Nasdaq 和 ChatGPT 远程工作区按权限分别验收。它们均不阻塞原生 Skill 的基础研究。
+4. 新增前向样本需等到真实交易日到期。对历史成分、退市、分红和复权做独立验证。情景工具展示逐窗收益和跨窗成本合计，定位具体成交差异仍需逐笔重放。
+5. 本地交付尚未发布。远程发布时核对仓库身份与授权，并针对拟发布提交执行 CI。
 
-复跑入口见 [中文说明](README.zh-CN.md)。每次在线验收使用新的本地输出目录，避免把昨日缓存当作冷启动结果。
+[中文接入说明](README.zh-CN.md) · [当前验收](CURRENT_STATE.md)

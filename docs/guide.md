@@ -51,6 +51,15 @@ uv run --locked --extra terminal alphamosaic terminal
 
 Open [localhost](http://127.0.0.1:8501) and select Market Study. You can launch a new study or verify and reload a saved ID. The research view and Markdown reports use Chinese labels. JSON field names are in English.
 
+### Compare strategies on a saved study
+
+```bash
+uv run --locked --no-dev alphamosaic study-scenario RUN_ID --strategy diversified_tilt
+uv run --locked --no-dev alphamosaic study-scenario RUN_ID --strategy diversified_tilt --fee-bps 10 --slippage-bps 20
+```
+
+Use a saved run ID. Both this command and MCP `research_scenario` verify and reuse the original data offline. They leave the study and forward signals unchanged. The default remains `multi_factor`. The optional `diversified_tilt` adjusts an equal-weight core using prior trend, short reversal and downside deviation. Inspect `scenario.walk_forward.benchmark_consistency` and `same_universe_control` together. Negative `strategy_minus_passive` means the active strategy trailed a buy-and-hold replay with the same costs. See the [historical study and evidence limits (Chinese)](reference/quant-study.md).
+
 To install a local build in a fresh Python 3.12 virtual environment, use the wheel directly.
 
 ```bash

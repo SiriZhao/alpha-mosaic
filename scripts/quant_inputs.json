@@ -1,0 +1,130 @@
+{
+  "10_Industry_Portfolios_Daily_CSV.zip": {
+    "retrieved_at": "2026-12-17T14:41:46.151816+00:00",
+    "sha256": "2726b844b8097e5622b53c6701987509f729e4ce6d74230bb0c4f62e74c00231"
+  },
+  "6_Portfolios_2x3_daily_CSV.zip": {
+    "retrieved_at": "2026-12-17T14:42:06.898089+00:00",
+    "sha256": "4cd6e9aa63b90556353ef8c4993358d8962e0c64bd478795a0374cec838e533f"
+  },
+  "6_Portfolios_ME_OP_2x3_daily_CSV.zip": {
+    "retrieved_at": "2026-12-17T14:42:14.522055+00:00",
+    "sha256": "c943f74e6d878d0b425b34f7c569aec1ac45a7d41da22f14b805ba7e2842d063"
+  },
+  "6_Portfolios_ME_Prior_12_2_Daily_CSV.zip": {
+    "retrieved_at": "2026-12-17T14:42:09.771606+00:00",
+    "sha256": "fa38cd737ecf547e0864bbae3e963c29cde30d3ae354da736adc57ec4a766ded"
+  },
+  "Asia_Pacific_ex_Japan_3_Factors_Daily_CSV.zip": {
+    "retrieved_at": "2026-12-17T14:51:50.473894+00:00",
+    "sha256": "e71c898121e10e125f2d523456ec21ed98aeb3545505b19f32cc71e93c8ff67c"
+  },
+  "Asia_Pacific_ex_Japan_6_Portfolios_ME_BE-ME_daily_CSV.zip": {
+    "retrieved_at": "2026-12-17T14:51:52.470174+00:00",
+    "sha256": "157b3f5d686c2f746f20f32c8447442f7f41eb4f890a0a049f778ff23c962538"
+  },
+  "Asia_Pacific_ex_Japan_6_Portfolios_ME_OP_Daily_CSV.zip": {
+    "retrieved_at": "2026-12-17T14:51:54.443280+00:00",
+    "sha256": "06d70b6ee56d1a56780f411e482cfdbb0c84f1f19ed13c01d623878def925044"
+  },
+  "Asia_Pacific_ex_Japan_6_Portfolios_ME_Prior_250_20_daily_CSV.zip": {
+    "retrieved_at": "2026-12-17T14:51:56.404128+00:00",
+    "sha256": "58f5d99925265fea0da0148547cb36bb606e26b10dc8fdfa4189c7d9e252f208"
+  },
+  "Europe_3_Factors_Daily_CSV.zip": {
+    "retrieved_at": "2026-12-17T14:51:29.901629+00:00",
+    "sha256": "23542b0392a94b3307081d4f087a8d018cec410c5d623c8939990fb02edfe414"
+  },
+  "Europe_6_Portfolios_ME_BE-ME_daily_CSV.zip": {
+    "retrieved_at": "2026-12-17T14:51:31.882619+00:00",
+    "sha256": "9cd2650621d4b705a23c55eb23ca49f4ff5b4cd879e99fbbba230ee49b221c31"
+  },
+  "Europe_6_Portfolios_ME_OP_Daily_CSV.zip": {
+    "retrieved_at": "2026-12-17T14:51:37.771153+00:00",
+    "sha256": "13ed4cd036908d32d9dc2e195128c267459cbc810ce183b0e3d548ae85710657"
+  },
+  "Europe_6_Portfolios_ME_Prior_250_20_daily_CSV.zip": {
+    "retrieved_at": "2026-12-17T14:51:39.900688+00:00",
+    "sha256": "cf714f1c18545612277e07870f6110398dc1cd94a0450430c6aaf87e80cf4f0d"
+  },
+  "F-F_Research_Data_Factors_daily_CSV.zip": {
+    "retrieved_at": "2026-12-17T14:41:48.113653+00:00",
+    "sha256": "22ddbe90cb8a14084074524f6c5c2b7d64f79ae31c7575143cefc0e68e0199fa"
+  },
+  "Japan_3_Factors_Daily_CSV.zip": {
+    "retrieved_at": "2026-12-17T14:51:41.406298+00:00",
+    "sha256": "7088408ba38e3fb63f685c10c125aa55d4cb5d7afea37a2890f7dad9c9505190"
+  },
+  "Japan_6_Portfolios_ME_BE-ME_daily_CSV.zip": {
+    "retrieved_at": "2026-12-17T14:51:44.309443+00:00",
+    "sha256": "48ee005db922b826b56e3c5c87deeaa95abb641856357ae6f89dd836cffa9cd7"
+  },
+  "Japan_6_Portfolios_ME_OP_Daily_CSV.zip": {
+    "retrieved_at": "2026-12-17T14:51:46.240620+00:00",
+    "sha256": "96de2ae9dd38ca247605384c08ed437c1a03c7f7f0a7aad04a65df00f48193cb"
+  },
+  "Japan_6_Portfolios_ME_Prior_250_20_daily_CSV.zip": {
+    "retrieved_at": "2026-12-17T14:51:48.979230+00:00",
+    "sha256": "fe06685f12a97e2fd5660f05c64be97fc6856e877c9c230bbaa61b3c07e5ebd2"
+  },
+  "MTUM.xls": {
+    "retrieved_at": "2026-12-17T15:00:25.838857+00:00",
+    "sha256": "dcefd6c0a646d24dfe25a53b239ccea96ee0b9e58de4cc8c834599dc71e56a4a"
+  },
+  "QUAL.xls": {
+    "retrieved_at": "2026-12-17T15:00:28.411379+00:00",
+    "sha256": "d284e0e61469b468c0ffa54b15b676f00fcbbeed9e39a892bd1f115fb24de83b"
+  },
+  "VLUE.xls": {
+    "retrieved_at": "2026-12-17T15:00:23.907786+00:00",
+    "sha256": "6e7b442dc8c85340bb6e8710c993de9b442af43dba3fc611f1f2b8ce60d1009b"
+  },
+  "distributions.xlsx": {
+    "retrieved_at": "2026-12-17T14:43:22.188200+00:00",
+    "sha256": "f39f439f139cece7f419f51f7b0be3adeff23c3e3ff562cc2501b936b5b61875"
+  },
+  "spy.xlsx": {
+    "retrieved_at": "2026-12-17T14:42:34.428384+00:00",
+    "sha256": "79e58db572ade8f4a72d39bf6de41d0cc2ecb882935ff7498e6d4ca89c7f14cd"
+  },
+  "xlb.xlsx": {
+    "retrieved_at": "2026-12-17T14:43:02.030866+00:00",
+    "sha256": "efb7bc82d8757afcec32952065bf4b7bf19f1052f8cdee38ca65ff8bde9abda2"
+  },
+  "xle.xlsx": {
+    "retrieved_at": "2026-12-17T14:42:59.792257+00:00",
+    "sha256": "d27a9377a0ead87b864c7e7811882c2c71cd39cbc4f56ada02b70b1029a262bc"
+  },
+  "xlf.xlsx": {
+    "retrieved_at": "2026-12-17T14:43:01.115001+00:00",
+    "sha256": "c8d67c4e5590abe3d9f5ff6a4d1abea47c6e164d2d2b618f51150a0bafdd0794"
+  },
+  "xli.xlsx": {
+    "retrieved_at": "2026-12-17T14:43:01.729169+00:00",
+    "sha256": "020c87ef1be4d82a7574a50eab1420f278e250da13d1c44be6dbe3f3776617cc"
+  },
+  "xlk.xlsx": {
+    "retrieved_at": "2026-12-17T14:42:34.828363+00:00",
+    "sha256": "b172162418f027470957f05422310a0447e6f63ffe930c63c78b6c729c282224"
+  },
+  "xlp.xlsx": {
+    "retrieved_at": "2026-12-17T14:42:59.470560+00:00",
+    "sha256": "690571e43e2888ccee4ca960765af9b523917d5ff52bd9079f4057d721a978f3"
+  },
+  "xlre.xlsx": {
+    "retrieved_at": "2026-12-17T14:44:14.955079+00:00",
+    "sha256": "0c17f26e6aecf05a589fd7d5b62cb44c0ed7bbddb1eb0214b2008de1a1bdf48b"
+  },
+  "xlu.xlsx": {
+    "retrieved_at": "2026-12-17T14:43:02.310902+00:00",
+    "sha256": "8f15c6f1a346dde8e98bcde8cf2e8fa4376912eea79971efc63bd5dce8c19fa6"
+  },
+  "xlv.xlsx": {
+    "retrieved_at": "2026-12-17T14:43:01.421013+00:00",
+    "sha256": "19a3a0051a804de720cb8b15f0e117ec3367241fe772041c24c5686ac5bf95c6"
+  },
+  "xly.xlsx": {
+    "retrieved_at": "2026-12-17T14:42:59.023999+00:00",
+    "sha256": "c1db7158f1d7b5d89b37dd076add0d17acdc1f1cd697a89e710c436c0a1da62a"
+  }
+}

@@ -54,6 +54,17 @@ uv run --locked --extra terminal alphamosaic terminal
 
 把 `RUN_ID` 换成上次返回的编号。终端位于 [本机 8501 端口](http://127.0.0.1:8501)，进入「市场研究」后可新建研究或读取已有编号。`--freeze` 仅冻结证据充分、有方向且没有冲突的观察信号。使用 `forward-status` 查看编号，再用 `forward-evaluate SIGNAL_ID` 观察后续交易日。没有新收盘价时返回 `PENDING`。
 
+### 用同一份报告比较策略
+
+```bash
+uv run --locked --no-dev alphamosaic study-scenario RUN_ID --strategy diversified_tilt
+uv run --locked --no-dev alphamosaic study-scenario RUN_ID --strategy diversified_tilt --fee-bps 10 --slippage-bps 20
+```
+
+这里的 `RUN_ID` 是已保存的研究编号。命令先校验文件，再按原股票池、截止时间和行情离线回放，不写入原报告，也不冻结信号。也可通过 MCP 的 `research_scenario` 进行同样的比较。默认策略仍为 `multi_factor`。新候选 `diversified_tilt` 以等权为基础，按中期走势、短期反转和下行风险有限调整权重。
+
+在 `scenario.walk_forward` 下查看 `benchmark_consistency` 的同窗胜负及 `same_universe_control` 的同池买入持有对照。负的 `strategy_minus_passive` 表示当期主动规则跑输了同成本被动持有。少于 20 个 63 日窗口时仅报告描述性结果。详见[方法、实测与限制](reference/quant-study.md)。
+
 也可在 Python 3.12 虚拟环境里安装本地构建产物。
 
 ```bash

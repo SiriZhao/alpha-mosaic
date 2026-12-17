@@ -1,3 +1,17 @@
+# 量化研究候选 · 2026-12-17
+
+基于本地 `origin/main` 的 `c9d09401cba9453a5cccca06515bb2aae2a0b560`，分支 `codex/quant-research-20261217`。保留 0.5.0 包版本，下面是本地候选的验证记录，不替换已发布版本。详见[研究报告](docs/reference/quant-study.md)、[完整汇总](docs/reference/quant-summary.csv)及[待验证事项](NEXT_STEPS.md)。
+
+**收益目标未通过。** `diversified_tilt` 作为可选策略接入原引擎。默认仍为 `multi_factor`。原三股 5 个重置窗口中，两者分别为 27.12% 和 6.85%，SPY 为 28.04%，同池等权买入持有为 28.91%。新方案赢 3 窗。2015–2025 年，行业基金和风格基金两组长样本中的候选年化为 11.07%、12.50%，均低于 SPY 的 13.46%。缺少完整历史时点认证和独立前向证据，保留 `NO_DEMONSTRATED_ALPHA`，未冻结新观察，未连接券商。
+
+- 32 个输入文件按 SHA-256 固定，19 组数据、30 个分期、411 行对照与探索。重复运行逐项一致。另一套按持仓金额和二分法求成本的本地核算复验 6 组 ETF 候选结果，另核对 60 组等权买入持有和 240 组逐窗统计。均为历史重建，原始行情不入库。
+- Python 3.12.14、uv 锁检查、全部可选依赖、Ruff、Pyright、技能、插件、文档与本地 MCP 验证通过。全套 pytest **602 通过，2 跳过**，跳过项为需显式启用的 Yahoo 和 Market History 联网测试。独立工作树下的 `runtime/quant-17/regression2` 保留测试结果。
+- 干净基础 wheel 安装及依赖检查通过。运行 `verify_wheel.py` 的离线合成验收为 `FIXTURE`。独立进程的完整 MCP 有 39 个工具，精简 MCP 有 10 个，协议 2025-11-25。精简 MCP 和 CLI 对已校验的原始研究副本返回相同的真实历史情景。接入包在临时 Codex 目录完成握手。模型自动调用、GitHub CI 和远程发布未运行。
+- 本地候选 wheel SHA-256 为 `353272b96192adb9047c66290ed992acd59781b23affe8593291a2d416caaae5`，接入包为 `8a2bfead9c8125621c593c344620ed4ef19eb401089a4a026ded68317a850238`。接入包内 wheel 与单独构建的 wheel 完全相同。
+- 本地历史研究 `runtime/quant-studies/dc2a2b60e04948d8a36648fa82c7e089/index.html` 支持两个成本档、三个样本与四个策略，已用无头 Chrome 验证两种尺寸下共 48 个组合。三股复算见 `runtime/quant-studies/612f91e937e043cc93167cd6c14330f2/snapshot.json`。两者只保存在研究工作树。
+
+---
+
 # AlphaMosaic 0.5.0 · 宿主集成验收 · 2026-12-17
 
 [接入说明](README.zh-CN.md) · [原生 Skill](skills/alphamosaic/SKILL.md) · [实测数据](docs/evidence/20261217-v050-5cea2b9b/acceptance.json) · [尚待验证](NEXT_STEPS.md)

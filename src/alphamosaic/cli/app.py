@@ -373,6 +373,8 @@ def study(
             "metrics": result.get("metrics"), "benchmark_status": result.get("benchmark_status"),
             "walk_forward_status": walk.get("status"), "folds": len(walk.get("folds", [])),
             "out_of_sample_metrics": walk.get("pooled_metrics"),
+            "benchmark_consistency": walk.get("benchmark_consistency"),
+            "same_universe_control": walk.get("same_universe_control"),
             "diagnostics": study["strategy"].get("diagnostics", []),
             "provider_failures": study["strategy"].get("provider_failures", {}),
             "frozen_signal_ids": study["frozen_signal_ids"],
@@ -391,6 +393,23 @@ def study_report(run_id: str) -> None:
         raise typer.BadParameter(str(exc)) from exc
     output(result)
     if result["status"] == "NO_REPORT":
+        raise typer.Exit(2)
+
+
+@app.command("study-scenario")
+def study_scenario(
+    run_id: str,
+    strategy: str | None = typer.Option(None, help="Price strategy, e.g. diversified_tilt."),
+    fee_bps: float | None = typer.Option(None, min=0, max=1000),
+    slippage_bps: float | None = typer.Option(None, min=0, max=1000),
+) -> None:
+    """Compare an alternative with the saved study on exactly the same data, offline."""
+    try:
+        result = ApplicationService().research_scenario(run_id, strategy, fee_bps, slippage_bps)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise typer.BadParameter("Study verification or replay failed") from exc
+    output(result)
+    if result["status"] != "READY":
         raise typer.Exit(2)
 
 

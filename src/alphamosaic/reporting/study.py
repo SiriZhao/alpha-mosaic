@@ -59,7 +59,27 @@ def render_study(study: dict[str, Any]) -> str:
         if walk.get("reason"):
             lines.append(f"样本不足或不可用 · {walk['reason']}。完整滚动验证至少需要 189 个交易日。")
         for symbol, values in result["benchmarks"].items():
-            lines.append(f"- {symbol} 同期无摩擦价格收益 {_pct(values['return'])}，策略超额 {_pct(values['excess_return'])}。")
+            lines.append(f"- {symbol} 完整时段无摩擦价格收益 {_pct(values['return'])}，策略超额 {_pct(values['excess_return'])}。")
+        control = walk.get("same_universe_control", {})
+        if control.get("status") == "COMPUTED":
+            lines.append(
+                f"- 同池等权买入持有按相同成本和窗口重置，复合净收益 {_pct(control['pooled_return'])}，"
+                f"策略相对它的收益差为 {_pct(control['strategy_minus_passive'])}。"
+            )
+        elif control:
+            lines.append(f"- 同池买入持有对照不可用 · {control['status']}。")
+        for symbol, paired in walk.get("benchmark_consistency", {}).items():
+            if paired["status"] == "INCOMPLETE_PAIRS":
+                lines.append(f"- {symbol} 仅有 {paired['covered']}/{paired['windows']} 窗可比，不计算胜率。")
+                continue
+            interval = paired["mean_excess_block_ci95"]
+            bounds = (f"均值的 95% 分块重采样区间为 {_pct(interval[0])} 至 {_pct(interval[1])}。"
+                      if interval else "区间估计要求有成交且至少有 20 个完整 63 日窗口。")
+            lines.append(
+                f"- 滚动样本外相对 {symbol} 严格胜出 {paired['wins']}/{paired['windows']} 窗，"
+                f"平均超额 {_pct(paired['mean_excess'])}，最差超额 {_pct(paired['worst_excess'])}。"
+                f"{bounds} 历史筛查结果 `{paired['status']}`。"
+            )
         lines.extend(["", "详见 [重放台账](replay.json) 和 [研究数据](study.json)。"])
     else:
         lines.append("评价未完成 · " + " / ".join(strategy.get("diagnostics", [])))

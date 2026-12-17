@@ -6,6 +6,7 @@ from typing import Literal, Protocol, cast
 import numpy as np
 
 from alphamosaic.backtesting.models import DatedSignal, ReplayConfig, TargetAllocation
+from alphamosaic.backtesting.tilts import diversified_weights, multi_factor_weights
 from alphamosaic.backtesting.weekly_strategy import WeeklyBaselineStrategy
 from alphamosaic.core.contracts import HistoricalBar
 from alphamosaic.portfolio.construction import constrain_weights, inverse_volatility
@@ -27,6 +28,7 @@ STRATEGIES = {
     "trend": "SMA20 > SMA60 and close > SMA60; equal weight",
     "quality": "Positive sourced PIT ROE quality signal; rank and equal weight",
     "value": "Positive sourced PIT earnings yield; rank and equal weight",
+    "diversified_tilt": "Equal core with bounded midrank tilts to prior trend, five-day reversal and lower downside deviation; equal warmup when all names fit",
     "multi_factor": "Positive momentum filter, weights proportional to mean midranks of momentum, trend and lower volatility",
     "ai_rating": "Sourced PIT AI rating >=7/10; no reconstruction of past ratings",
     "signal_consensus": "Positive sourced PIT consensus; no LLM promotion",
@@ -59,6 +61,18 @@ class BaselineStrategy:
         at: datetime,
         config: ReplayConfig,
     ) -> TargetAllocation:
+        if self.name in {"diversified_tilt", "multi_factor"}:
+            length = max(60, config.lookback + 1)
+            closes = {
+                s: [bar.close for bar in bars[-length:]]
+                for s, bars in history.items()
+            }
+            weights = (
+                diversified_weights(closes, config)
+                if self.name == "diversified_tilt"
+                else multi_factor_weights(closes, config, self.ablate)
+            )
+            return TargetAllocation(decision_at=at, weights=weights)
         if self.name == "ensemble":
             sleeves = [
                 BaselineStrategy(name).allocation(history, signals, at, config)
@@ -74,7 +88,6 @@ class BaselineStrategy:
             weights, _ = constrain_weights({s: combined[s] for s in selected}, config)
             return TargetAllocation(decision_at=at, weights=weights)
         scores: dict[str, float] = {}
-        rows: dict[str, dict[str, float]] = {}
         evidence: list[str] = []
         required = {
             "quality": "quality",
@@ -114,8 +127,6 @@ class BaselineStrategy:
                 needed = 20
             elif self.name == "trend":
                 needed = 60
-            elif self.name == "multi_factor":
-                needed = max(60, needed)
             if len(prices) < needed:
                 continue
             if self.name == "mean_reversion":
@@ -136,32 +147,14 @@ class BaselineStrategy:
                 and momentum > 0
             ):
                 scores[symbol] = momentum
-            elif self.name == "multi_factor" and momentum > 0:
-                trend = float(np.mean(prices[-20:]) / np.mean(prices[-60:]) - 1)
-                rows[symbol] = {"momentum": momentum, "trend": trend, "volatility": -volatility}
             elif self.name == "risk_adjusted_momentum" and momentum > 0 and volatility > 0:
                 scores[symbol] = momentum / volatility
             elif self.name in {"low_volatility", "volatility_targeting"} and volatility > 0:
                 scores[symbol] = 1 / volatility
-        if rows:
-            # Fixed ranks, no fitted weights or best-result selection.
-            names = [name for name in ("momentum", "trend", "volatility") if name != self.ablate]
-            for symbol, row in rows.items():
-                ranks = []
-                for name in names:
-                    values = [item[name] for item in rows.values()]
-                    below = sum(value < row[name] for value in values)
-                    tied = sum(value == row[name] for value in values)
-                    ranks.append(below + (tied + 1) / 2)
-                scores[symbol] = sum(ranks) / len(ranks)
         selected = sorted(scores, key=lambda s: (-scores[s], s))[: config.max_positions]
         if self.name == "cross_sectional_momentum":
             selected = selected[: max(1, (len(history) + 1) // 2)]
         weights = {s: 1 / len(selected) for s in selected}
-        if self.name == "multi_factor" and selected:
-            # Equal allocation erased every rank whenever the position cap did not bind.
-            total = sum(scores[s] for s in selected)
-            weights = {s: scores[s] / total for s in selected}
         if self.name == "low_volatility":
             weights = inverse_volatility({s: 1 / scores[s] for s in selected})
         if self.name == "volatility_targeting" and selected:

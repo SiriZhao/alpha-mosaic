@@ -10,6 +10,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from alphamosaic.core.contracts import DataBatch, ScanReport
 from alphamosaic.data.validation import validate_batch
+from alphamosaic.evaluation.consistency import paired_consistency
 from alphamosaic.factors.engine import FactorEngine
 
 Record = dict[str, Any]
@@ -147,7 +148,9 @@ def _strategy(study: Record, refs: list[str]) -> Record:
             **_pick(walk, "status", "reason", "in_sample", "observations", "pooled_metrics",
                     "folds_with_fills", "unscored_trailing_sessions", "benchmark_folds_covered",
                     "limitations"),
+            "benchmark_consistency": _compact_consistency(walk),
             "pooled_benchmarks": _comparisons(walk.get("pooled_benchmarks", {})),
+            **_control(walk),
             "fold_count": len(windows),
             "folds": [{
                 **_pick(fold, "test_start", "test_end", "fills", "observations", "total_execution_cost_usd"),
@@ -266,6 +269,37 @@ def _paired_folds(left: Record, right: Record) -> list[Record] | None:
     return out
 
 
+def _compact_consistency(walk: Record) -> Record:
+    """Derive comparisons for old studies without mutating the signed snapshot."""
+    pairs = walk.get("benchmark_consistency")
+    folds = walk.get("folds", [])
+    if pairs is None and folds:
+        sizes = {f["observations"] for f in folds}
+        if len(sizes) != 1:
+            return {}
+        pairs = {
+            symbol: paired_consistency(
+                [f["metrics"]["return"] for f in folds],
+                [_benchmark_returns(f).get(symbol) for f in folds],
+                folds[0]["observations"],
+                traded=any(f["fills"] for f in folds),
+            )
+            for symbol in walk.get("benchmark_folds_covered", {})
+        }
+    return {
+        name: _pick(row, "status", "windows", "covered", "wins", "mean_excess", "worst_excess")
+        for name, row in (pairs or {}).items()
+    }
+
+
+def _control(walk: Record) -> Record:
+    if "same_universe_control" not in walk:
+        return {}
+    return {"same_universe_control": _pick(
+        walk["same_universe_control"], "status", "strategy", "pooled_return", "strategy_minus_passive",
+    )}
+
+
 def _scenario_metrics(evaluation: Record, parameters: Record) -> Record:
     result = evaluation.get("result", {})
     walk = result.get("walk_forward", {})
@@ -279,6 +313,8 @@ def _scenario_metrics(evaluation: Record, parameters: Record) -> Record:
         "fill_count": result.get("fill_count"), "observations": result.get("observations"),
         "walk_forward": {
             **_pick(walk, "status", "reason", "observations", "folds_with_fills", "unscored_trailing_sessions"),
+            "benchmark_consistency": _compact_consistency(walk),
+            **_control(walk),
             **_window_totals(walk.get("folds", [])),
             "fold_count": len(walk.get("folds", [])),
             "pooled_metrics": _pick(walk["pooled_metrics"], *_METRICS) if walk.get("pooled_metrics") else None,

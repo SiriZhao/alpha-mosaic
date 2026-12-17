@@ -113,7 +113,7 @@ def create_server(
             extended: bool = False, freeze: bool = False, strategy: str = "multi_factor",
             fee_bps: float = 10, slippage_bps: float = 5,
         ) -> dict[str, Any]:
-            """Start a study of 1..10 US tickers or omit symbols for discovery (limit 1..10). Return up to top (1..5) candidates. Extended requests longer history. Freeze paper signals only with explicit consent. Price strategies include multi_factor, momentum, trend, equal_weight and buy_and_hold. Costs are one-way basis points (0..1000)."""
+            """Start a study of 1..10 US tickers or omit symbols for discovery (limit 1..10). Return up to top (1..5) candidates. Extended requests longer history. Freeze paper signals only with explicit consent. Price strategies include multi_factor, diversified_tilt, momentum, trend, equal_weight and buy_and_hold. Costs are one-way basis points (0..1000)."""
             if symbols is not None:
                 checked = _symbols(symbols, minimum=1, maximum=10)
                 if isinstance(checked, dict):

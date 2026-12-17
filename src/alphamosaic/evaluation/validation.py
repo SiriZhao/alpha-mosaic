@@ -12,6 +12,7 @@ from alphamosaic.backtesting.replay import PaperReplayEngine, validate_dataset
 from alphamosaic.backtesting.strategies import StrategyRegistry
 from alphamosaic.core.contracts import DataQuality, HistoricalBar
 from alphamosaic.evaluation.analytics import benchmark_metrics, returns_metrics
+from alphamosaic.evaluation.consistency import paired_consistency
 
 
 def returns_of(result: ReplayResult) -> pd.Series:
@@ -169,6 +170,16 @@ def walk_forward(
     folds: list[dict[str, Any]] = []
     pooled: list[float] = []
     reference_windows: dict[str, list[np.ndarray]] = {symbol: [] for symbol in benchmarks}
+    passive = StrategyRegistry().get("buy_and_hold")
+    passive_returns: list[float] = []
+    passive_path: list[float] = []
+    # Avoid an alphabetical subset, or a different first trading day for
+    # completed-week signals. Report the reason instead of a spurious delta.
+    passive_status = (
+        "POSITION_LIMIT" if len(data.bars) > config.max_positions
+        else "WEEKLY_SCHEDULE" if config.decision_frequency != "DAILY"
+        else "COMPUTED"
+    )
     for index in range(train_sessions, len(sessions) - test_sessions + 1, test_sessions):
         # Fixed predeclared signal. Training is warmup only; no optimization on holdout.
         fold_data = data.model_copy(
@@ -203,6 +214,21 @@ def walk_forward(
         )
         returns = returns_of(result).to_numpy(dtype=float)
         pooled.extend(returns.tolist())
+        if passive_status == "COMPUTED":
+            control = result if strategy == "buy_and_hold" else engine.run(
+                fold_data, passive, "buy_and_hold", config,
+                start=sessions[index], end=sessions[index + test_sessions - 1],
+            )
+            if {fill.symbol for fill in control.fills} != set(data.bars):
+                passive_status = "INCOMPLETE_HOLDINGS"
+            else:
+                control_daily = returns_of(control).to_numpy(dtype=float)
+                value = returns_metrics(control_daily)["return"]
+                if value is None:
+                    passive_status = "NONFINITE_CONTROL"
+                else:
+                    passive_returns.append(value)
+                    passive_path.extend(control_daily.tolist())
         metrics = returns_metrics(returns)
         comparisons = {}
         statuses = {}
@@ -227,6 +253,20 @@ def walk_forward(
             }
         )
     pooled_metrics = returns_metrics(pooled)
+    active_returns = [fold["metrics"]["return"] for fold in folds]
+    traded = any(fold["fills"] for fold in folds)
+    control_view: dict[str, Any] = {"status": passive_status, "strategy": "buy_and_hold"}
+    if passive_status == "COMPUTED":
+        passive_net = returns_metrics(passive_path)["return"]
+        if passive_net is None:
+            raise ValueError("invalid compounded control")
+        net = pooled_metrics["return"]
+        control_view.update(
+            pooled_return=passive_net,
+            strategy_minus_passive=net - passive_net if net is not None else None,
+            fold_returns=passive_returns,
+            consistency=paired_consistency(active_returns, passive_returns, test_sessions, traded=traded),
+        )
     return {
         "status": "COMPUTED",
         "in_sample": {
@@ -248,12 +288,24 @@ def walk_forward(
             for symbol, windows in reference_windows.items()
             if len(windows) == len(folds)
         },
+        "same_universe_control": control_view,
+        "benchmark_consistency": {
+            symbol: paired_consistency(
+                active_returns,
+                [fold["benchmarks"].get(symbol, {}).get("return") for fold in folds],
+                test_sessions, traded=traded,
+            )
+            for symbol in benchmarks
+        },
         "benchmark_folds_covered": {
             symbol: len(windows) for symbol, windows in reference_windows.items()
         },
         "folds_with_fills": sum(fold["fills"] > 0 for fold in folds),
         "limitations": [
             "Each fold starts fresh cash; pooled returns describe reset fold experiments",
+            "Passive control uses the same buy-and-hold execution limits, costs and reset dates",
+            "63-session screen: 20+ windows, 75% wins, 0.5pp mean excess, positive lower bound and compound lead",
+            "95% mean interval: circular four-window blocks, 5000 draws, seed 42, no multiple-testing adjustment",
             "Benchmarks reset at each first test open without costs. In-sample includes signal warmup",
             "Only complete predeclared test windows are pooled",
             "Predeclared parameters, no best strategy chosen",

@@ -119,6 +119,21 @@ def _show_report(report: dict[str, Any]) -> None:
             wf = result.get("walk_forward", {})
             if wf.get("status") == "COMPUTED":
                 st.caption("固定参数滚动检验。每折重置现金，合并收益不代表连续实盘表现。")
+                control = wf.get("same_universe_control", {})
+                if control.get("status") == "COMPUTED":
+                    st.write(
+                        f"同池等权买入持有净收益 {_pct(control['pooled_return'])}，"
+                        f"策略收益差 {_pct(control['strategy_minus_passive'])}。"
+                    )
+                for symbol, paired in wf.get("benchmark_consistency", {}).items():
+                    if paired["status"] == "INCOMPLETE_PAIRS":
+                        st.warning(f"{symbol} 仅有 {paired['covered']}/{paired['windows']} 窗可比，暂停计算胜率。")
+                        continue
+                    st.write(
+                        f"相对 {symbol} 胜出 {paired['wins']}/{paired['windows']} 窗，"
+                        f"平均超额 {_pct(paired['mean_excess'])}，最差超额 {_pct(paired['worst_excess'])}。"
+                        f"历史筛查 {paired['status']}。"
+                    )
                 cols = st.columns(2)
                 cols[0].metric("样本内收益", _pct(wf["in_sample"]["metrics"]["return"]))
                 cols[1].metric("样本外合并收益", _pct(wf["pooled_metrics"]["return"]))

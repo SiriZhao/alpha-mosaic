@@ -1,0 +1,6 @@
+scenario,one_way_bp,direct_exclusion,cagr_pct,sptr_cagr_pct,gap_pp,max_drawdown_pct
+base,15,none,14.12363,13.55967,0.56396,-32.73808
+cost_30,30,none,13.72310,13.55967,0.16342,-32.78376
+cost_50,50,none,13.19126,13.55967,-0.36842,-32.84459
+drop_1,15,NVDA,13.27668,13.55967,-0.28299,-33.34440
+cost_30_drop_1,30,NVDA,12.87180,13.55967,-0.68788,-33.39349

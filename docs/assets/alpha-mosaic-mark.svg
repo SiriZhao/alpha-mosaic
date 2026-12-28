@@ -13,7 +13,7 @@
 <g font-family="Inter,Segoe UI,Arial,sans-serif">
 <text x="139" y="86" font-family="Consolas,Menlo,monospace" font-size="19" letter-spacing="3.5" font-weight="600" fill="#b0c9e5">6 SKILLS <tspan fill="#54e4c1">+</tspan> 3 MCP SERVERS</text>
 <text x="56" y="195" font-size="99" letter-spacing="-4.6" font-weight="700" fill="#f6faff">Alpha<tspan fill="#68ead1">Mosaic</tspan></text>
-<text x="62" y="252" font-family="Segoe UI,Arial,Microsoft YaHei,sans-serif" font-size="33" fill="#e2ebff">Quant research inside your agent.</text>
+<text x="62" y="252" font-family="Segoe UI,Arial,Microsoft YaHei,sans-serif" font-size="32" fill="#e2ebff">US stock research &amp; backtesting</text>
 <path d="M64 299H564" stroke="#415171"/>
 <text x="63" y="345" fill="#d0dcf4" font-size="25" font-weight="500">Codex<tspan dx="22" fill="#54e4c1">/</tspan><tspan dx="22">Claude Code</tspan><tspan dx="22" fill="#54e4c1">/</tspan><tspan dx="22">OpenCode</tspan></text>
 </g>

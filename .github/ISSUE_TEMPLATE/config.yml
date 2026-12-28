@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Try AlphaMosaic · 在线体验
+    url: https://sirizhao.github.io/alpha-mosaic/#stress
+    about: Explore the NVIDIA and transaction cost study without setup. 免安装查看五个历史情景。
+  - name: Connect an agent · 接入指南
+    url: https://github.com/SiriZhao/alpha-mosaic/blob/main/docs/agent-suite.md
+    about: Set up six Skills and three MCP servers. 验证本地连接和工具权限。

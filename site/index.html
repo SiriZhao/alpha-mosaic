@@ -6,8 +6,26 @@
 <meta name="theme-color" content="#0b1224">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<meta name="description" content="Six AI Agent Skills and three local MCP servers for US stock research in Codex, Claude Code and OpenCode. Compare studies, portfolio risk and paper strategies.">
-<title>AlphaMosaic — Quant research in your agent</title>
+<meta name="description" content="Research US stocks with AI agents. Explore a historical S&amp;P 500 backtest, check portfolio risk and connect six Agent Skills to three local MCP servers.">
+<title>AlphaMosaic | US Stock Research, Backtesting &amp; AI Agent Tools</title>
+<link rel="canonical" href="https://sirizhao.github.io/alpha-mosaic/">
+<link rel="alternate" hreflang="en" href="https://sirizhao.github.io/alpha-mosaic/">
+<link rel="alternate" hreflang="zh-CN" href="https://sirizhao.github.io/alpha-mosaic/zh/">
+<link rel="alternate" hreflang="x-default" href="https://sirizhao.github.io/alpha-mosaic/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AlphaMosaic">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://sirizhao.github.io/alpha-mosaic/">
+<meta property="og:title" content="AlphaMosaic | US Stock Research, Backtesting &amp; AI Agent Tools">
+<meta property="og:description" content="Would a strategy still beat the S&amp;P 500 without NVIDIA? Change the assumptions, then test your own watchlist with Codex, Claude Code or OpenCode.">
+<meta property="og:image" content="https://sirizhao.github.io/alpha-mosaic/preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="AlphaMosaic · Open-source stock research, portfolio risk and backtesting">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"AlphaMosaic","url":"https://sirizhao.github.io/alpha-mosaic/","codeRepository":"https://github.com/SiriZhao/alpha-mosaic","programmingLanguage":"Python","runtimePlatform":"Python 3.12","license":"https://www.apache.org/licenses/LICENSE-2.0","inLanguage":["en","zh-CN"],"version":"0.8.0","keywords":["stock screening","portfolio risk","backtesting","Model Context Protocol","Agent Skills"]}
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'%3E%3Cpath fill='%239a9fff' d='M0 20 18 11 36 20 18 29Z'/%3E%3Cpath fill='%2354e4c1' d='M21 10 39 1 57 10 39 19Z'/%3E%3Cpath fill='%23dffaff' d='M21 30 39 21 57 30 39 39Z'/%3E%3C/svg%3E">
 <style>
 :root {
@@ -335,6 +353,77 @@ footer nav{gap:22px;flex-wrap:wrap}
   .servers strong{display:inline-block;margin:0 12px 0 0}
   .servers p{margin:3px 0 0 34px}
 }
+.hero{min-height:510px;padding-block:38px 50px}
+.hero h1{font-size:clamp(46px,5.3vw,76px);letter-spacing:-.055em}
+:lang(zh) .hero h1{font-size:clamp(42px,5.1vw,74px);letter-spacing:-.03em}
+.hero .actions{gap:21px}
+.actions .subtle{font-size:15px}
+.case-study{background:#f3f7fb;color:var(--ink);padding:60px 0}
+.case-study .eyebrow{color:var(--green)}
+.case-study h2{font-size:clamp(33px,3.45vw,49px);text-wrap:pretty}
+.case-study p{color:var(--text);max-width:900px}
+.case-body{display:grid;grid-template-columns:1.35fr 1fr;gap:5%;margin:30px 0 24px}
+.case-options{align-self:center;min-width:0}
+.case-options button,.case-axis{display:grid;grid-template-columns:30% 1fr 23%;align-items:center;gap:0;width:100%;padding:0 14px}
+.case-axis{font:13px var(--mono);color:var(--text);margin:0 0 9px}
+.case-axis span:nth-child(2){text-align:center}
+.case-axis span:last-child,.case-options b{text-align:right}
+.case-options button{color:#273855;font-weight:550;font-size:15px;text-align:left;border-block-start:1px solid var(--rule);min-height:53px}
+.case-options button:hover{background:#e7eef6}
+.case-options button[aria-pressed=true]{color:var(--ink);box-shadow:inset 4px 0 var(--green);background:#dcece9}
+.case-options b{font:600 17px var(--mono)}
+.case-track{position:relative;height:100%;display:block;background:linear-gradient(90deg,transparent calc(50% - .5px),#7488a5 calc(50% - .5px),#7488a5 calc(50% + .5px),transparent calc(50% + .5px))}
+.case-track:before{position:absolute;left:50%;top:calc(50% - 7px);width:var(--length);height:14px;content:"";background:var(--green);border-radius:1px 4px 4px 1px}
+.loss .case-track:before{transform:rotate(180deg);left:calc(50% - var(--length));background:var(--purple)}
+.case-result{padding:29px 30px;background:#fff;border:1px solid #d2ddeb;border-radius:14px;box-shadow:0 10px 26px #24406809}
+.case-result .eyebrow{font-size:11px;letter-spacing:1px}
+.case-result .big{display:block;font-size:clamp(35px,3.6vw,53px);line-height:1.1;letter-spacing:-.055em;margin:10px 0 5px;font-weight:650}
+.case-result dl{margin:7px 0 17px}
+.case-result p{font-size:15px;line-height:1.5}
+.case-foot{border-top:1px solid var(--rule);padding-top:17px;font-size:14px}
+.case-foot a{display:inline-block;color:var(--green);font-weight:600;margin-top:10px;margin-right:17px}
+.skill-tools{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:20px}
+.skill-tools .subtle{margin:0}
+#copy-skill{display:flex;align-items:center;gap:9px;background:var(--mint);color:var(--ink);border-radius:6px;padding:10px 15px;font-weight:600;font-size:14px}
+#copy-skill:hover{background:#abffe8}
+.skill-tools select{background:#152039;color:var(--white);border:1px solid #445578;font:inherit;padding:8px;border-radius:6px}
+#skill-prompt{overflow-wrap:anywhere}
+.notes{padding:35px 0 60px;border-top:1px solid #33435f}
+.notes h2{font-size:32px;margin-bottom:24px}
+.notes details{border-top:1px solid #283754;padding:16px 0}
+.notes summary{cursor:pointer;font-size:18px;font-weight:550}
+.notes p{max-width:850px;font-size:16px;color:var(--muted);margin:12px 0 4px}
+.notes a{color:var(--mint);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:1000px){
+  .case-body{grid-template-columns:1.15fr 1fr;gap:3%}
+  .case-options button,.case-axis{grid-template-columns:33% 1fr 25%;padding:0 9px;font-size:13px}
+  .case-options b{font-size:14px}
+  .hero .actions{gap:14px}
+}
+@media(max-width:820px){
+  .case-body{display:block}.case-result{margin-top:20px;padding:23px}
+  .case-study{padding:41px 0}
+  .case-options button,.case-axis{grid-template-columns:32% 1fr 23%;min-height:48px}
+  .case-axis{min-height:22px}
+  .hero h1,:lang(zh) .hero h1{font-size:clamp(34px,5.5vw,45px)}
+}
+@media(max-width:680px){
+  .hero{padding:33px 0 16px;min-height:0}
+  .hero h1,:lang(zh) .hero h1{font-size:clamp(35px,10.2vw,59px)}
+  .hero .art{width:76%;margin:-3% auto -2%}
+  .case-study h2{font-size:32px}
+  .hero .actions{gap:10px 16px}
+  .hero .hosts{margin-top:17px}
+  .case-options button,.case-axis{grid-template-columns:34% 1fr 24%;font-size:12px;padding:0 7px}
+  .case-options b{font-size:13px}
+  .case-result{padding:19px}
+  .case-result dl{font-size:14px}
+  .case-result dd{font-size:14px}
+  .case-foot{font-size:13px}
+  .case-result .eyebrow{font-size:10px}
+  .skill-tools{gap:12px}
+}
+@media(max-width:370px){.hero .primary,.hero .subtle{font-size:13px}.case-options b{font-size:12px}.case-options button,.case-axis{grid-template-columns:32% 1fr 27%}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 <noscript><style>.switch,.chart,.tabs,#lang,#copy{display:none}.study-body{display:block;max-width:540px}</style></noscript>
@@ -356,8 +445,9 @@ footer nav{gap:22px;flex-wrap:wrap}
     </svg>AlphaMosaic <small>v0.8.0</small>
   </a>
   <nav class="flex">
+    <a class="optional" href="#stress" data-zh="体验回测">Try a backtest</a>
     <a class="optional" href="#skills" data-zh="技能">Skills</a>
-    <a class="optional" href="#replay" data-zh="历史回放">Replay</a>
+    <a class="optional" href="#connect" data-zh="安装">Install</a>
     <a class="navguide" href="https://github.com/SiriZhao/alpha-mosaic/blob/main/docs/guide.md" data-zh="接入指南">Guide</a>
     <a class="repo flex" href="https://github.com/SiriZhao/alpha-mosaic" aria-label="GitHub">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
@@ -375,11 +465,11 @@ footer nav{gap:22px;flex-wrap:wrap}
   <section class="hero wrap">
     <div class="hero-copy">
       <div class="eyebrow" data-zh="6 个技能　/　3 个本地 MCP 服务">6 Skills　/　3 local MCP servers</div>
-      <h1><span data-zh="让你的 Agent">Quant research</span><br><em data-zh="做量化研究。">in your agent.</em></h1>
-      <p class="lede" data-zh="让 Agent 用同一份美股快照比较个股、拆解风险、检验策略。保留每次研究的证据，方便你追问和复核。">Give your agent one US stock snapshot. Compare companies, trace portfolio risk and test a strategy. Reopen the evidence when the question changes.</p>
+      <h1><span data-zh="研究美股，">US stock research.</span><br><em data-zh="让假设接受检验。">Test your thesis.</em></h1>
+      <p class="lede" data-zh="开源美股研究工具。让 AI Agent 比较自选股、分析组合风险，再用同一份数据验证策略能否跑赢标普 500。">Give your AI agent an open-source backtesting engine. Compare US stocks, trace portfolio risk and challenge a strategy on the same data.</p>
       <div class="actions">
-        <a class="primary" href="#connect"><span data-zh="接入你的 Agent">Connect your agent</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a>
-        <a class="subtle" href="#skills"><span data-zh="按问题选技能">Explore Skills</span><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+        <a class="primary" href="#stress"><span data-zh="免安装体验回测">Try a backtest</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a>
+        <a class="subtle" href="#connect"><span data-zh="接入 Agent">Connect your agent</span><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
       </div>
       <p class="hosts">Codex <span>/</span> Claude Code <span>/</span> OpenCode</p>
     </div>
@@ -406,6 +496,48 @@ footer nav{gap:22px;flex-wrap:wrap}
       </svg>
     </div>
   </section>
+  <section class="case-study" id="stress" aria-labelledby="stress-title">
+    <div class="wrap">
+      <div class="eyebrow" data-zh="回测实验　/　美股　/　2015–2025">Backtest　/　US stocks　/　2015–2025</div>
+      <h2 id="stress-title" data-zh="如果不选英伟达，还能跑赢标普 500 吗？">Would the strategy still beat the S&amp;P 500 without NVIDIA?</h2>
+      <p data-zh="点击一行，查看同一策略在不同条件下的结果。先提高每次买卖的成本，再把 NVDA 从直接选股池中剔除并重新选股。标普 500 总回报指数始终包含它。">Choose a row to raise trading costs or exclude NVDA from the direct stock picks and rerun selection. The S&amp;P 500 Total Return Index keeps NVIDIA throughout.</p>
+      <div class="case-body">
+        <div class="case-options" role="group" aria-labelledby="stress-axis">
+          <div class="case-axis" id="stress-axis"><span data-zh="单边成本">Per side</span><span data-zh="← 落后　领先 →">← Behind · Ahead →</span><span data-zh="年化差 (pp)">Gap (pp)</span></div>
+          <button type="button" data-scenario="base" data-net="14.12363" data-dd="-32.73808" data-gap="0.56396" aria-pressed="true" style="--length:37.597%">
+            <span data-zh="15 bp">15 bp</span><i aria-hidden="true" class="case-track"></i><b>+0.564</b>
+          </button>
+          <button type="button" data-scenario="cost_30" data-net="13.72310" data-dd="-32.78376" data-gap="0.16342" aria-pressed="false" style="--length:10.895%">
+            <span data-zh="30 bp">30 bp</span><i aria-hidden="true" class="case-track"></i><b>+0.163</b>
+          </button>
+          <button type="button" data-scenario="cost_50" data-net="13.19126" data-dd="-32.84459" data-gap="-0.36842" aria-pressed="false" class="loss" style="--length:24.561%">
+            <span data-zh="50 bp">50 bp</span><i aria-hidden="true" class="case-track"></i><b>−0.368</b>
+          </button>
+          <button type="button" data-scenario="drop_1" data-net="13.27668" data-dd="-33.34440" data-gap="-0.28299" aria-pressed="false" class="loss" style="--length:18.866%">
+            <span data-zh="15 bp 去 NVDA">15 bp ex NVDA</span><i aria-hidden="true" class="case-track"></i><b>−0.283</b>
+          </button>
+          <button type="button" data-scenario="cost_30_drop_1" data-net="12.87180" data-dd="-33.39349" data-gap="-0.68788" aria-pressed="false" class="loss" style="--length:45.859%">
+            <span data-zh="30 bp 去 NVDA">30 bp ex NVDA</span><i aria-hidden="true" class="case-track"></i><b>−0.688</b>
+          </button>
+        </div>
+        <div class="case-result" aria-live="polite" aria-atomic="true">
+          <div class="eyebrow" data-zh="年化复合收益　/　large_profit">Strategy CAGR　/　large_profit</div>
+          <span class="big" id="stress-net">14.12%</span>
+          <dl>
+            <div><dt data-zh="标普 500 总回报年化">S&amp;P 500 total return CAGR</dt><dd>13.56%</dd></div>
+            <div><dt data-zh="策略最大回撤">Strategy max drawdown</dt><dd id="stress-dd">−32.74%</dd></div>
+          </dl>
+          <p id="stress-comment" data-zh="每次买入或卖出计 0.15% 成本。43 个完整窗口中只有 25 个领先，校正后 p 值为 0.9642。">At 0.15% per side the rule led in 25 of 43 complete windows. Its adjusted p-value was 0.9642.</p>
+        </div>
+      </div>
+      <div class="case-foot">
+        <p data-zh="1 bp 为 0.01%，pp 表示百分点。数据来自五次已记录的历史重建，使用 2,766 个交易日的连续账本。剔除最大贡献股是事后检验，仍可能通过指数基金间接持有。29 个挑战者均未达标。">1 bp is 0.01%. Gaps are percentage points per year. Five recorded scenarios use a continuous 2,766-session ledger. The exclusion is retrospective and allows indirect index exposure. None of 29 challengers qualified.</p>
+        <a href="https://github.com/SiriZhao/alpha-mosaic/blob/main/docs/reference/nvda-stress.md" data-zh="如何复核这次实验 ↗">Inspect the method ↗</a>
+        <a href="https://raw.githubusercontent.com/SiriZhao/alpha-mosaic/main/docs/reference/nvda-stress.csv" data-zh="查看五组结果 CSV ↗">Open the five-row CSV ↗</a>
+        <a href="#skills" data-zh="用 Agent 检验自己的想法 ↓">Test your own thesis with an agent ↓</a>
+      </div>
+    </div>
+  </section>
   <section class="suite wrap" id="skills" aria-labelledby="skills-title">
     <div class="eyebrow" data-zh="原生技能　/　任务示例">Native Skills　/　Examples</div>
     <h2 id="skills-title" data-zh="你想检验什么？">What do you want to test?</h2>
@@ -424,9 +556,13 @@ footer nav{gap:22px;flex-wrap:wrap}
           <code id="skill-name">alphamosaic</code>
           <a id="skill-doc" href="https://github.com/SiriZhao/alpha-mosaic/blob/v0.8.0/skills/alphamosaic/SKILL.md" data-zh="查看技能说明 ↗">Read the Skill ↗</a>
         </div>
-        <blockquote id="skill-prompt">Compare AAPL, MSFT and JPM. Which observation could overturn the ranking?</blockquote>
-        <p id="skill-result">Start one study. Keep its ID, market cutoff and any exclusions for follow-up questions.</p>
-        <a href="#connect" class="subtle" data-zh="接入这套技能 →">Connect the suite →</a>
+        <blockquote id="skill-prompt" data-zh="比较 AAPL、MSFT 和 JPM。什么证据会推翻这个排名？">Compare AAPL, MSFT and JPM. Which observation could overturn the ranking?</blockquote>
+        <p id="skill-result" data-zh="发起一次研究。保留研究编号、行情截止时间及排除原因，以便后续追问。">Start one study. Keep its ID, market cutoff and any exclusions for follow-up questions.</p>
+        <div class="skill-tools">
+          <select id="prompt-host" aria-label="Agent client"><option value="codex">Codex</option><option value="claude">Claude Code</option><option value="opencode">OpenCode</option></select>
+          <button id="copy-skill"><svg class="icon" aria-hidden="true"><use href="#clip"/></svg><span data-zh="复制提问">Copy prompt</span></button>
+          <a href="#connect" class="subtle" data-zh="接入这套技能 →">Connect the suite →</a>
+        </div>
       </div>
     </div>
     <ul class="servers">
@@ -609,9 +745,32 @@ footer nav{gap:22px;flex-wrap:wrap}
         <button id="copy"><svg class="icon" aria-hidden="true"><use href="#clip"/></svg><span aria-live="polite">Copy</span></button>
       </div>
       <p id="use" aria-live="polite">Open the trusted project in a new Codex session and invoke $alphamosaic.</p>
-      <p class="prompt" data-zh="试着问：“比较 AAPL 和 MSFT，再用这份快照把滑点翻倍。结论会变吗？”">Try asking “Compare AAPL and MSFT. On the same snapshot, what changes if we double slippage?”</p>
+      <p class="prompt" data-zh="试着问：“用扩展历史比较 AAPL 和 MSFT，再用这份快照把滑点翻倍。结论会变吗？”">Try asking “Compare AAPL and MSFT using extended history. What changes if we double slippage on the same snapshot?”</p>
       <a class="subtle" href="https://github.com/SiriZhao/alpha-mosaic/blob/main/docs/guide.md"><span data-zh="接入与排错指南">Connection guide</span><svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
     </div>
+  </section>
+  <section class="notes wrap" id="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title" data-zh="第一次使用">Before your first study</h2>
+    <details>
+      <summary data-zh="不写代码、不用模型，也能试吗？">Can I try it without coding or a model?</summary>
+      <p data-zh="可以。网页展示已记录的汇总结果，不会发送你的自选股或发起交易。希望研究新股票时，安装 uv，完整解压 Windows 包，双击 Windows\AlphaMosaic.cmd，进入 Market Study。首装需要网络或完整缓存。">Yes. This page explores saved summaries and never submits a watchlist or trade. For a new study on Windows, install uv, extract the whole ZIP, open Windows\AlphaMosaic.cmd and choose Market Study. First setup needs internet access or a complete cache.</p>
+      <a href="https://github.com/SiriZhao/alpha-mosaic/blob/main/docs/reference/windows-launcher.md" data-zh="Windows 安装与排错 ↗">Windows setup ↗</a>
+    </details>
+    <details>
+      <summary data-zh="为什么有些股票缺数据，或只有 100 日预览？">Why do some studies have only 100 sessions?</summary>
+      <p data-zh="匿名预览最多 100 个交易日，滚动回测至少需要 189 日。要求扩展历史，检查截止日和排除项。财报、退市结算和历史成分有独立的数据要求。公开包不含受限的长期档案。">The anonymous preview covers up to 100 sessions. Walk-forward testing needs at least 189. Request extended history and check exclusions. Filings, delisting proceeds and historical membership need additional sources. Restricted archives are excluded from the download.</p>
+      <a href="https://github.com/SiriZhao/alpha-mosaic/blob/main/docs/guide.md" data-zh="数据与使用指南 ↗">Data and usage guide ↗</a>
+    </details>
+    <details>
+      <summary data-zh="Agent 如何核对两个报告？">How can an agent check two studies?</summary>
+      <p data-zh="把两个研究编号交给只读核验服务。它会核对输入摘要、截止时间、成本和代码等条件。条件不一致时，返回 NOT_COMPARABLE，并将差值留空。宿主模型可能收到工具输出，请在可信项目中使用。">Give both IDs to the read-only evidence server. It checks the inputs, cutoff, costs and code. Incompatible studies return NOT_COMPARABLE with no performance delta. Use a trusted project because the host model may receive tool results.</p>
+      <a href="https://github.com/SiriZhao/alpha-mosaic/blob/main/docs/agent-suite.md" data-zh="查看 28 个 MCP 工具 ↗">Inspect all 28 MCP tools ↗</a>
+    </details>
+    <details>
+      <summary data-zh="可以直接据此买卖股票吗？">Can AlphaMosaic place trades?</summary>
+      <p data-zh="没有券商连接或下单功能。排名不是上涨概率。历史重建存在修订和未定价退出，不能证明未来收益。纸面观察需要明确请求。">There is no broker connection or order routing. Rankings do not estimate the probability of a gain. Historical revisions and unpriced exits limit the evidence. Paper observations require an explicit request.</p>
+      <a href="https://github.com/SiriZhao/alpha-mosaic/blob/main/CURRENT_STATE.md" data-zh="查看验证边界 ↗">Check the evidence limits ↗</a>
+    </details>
   </section>
 </main>
 <footer class="wrap flex">
@@ -620,6 +779,9 @@ footer nav{gap:22px;flex-wrap:wrap}
     <a href="https://github.com/SiriZhao/alpha-mosaic">GitHub</a>
     <a href="https://github.com/SiriZhao/alpha-mosaic/blob/main/docs/research-walkthrough.md" data-zh="研究示例">Walkthrough</a>
     <a href="https://github.com/SiriZhao/alpha-mosaic/blob/main/docs/guide.md" data-zh="接入指南">Guide</a>
+    <a href="https://sirizhao.github.io/alpha-mosaic/" hreflang="en" lang="en">English</a>
+    <a href="https://sirizhao.github.io/alpha-mosaic/zh/" hreflang="zh-CN" lang="zh-CN">简体中文</a>
+    <a href="#faq" data-zh="常见问题">FAQ</a>
     <a href="#top" data-zh="返回顶部 ↑">Back to top ↑</a>
   </nav>
 </footer>
@@ -683,8 +845,8 @@ const scenarios = {
   5:  {column:2, costs:"$1,477.33", drawdown:"−20.80%", fills:34},
   10: {column:3, costs:"$1,967.30", drawdown:"−20.96%", fills:33}
 };
-let zh = false, slippage = 5, selected = 3, host = "codex";
-const words = all("[data-zh]").map(el => [el, el.textContent]);
+let zh = document.documentElement.lang === "zh-CN", slippage = 5, selected = 3, host = "codex";
+const words = all("[data-zh]").map(el => [el, el.dataset.en ?? el.textContent]);
 const compound = column => folds.reduce((gross, row) => gross * (1 + row[column]), 1) - 1;
 const signed = fraction => (fraction < 0 ? "−" : "+") + (Math.abs(fraction)*100).toFixed(2);
 const percent = fraction => signed(fraction) + "%";
@@ -858,7 +1020,10 @@ function renderSkill() {
   for (const b of all("[data-skill]")) b.setAttribute("aria-pressed", String(Number(b.dataset.skill) === skillChoice));
   for (const server of all("[data-server]")) server.dataset.used = servers.includes(server.dataset.server) ? "yes" : "no";
   $("#skill-name").textContent = name;
-  $("#skill-prompt").textContent = prompt[Number(zh)];
+  const client = $("#prompt-host").value;
+  const prefix = client === "codex" ? "$" + name : client === "claude" ? "/" + name :
+    (zh ? "使用 " + name + " 技能。" : "Use the " + name + " Skill.");
+  $("#skill-prompt").textContent = prefix + " " + prompt[Number(zh)];
   $("#skill-result").textContent = outcome[Number(zh)];
   $("#skill-doc").href = "https://github.com/SiriZhao/alpha-mosaic/blob/v0.8.0/skills/" + name + "/SKILL.md";
 }
@@ -870,55 +1035,97 @@ const instructions = {
   opencode: ["Open the project in OpenCode, check opencode mcp list and ask for alphamosaic.", "在 OpenCode 中打开项目，用 opencode mcp list 检查连接，然后要求使用 alphamosaic。"],
   all: ["Open a new session in your preferred host. All three share this workspace’s research history.", "在所选宿主中打开新会话。三个宿主共用当前工作区的研究记录。"]
 };
-let resetCopy;
+
 function renderHost() {
   for (const button of all("[data-host]")) {
     button.setAttribute("aria-pressed", button.dataset.host === host);
   }
   $("#command").textContent = "uv run --no-project --python 3.12 python alphamosaic-agent-0.8.0.pyz --host " + host + ($("#compact").checked ? " --compact" : "");
   $("#use").textContent = instructions[host][Number(zh)];
-  clearTimeout(resetCopy);
   $("#copy span").textContent = zh ? "复制" : "Copy";
 }
 for (const button of all("[data-host]")) {
-  button.onclick = () => { host = button.dataset.host; renderHost(); };
+  button.onclick = () => {
+    host = button.dataset.host;
+    if (host !== "all") $("#prompt-host").value = host;
+    renderHost();
+    renderSkill();
+  };
 }
-$("#compact").onchange = renderHost;
-$("#copy").onclick = async () => {
-  const command = $("#command").textContent;
-  let copied = false;
-  try {
-    await navigator.clipboard.writeText(command);
-    copied = true;
-  } catch {
-    if ($("#command").textContent !== command) return;
-    const selection = window.getSelection();
-    selection.selectAllChildren($("#command"));
-    try { copied = document.execCommand("copy"); } catch { copied = false; }
-    if (copied) selection.removeAllRanges();
-  }
-  if ($("#command").textContent !== command) return;
-  $("#copy span").textContent = copied ? (zh ? "已复制" : "Copied") : (zh ? "请手动复制" : "Copy manually");
-  clearTimeout(resetCopy);
-  resetCopy = setTimeout(() => { $("#copy span").textContent = zh ? "复制" : "Copy"; }, 2400);
+$("#prompt-host").onchange = () => {
+  host = $("#prompt-host").value;
+  $("#compact").checked = false;
+  renderSkill();
+  renderHost();
 };
-$("#lang").onclick = () => {
-  zh = !zh;
+$("#compact").onchange = renderHost;
+function bindCopy(button, target) {
+  let timer;
+  const label = button.querySelector("span");
+  const reset = () => {
+    label.textContent = target.id === "command" ? (zh ? "复制" : "Copy") : (zh ? "复制提问" : "Copy prompt");
+  };
+  button.onclick = async () => {
+    const original = target.textContent;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(original);
+      copied = true;
+    } catch {
+      if (target.textContent !== original) return;
+      const selection = window.getSelection();
+      selection.selectAllChildren(target);
+      try { copied = document.execCommand("copy"); } catch { copied = false; }
+      if (copied) selection.removeAllRanges();
+    }
+    if (target.textContent !== original) return;
+    label.textContent = copied ? (zh ? "已复制" : "Copied") : (zh ? "请手动复制" : "Copy manually");
+    clearTimeout(timer);
+    timer = setTimeout(reset, 2400);
+  };
+  new MutationObserver(reset).observe(target, {childList:true});
+}
+bindCopy($("#copy"), $("#command"));
+bindCopy($("#copy-skill"), $("#skill-prompt"));
+// These are recorded aggregate outcomes. No quotes or hypothetical interpolations.
+const commentary = {
+  base: [ "At 0.15% per side the rule led in 25 of 43 complete windows. Its adjusted p-value was 0.9642.", "每次买入或卖出计 0.15% 成本。43 个完整窗口中只有 25 个领先，校正后 p 值为 0.9642。" ],
+  cost_30: [ "Double costs to 0.30% per side and most of the historical lead disappears. The stock universe is unchanged.", "单边成本翻倍至 0.30% 后，大部分领先幅度消失。股票池保持不变。" ],
+  cost_50: [ "At 0.50% per side the strategy trails the index even with NVIDIA eligible.", "即使允许选入英伟达，单边成本增至 0.50% 时，策略已经落后于指数。" ],
+  drop_1: [ "At the original cost, excluding the largest contributor from direct picks reverses the result. The basket was reselected.", "保持原始成本，只从直接选股池去掉最大贡献股再重新选股，结论已从领先变为落后。" ],
+  cost_30_drop_1: [ "With both changes, the shortfall widens. This exposes concentration risk in the original result.", "同时提高成本并剔除最大贡献股，落后幅度进一步扩大，原结果对单只股票的依赖更加明显。" ]
+};
+function showCase(row) {
+  for (const b of all("[data-scenario]")) b.setAttribute("aria-pressed", String(b === row));
+  $("#stress-net").textContent = Number(row.dataset.net).toFixed(2) + "%";
+  $("#stress-dd").textContent = Number(row.dataset.dd).toFixed(2).replace("-", "−") + "%";
+  $("#stress-comment").textContent = commentary[row.dataset.scenario][Number(zh)];
+}
+for (const b of all("[data-scenario]")) b.onclick = () => showCase(b);
+const titles = ["AlphaMosaic | US Stock Research, Backtesting & AI Agent Tools", "AlphaMosaic | 开源美股分析、组合风险与 AI Agent 量化回测"];
+function updateLanguage() {
   document.documentElement.lang = zh ? "zh-CN" : "en";
-  document.title = zh ? "AlphaMosaic — 让你的 Agent 做量化研究" : "AlphaMosaic — Quant research in your agent";
+  document.title = titles[Number(zh)];
   $("#lang").lang = zh ? "en" : "zh-CN";
   $("#lang span").textContent = zh ? "English" : "中文";
   for (const [el, en] of words) el.textContent = zh ? el.dataset.zh : en;
   for (const a of all('a[href*="/docs/guide"]')) a.href = a.href.replace(/guide(\.zh-CN)?\.md$/, zh ? "guide.zh-CN.md" : "guide.md");
+  showCase($('[data-scenario][aria-pressed="true"]'));
   renderSkill();
   renderStudy();
   renderHost();
   renderSelection();
+}
+$("#lang").onclick = () => {
+  zh = !zh;
+  if (location.origin === "https://sirizhao.github.io" && /^\/alpha-mosaic\/(zh\/)?$/.test(location.pathname)) {
+    const path = zh ? "/alpha-mosaic/zh/" : "/alpha-mosaic/";
+    history.replaceState(null, "", path + location.search + location.hash);
+    $('link[rel="canonical"]').href = location.origin + path;
+  }
+  updateLanguage();
 };
-renderSkill();
-renderStudy();
-renderHost();
-renderSelection();
+updateLanguage();
 </script>
 </body>
 </html>

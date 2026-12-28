@@ -1,0 +1,36 @@
+name: Research question · 研究假设与反例
+description: Propose a reproducible test of an investment hypothesis. 提交一项可复核的研究。
+title: "[Research] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Try the [five-scenario example](https://sirizhao.github.io/alpha-mosaic/#stress) or [中文示例](https://sirizhao.github.io/alpha-mosaic/zh/#stress).
+        Use public examples and aggregate numbers. Keep credentials, private portfolios and licensed data out of issues.
+        仅限研究和模拟。请勿上传账户资料、个人持仓、密钥、原始行情或本机研究目录。
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: What should hold and why? · 假设与依据
+      placeholder: Does lower turnover still help after accounting for missed entries?
+    validations:
+      required: true
+  - type: textarea
+    id: comparison
+    attributes:
+      label: Data and comparison · 数据和对照
+      description: Give the universe, dates, benchmark, dividend policy, trading costs and data limitations. 说明股票池、日期、含息口径、成本和数据限制。
+    validations:
+      required: true
+  - type: textarea
+    id: falsify
+    attributes:
+      label: What result would change your mind? · 什么结果会推翻假设？
+      description: Distinguish a new prediction from a pattern already seen in the data. 请区分事先预测和已见历史中的发现。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction · 复现步骤
+      description: Include a sanitized command or Agent prompt, version and aggregate outcome if available. 可附去除私人信息的命令、提示词、版本和汇总结果。

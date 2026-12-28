@@ -18,6 +18,7 @@ PAGES = (
     "docs/guide.zh-CN.md",
     "docs/research-walkthrough.md",
     "docs/README.md",
+    "docs/reference/nvda-stress.md",
     "docs/reference/selection-study.md",
     "docs/reference/selection-protocol.md",
     "docs/reference/STRATEGY_GUIDE.md",

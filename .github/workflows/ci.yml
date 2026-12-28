@@ -138,7 +138,9 @@ jobs:
           enable-cache: true
       - run: uv sync --locked --only-dev
       - run: uv run --no-sync playwright install --with-deps chromium
-      - run: uv run --no-sync python scripts/site_acceptance.py --output "$RUNNER_TEMP/site"
+      - run: python scripts/build_pages.py --output "$RUNNER_TEMP/public"
+      - run: uv run --no-sync python scripts/site_acceptance.py --page "$RUNNER_TEMP/public/index.html" --output "$RUNNER_TEMP/site/en"
+      - run: uv run --no-sync python scripts/site_acceptance.py --page "$RUNNER_TEMP/public/zh/index.html" --output "$RUNNER_TEMP/site/zh"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -1,6 +1,7 @@
 """Test the static project page on desktop and phone, without a model or market request."""
 
 import argparse
+import csv
 import json
 import tomllib
 from pathlib import Path
@@ -13,6 +14,31 @@ SKILLS = ["alphamosaic", "alphamosaic-risk", "alphamosaic-review", "alphamosaic-
           "alphamosaic-archive", "alphamosaic-forward"]
 
 
+def check_cases(page: Page, language: str, width: int, out: Path) -> None:
+    with (ROOT / "docs/reference/nvda-stress.csv").open(encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    assert len(rows) == page.locator("[data-scenario]").count() == 5
+    for row in rows:
+        button = page.locator(f'[data-scenario="{row["scenario"]}"]')
+        button.click()
+        assert button.get_attribute("aria-pressed") == "true"
+        assert page.locator('[data-scenario][aria-pressed="true"]').count() == 1
+        gap = float(row["gap_pp"])
+        assert abs(float(row["cagr_pct"]) - float(row["sptr_cagr_pct"]) - gap) < 0.00002
+        assert button.get_attribute("data-gap") == row["gap_pp"]
+        assert button.locator("b").inner_text().replace("−", "-") == f"{gap:+.3f}"
+        assert button.inner_text().startswith(row["one_way_bp"] + " bp")
+        assert ("NVDA" in button.inner_text()) == (row["direct_exclusion"] == "NVDA")
+        for element, column in (("net", "cagr_pct"), ("dd", "max_drawdown_pct")):
+            assert button.get_attribute("data-" + element) == row[column]
+            value = page.locator("#stress-" + element).inner_text().replace("−", "-")
+            assert value == f"{float(row[column]):.2f}%"
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        if row["scenario"] == "drop_1" and width in (390, 1366):
+            page.locator("#stress").screenshot(path=out / f"stress-{language}-{width}.png")
+    page.locator('[data-scenario="base"]').click()
+
+
 def audit(page: Page, language: str, width: int, out: Path) -> None:
     if page.locator("html").get_attribute("lang") != language:
         page.locator("#lang").click()
@@ -20,6 +46,7 @@ def audit(page: Page, language: str, width: int, out: Path) -> None:
     page.evaluate("window.scrollTo(0,0)")
     if width in (390, 1366):
         page.screenshot(path=out / f"home-{language}-{width}.png")
+    check_cases(page, language, width, out)
     assert len(page.locator("[data-skill]").all()) == len(SKILLS)
     for i, name in enumerate(SKILLS):
         button = page.locator(f'[data-skill="{i}"]')
@@ -34,6 +61,13 @@ def audit(page: Page, language: str, width: int, out: Path) -> None:
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), (width, language, name)
         if i == 3 and width in (390, 1366):
             page.locator("#skills").screenshot(path=out / f"skills-{language}-{width}.png")
+    for client, prefix in (("claude", "/"), ("opencode", "使用 " if language == "zh-CN" else "Use the "), ("codex", "$")):
+        page.locator("#prompt-host").select_option(client)
+        prompt = page.locator("#skill-prompt").text_content()
+        assert prompt and prompt.startswith(prefix + SKILLS[-1])
+        assert page.locator("#command").inner_text().endswith("--host " + client)
+        page.locator("#copy-skill").click()
+        assert page.evaluate("window.lastCopy") == prompt
     returns = []
     for cost in [5, 10]:
         page.locator(f'[data-cost="{cost}"]').click()
@@ -69,7 +103,17 @@ def main():
             page.set_default_timeout(6000)
             errors: list[str] = []
             page.on("pageerror", lambda error, log=errors: log.append(str(error)))
+            page.on("request", lambda req, log=errors: log.append(req.url) if req.url.startswith("http") else None)
+            page.add_init_script("""Object.defineProperty(navigator, "clipboard", {
+                value: {writeText: async text => {window.lastCopy = text}}
+            })""")
             page.goto(args.page.resolve().as_uri())
+            zh = args.page.parent.name == "zh"
+            assert page.locator("html").get_attribute("lang") == ("zh-CN" if zh else "en")
+            canonical = "https://sirizhao.github.io/alpha-mosaic/" + ("zh/" if zh else "")
+            assert page.locator('link[rel="canonical"]').get_attribute("href") == canonical
+            assert page.locator('meta[property="og:url"]').get_attribute("content") == canonical
+            assert page.locator('meta[property="og:title"]').get_attribute("content") == page.title()
             for language in ("en", "zh-CN"):
                 audit(page, language, width, args.output)
                 checks.append([width, language])

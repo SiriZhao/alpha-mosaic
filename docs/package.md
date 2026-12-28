@@ -2,6 +2,10 @@
 
 Investigate US equities with your own agent in Codex, Claude Code or OpenCode. Six project Skills share three local MCP servers. Research creates a study. Evidence checks saved reports and the forward calendar. Lab freezes a design and runs bounded experiments on a local dataset.
 
+[Try a historical US stock backtest](https://sirizhao.github.io/alpha-mosaic/#stress) · [中文免安装体验](https://sirizhao.github.io/alpha-mosaic/zh/#stress) · [Copy a client-specific prompt](https://sirizhao.github.io/alpha-mosaic/#skills)
+
+Would the rule still beat the S&P 500 if it could no longer pick NVIDIA directly? In a 2015–2025 historical replay, the annualized lead of 0.56 percentage points became a shortfall of 0.28. [Inspect the five scenarios and verify the numbers](https://github.com/SiriZhao/alpha-mosaic/blob/main/docs/reference/nvda-stress.md). The example uses saved aggregates. No sustained outperformance has been established.
+
 ## Connect a project
 
 Download the [project connector](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/alphamosaic-agent-0.8.0.pyz) and verify [SHA-256](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/SHA256SUMS-0.8.0.txt). In a trusted research directory with [uv](https://docs.astral.sh/uv/) installed, run this command.

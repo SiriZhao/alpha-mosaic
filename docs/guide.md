@@ -1,6 +1,6 @@
 # Connection and developer guide
 
-[Overview](../README.md) · [中文](guide.zh-CN.md)
+[Overview](../README.md) · [中文](guide.zh-CN.md) · [Try a backtest](https://sirizhao.github.io/alpha-mosaic/#stress) · [Copy a prompt for your client](https://sirizhao.github.io/alpha-mosaic/#skills)
 
 [Six Skills and three project servers](agent-suite.md) · [Windows launcher](reference/windows-launcher.md) · [Constituent archive](reference/archive-guide.md) · [Optional dependency advisory](../SECURITY.md)
 

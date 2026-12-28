@@ -5,7 +5,8 @@ build-backend = "hatchling.build"
 [project]
 name = "alphamosaic"
 version = "0.8.0"
-description = "Agent-native quantitative research hub with Skills, MCP, and evidence-first integrations"
+description = "US stock screening, portfolio risk analysis and backtesting for AI agents with Skills and local MCP servers"
+keywords = ["stock-analysis", "portfolio-risk", "backtesting", "quantitative-finance", "ai-agents", "mcp", "agent-skills"]
 readme = "docs/package.md"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
@@ -20,6 +21,7 @@ dependencies = [
 ]
 
 [project.urls]
+Homepage = "https://sirizhao.github.io/alpha-mosaic/"
 Repository = "https://github.com/SiriZhao/alpha-mosaic"
 Documentation = "https://github.com/SiriZhao/alpha-mosaic/blob/main/docs/guide.md"
 Changelog = "https://github.com/SiriZhao/alpha-mosaic/blob/main/CHANGELOG.md"

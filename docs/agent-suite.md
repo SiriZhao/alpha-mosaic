@@ -23,6 +23,40 @@ uv run --no-project --python 3.12 python alphamosaic-agent-0.8.0.pyz --host all
 | Historical constituents | [alphamosaic-archive](../skills/alphamosaic-archive/SKILL.md) | 从已完成的完整历史成分研究核对 SPTR，把成本增至 30 bp 再按规则剔除最大贡献股。 |
 | Prospective evidence | [alphamosaic-forward](../skills/alphamosaic-forward/SKILL.md) | 读取独立观察日历，说明还有哪些验证条件未满足。 |
 
+## Verify the connection · 不用模型也能验收
+
+[Pick a task and preview the prompt](https://sirizhao.github.io/alpha-mosaic/#skills) · [查看中文任务与服务分工](https://sirizhao.github.io/alpha-mosaic/zh/#skills)
+
+From a source checkout, point the [protocol check](../scripts/agent_smoke.py) at a trusted project connected with the full six-Skill Codex setup. The test launches commands from that project's configuration. Use a directory you control. The first run may download dependencies. It does not request quotes or a model turn.
+
+在源码仓库中，将示例路径替换为已接入 Codex 六个技能的可信项目。检查程序会启动该项目配置里的进程。首次运行可能需要下载依赖，无须提供模型密钥。
+
+```sh
+uv run --locked --no-dev python scripts/agent_smoke.py --project "/path/to/your/research-project"
+```
+
+Observed on Windows with the 0.8.0 connector, omitting machine-dependent startup time / Windows 实测，省略本机启动耗时
+
+```json
+{
+  "model_turns": "NOT_RUN",
+  "live": false,
+  "extended": false,
+  "protocol": "2025-11-25",
+  "tools": 10,
+  "peer_servers": {"evidence": 4, "lab": 14}
+}
+```
+
+| Probe | Expected behavior | What it establishes |
+| --- | --- | --- |
+| Initialize and list tools on each stdio connection | 10 + 4 + 14 distinct names | The three profiles start and do not shadow one another |
+| Send a malformed ticker, then call `research_recall` | `INVALID_INPUT`, then `READY` | Input rejection leaves the service usable |
+| Verify an absent report and read the calendar | `MISSING` and `automatic_unlock=false` | The review service preserves missing evidence and the calendar lock |
+| List strategies and inspect plans | A populated list and `broker_enabled=false` | The local Lab exposes simulations with the broker disabled |
+
+协议验证覆盖显式工具调用。模型能否主动选对技能、行情是否完整、策略是否有效，需要分别评估。若选择精简模式，检查命令也应追加 `--compact`，此时只检查研究服务。
+
 ## 三个独立进程 / Three local processes
 
 | 服务 / Server | 数量 | 范围 / Scope |

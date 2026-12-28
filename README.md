@@ -1,95 +1,119 @@
 <p align="center">
-  <img src="docs/assets/alpha-mosaic-mark.svg" alt="AlphaMosaic · Quant research inside your agent" width="100%">
+  <b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="https://sirizhao.github.io/alpha-mosaic/#stress">Interactive backtest</a> · <a href="https://sirizhao.github.io/alpha-mosaic/#skills">Prompt library</a> · <a href="https://github.com/SiriZhao/alpha-mosaic/releases/latest">Downloads</a> · <a href="docs/README.md">Documentation</a>
 </p>
+
+<a href="https://sirizhao.github.io/alpha-mosaic/"><img src="docs/assets/alpha-mosaic-mark.svg" width="100%" alt="AlphaMosaic · Open-source US stock research, portfolio risk and backtesting"></a>
 
 <p align="center">
   <a href="https://github.com/SiriZhao/alpha-mosaic/releases/latest"><img src="https://img.shields.io/github/v/release/SiriZhao/alpha-mosaic?color=16776c&amp;label=release" alt="Latest release"></a>
-  <a href="https://github.com/SiriZhao/alpha-mosaic/actions/workflows/ci.yml"><img src="https://github.com/SiriZhao/alpha-mosaic/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI on main"></a>
   <a href="docs/agent-suite.md"><img src="https://img.shields.io/badge/6_Skills-3_MCP_servers-575cc5" alt="6 Skills + 3 MCP servers"></a>
+  <a href="https://github.com/SiriZhao/alpha-mosaic/actions/workflows/ci.yml"><img src="https://github.com/SiriZhao/alpha-mosaic/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI on main"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-426080" alt="Apache 2.0"></a>
 </p>
 
-<p align="center">
-  <b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="https://sirizhao.github.io/alpha-mosaic/">Interactive example</a> · <a href="docs/guide.md">Guide</a> · <a href="docs/research-walkthrough.md">Research notebook</a>
-</p>
+# AlphaMosaic · US stock research and backtesting for AI agents
 
-**Ask your AI agent to research US stocks, then challenge its conclusion on the same data.** AlphaMosaic brings [six native Skills and three local MCP servers](docs/agent-suite.md) to Codex, Claude Code and OpenCode. Your host model investigates the question. The 28 tools pull daily data, preserve snapshots, check evidence and run simulations with trading costs.
+**Would the strategy still beat the S&P 500 without NVIDIA?** In an 11-year historical replay, a lead of 0.56 percentage points a year turned into a shortfall of 0.28 points. The index kept NVIDIA. Only the strategy’s direct stock picks changed. [Try the experiment in your browser →](https://sirizhao.github.io/alpha-mosaic/#stress)
 
-No extra model key or persistent service is required. Research and paper evaluation only. No brokerage connection or order routing. Host and data provider terms and quotas apply.
+AlphaMosaic gives **Codex, Claude Code and OpenCode** a local Python engine for screening US equities, measuring portfolio risk and testing trading costs. Ask a question in plain language. Get a study ID that connects the answer to a dated snapshot, assumptions, exclusions and reports. Use that ID to challenge the result without fetching new prices.
+
+| Start with a question | Open | What you need |
+| --- | --- | --- |
+| How much depends on a single stock? | [Interactive backtest](https://sirizhao.github.io/alpha-mosaic/#stress) · [Slippage simulator](https://sirizhao.github.io/alpha-mosaic/#replay) | A browser. No signup, keys or installation |
+| What drives risk in my watchlist? | [Agent connector](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/alphamosaic-agent-0.8.0.pyz) · [Choose your host](https://sirizhao.github.io/alpha-mosaic/#connect) | uv and an agent client |
+| Can I inspect charts and export results? | [Windows ZIP](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/alphamosaic-windows-0.8.0.zip) · [Launcher guide](docs/reference/windows-launcher.md) | uv, the extracted folder and the [dependency notice](SECURITY.md) |
+| How do I audit or extend the system? | [MCP contracts](docs/agent-suite.md) · [Research case study](docs/reference/nvda-stress.md) · [Source](src/alphamosaic/) | Public summaries are available without a data subscription |
+
+> Research and simulation only. There is no brokerage connection, order routing or demonstrated persistent alpha. The website uses recorded aggregates. New studies depend on data availability and provider terms.
+
+## Ask three questions about the same stocks
+
+After connecting Codex, try these in order. The first request fetches daily prices. The next two reuse the same evidence. In Claude Code, use `/` in place of `$`. In OpenCode, ask for the Skill by name.
+
+> **Screen**　$alphamosaic Compare AAPL, MSFT and JPM using extended history. Show the cutoff, session count, ranking inputs, exclusions and study ID. Leave missing fundamentals blank.
+
+> **Check risk**　$alphamosaic-risk Use that study. With equal dollar weights, which holding contributes the most variance? What happened on the five worst days?
+
+> **Challenge the result**　$alphamosaic Keep the same study and a 10 bp fee per side. Increase slippage from 5 to 10 bp. Which windows still beat SPY? Do not refresh quotes or freeze a signal.
+
+[Follow a recorded investigation.](docs/research-walkthrough.md) In an earlier snapshot, doubling slippage cut the compounded net return from 6.85% to 6.42%. SPY returned 28.04% on a frictionless price basis. Under either assumption the strategy led in just two of five windows. Each window started with fresh capital. The 11-year example below uses one continuous account.
+
+[![Five walk-forward windows. Both cost assumptions led SPY in windows two and five only.](docs/assets/slippage-study.svg)](https://sirizhao.github.io/alpha-mosaic/#replay)
 
 ## Connect your agent
 
-Download the [0.8.0 connector](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/alphamosaic-agent-0.8.0.pyz) to a trusted research folder and check its [SHA-256 digest](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/SHA256SUMS-0.8.0.txt). With [uv](https://docs.astral.sh/uv/) installed, run this command inside the folder. Preparing Python 3.12 and the locked dependencies for the first time requires a network connection or a populated cache.
+Save the [0.8.0 connector](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/alphamosaic-agent-0.8.0.pyz) in a trusted project folder and verify the [SHA-256 checksum](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/SHA256SUMS-0.8.0.txt). Install [uv](https://docs.astral.sh/uv/), then run this command in that folder.
 
 ```sh
-uv run --no-project --python 3.12 python alphamosaic-agent-0.8.0.pyz --host all
+uv run --no-project --python 3.12 python alphamosaic-agent-0.8.0.pyz --host codex
 ```
 
-Open the project in your IDE, review the project configuration and begin a new session. Replace `all` with a single host to connect only that client.
+1. Choose `--host claude`, `--host opencode` or `--host all` as needed. First setup requires internet access or a populated dependency cache.
+2. Look for `CONNECTED`, check the project path and three servers, then start a fresh session. For an offline check, ask `$alphamosaic-forward Read the observation calendar without fetching or writing anything.`
+3. The anonymous preview covers up to 100 sessions. A walk-forward test needs at least 189. Request extended history for that test. Check exclusions before retrying a rate-limited study.
 
-| Host | Option | First prompt |
-|---|---|---|
-| Codex | `--host codex` | `$alphamosaic Compare AAPL, MSFT and JPM. What evidence would overturn the ranking?` |
-| Claude Code | `--host claude` | Approve the project servers and try `/alphamosaic-risk Explain risk contributions in the previous study.` |
-| OpenCode | `--host opencode` | Check `opencode mcp list`, then ask “Use alphamosaic-review to verify the last report without refreshing prices.” |
+Settings stay within the project. Append `--compact` for one Skill and ten tools or `--remove` to disconnect and retain research. AlphaMosaic needs no additional model key. Your host controls model charges and may receive tool results.
 
-The connector leaves global settings alone. Rerun in place to upgrade. Append `--compact` to keep a single Skill with ten tools, or `--remove` to disconnect and retain research. [Setup and rollback](docs/guide.md) · [Optional portable plugin](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/alphamosaic-plugin-0.8.0.zip) with seven Skills and two servers for compatible clients with the CLI already installed.
+<details>
+<summary><b>Prefer a Windows terminal or a Python CLI?</b></summary>
 
-## Choose a Skill
-
-| Research question | Skill | Evidence to check |
-|---|---|---|
-| What stands out in my watchlist? | [alphamosaic](skills/alphamosaic/SKILL.md) | Run ID, cutoff, original universe and sources |
-| Which holdings move together? | [alphamosaic-risk](skills/alphamosaic-risk/SKILL.md) | Equal-weight risk contributions, drawdown and worst five days |
-| Does a past thesis still hold? | [alphamosaic-review](skills/alphamosaic-review/SKILL.md) | Integrity, comparable inputs, counterexamples and invalidation |
-| Does a strategy survive costs? | [alphamosaic-lab](skills/alphamosaic-lab/SKILL.md) | Price dataset, frozen scenarios and all trial outcomes |
-| Does a historical basket beat the total return index? | [alphamosaic-archive](skills/alphamosaic-archive/SKILL.md) | SPTR, SPY, higher costs and contributor exclusions |
-| Are forward observations mature? | [alphamosaic-forward](skills/alphamosaic-forward/SKILL.md) | Paper signals, frozen baskets and the prospective calendar |
-
-The `alphamosaic` research server, read-only `alphamosaic-evidence` server and local `alphamosaic-lab` server share the project's research home. Pass a study ID between them to reuse the original evidence without requesting fresh quotes.
-
-## Windows launcher
-
-Extract the complete [Windows bundle](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/alphamosaic-windows-0.8.0.zip) and open `Windows\AlphaMosaic.cmd`. From PowerShell in the extracted folder, you can also run these commands.
+Extract the whole Windows ZIP and open `Windows\AlphaMosaic.cmd`. To check the environment first, run these commands in PowerShell from the extracted folder.
 
 ```powershell
 .\Windows\AlphaMosaic.cmd doctor
-.\Windows\AlphaMosaic.cmd connect --host codex
 .\Windows\AlphaMosaic.cmd
 ```
 
-The default project is `%LOCALAPPDATA%\AlphaMosaic\Research`. For an existing project, pass the same `--project` path to `connect` and `terminal`. [Windows guide](docs/reference/windows-launcher.md) · [Offline interactive examples](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/alphamosaic-research-0.8.0.html) · [Release notes](docs/releases/v0.8.0.md)
+From a source checkout, run these commands at the repository root. The second makes a public data request. Save its run ID for a follow-up with `study-scenario`.
 
-**Dependency notice**　The native connector and base CLI run without Pillow. The audit for optional dependencies including the Windows terminal flags a [known Pillow advisory](SECURITY.md). Use the base connector where a clean audit is required.
+```sh
+uv run --locked --no-dev alphamosaic doctor
+uv run --locked --no-dev alphamosaic study AAPL,MSFT,JPM --extended
+```
 
-## Did the historical strategy pass?
+[CLI guide](docs/guide.md) · [Base wheel](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/alphamosaic-0.8.0-py3-none-any.whl) · [0.8.0 offline selection and slippage examples](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/alphamosaic-research-0.8.0.html)
 
-**Persistent outperformance has not been demonstrated.** The prespecified `core_quality` rule missed its target on the 2015–2025 historical constituent replay. The exploratory `large_profit` result was sensitive to top contributors. These years have been examined. The prospective calendar permits its first review in 2033 at the earliest. Ordinary studies still default to `multi_factor`.
+</details>
 
-[Historical membership and the forward protocol](docs/reference/archive-guide.md) require separately authorized local inputs. Restricted datasets are excluded from the release. [Attribution](docs/reference/active-attribution.md) · [Independent checks](docs/reference/inference.md) · [Earlier SPY selection results](https://sirizhao.github.io/alpha-mosaic/#selection). The SPY example below uses an earlier snapshot, separate from the SPTR total return study.
+**Dependency notice**　The 0.8.0 audit flags a [Pillow advisory](SECURITY.md) in optional environments including the Windows terminal. Keep the terminal on loopback. The base CLI and native agent connector do not require Pillow.
 
-## One question, two cost assumptions
+## How the agent passes evidence between tools
 
-> Compare AAPL, MSFT and JPM over two years. Which stock contributes the most risk at equal weights? Test a multi-factor strategy against SPY with a 10 bp fee and 5 bp slippage per side.
+Six Skills describe workflows. Three local stdio servers expose **28 distinct Model Context Protocol (MCP) tools**. CLI, terminal and MCP clients share the same [ApplicationService](src/alphamosaic/core/service.py). The host interprets the evidence. The engine accounts for holdings, cash, fees and fills.
 
-> Keep the same data and double slippage. In which out-of-sample windows did the strategy still beat SPY?
+| MCP server | Responsibility | Handoff |
+| --- | --- | --- |
+| `alphamosaic` · 10 | Market studies, scenarios and paper observations | `research_start` → `research_status`. Poll by job ID, then use the study’s `run_id` |
+| `alphamosaic-evidence` · 4 | Read-only inspection, with no quote fetch or write tools | `verify_study` → `compare_studies`. Check cutoff, input digest, code and costs |
+| `alphamosaic-lab` · 14 | Dataset registration, frozen plans and a separate local queue | `register_study_dataset` → `plan_research` → `run_research_plan` → `research_plan_report` |
 
-**The higher cost hurt every window. The larger problem was the strategy.** Across the five complete windows, simulated net return fell from **6.85% to 6.42%**. SPY returned **28.04%** on a frictionless price basis. The strategy beat SPY in only two windows under either assumption.
+When two reports differ in inputs or methodology the comparison returns `NOT_COMPARABLE` and `deltas: null`. In a release check, a 501-session snapshot passed through all three servers. Buy-and-hold and trend each ran under two cost assumptions. All four outcomes survived reconnection. Price-only experiments carry the label `RECONSTRUCTED_DIAGNOSTIC` and cannot automatically promote a strategy.
 
-[![Five matched windows comparing baseline, higher slippage and SPY. The strategy led in windows two and five.](docs/assets/slippage-study.svg)](docs/research-walkthrough.md)
+**Inspect the Skills**　[Stocks](skills/alphamosaic/SKILL.md) · [Risk](skills/alphamosaic-risk/SKILL.md) · [Review](skills/alphamosaic-review/SKILL.md) · [Lab](skills/alphamosaic-lab/SKILL.md) · [Archive](skills/alphamosaic-archive/SKILL.md) · [Forward](skills/alphamosaic-forward/SKILL.md)
 
-[Inspect the study](docs/research-walkthrough.md) · [Change the assumption](https://sirizhao.github.io/alpha-mosaic/) · [Read the recorded checks](https://github.com/SiriZhao/alpha-mosaic/blob/v0.8.0/docs/evidence/20261217-v050-5cea2b9b/acceptance.json)
+[Prompt library](https://sirizhao.github.io/alpha-mosaic/#skills) · [Tool reference](docs/agent-suite.md) · [Architecture](ARCHITECTURE.md) · [Validation boundaries](CURRENT_STATE.md). The separate [portable plugin](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/alphamosaic-plugin-0.8.0.zip) supplies seven Skills and two servers for compatible clients with the CLI installed. Choose one installation per workspace.
 
-The 502-session history ends December 16, 2026. Each test window starts with fresh cash. Reconstructed prices, missing fundamentals, corporate actions and survivorship limit the conclusion. Historical simulations do not establish future returns or alpha.
+## Quant case study · What if the biggest contributor disappears?
 
-The default anonymous preview covers up to 100 sessions. A rolling test requires 189 or more. Ask for extended history when you need it. A first request for three stocks and two benchmarks can take two to three minutes under the [provider's rate limits](https://getmarkethistory.com/docs/limits).
+The 2015–2025 historical constituent replay spans 2,766 sessions. Signals use information through the previous close. The engine models trades at the next adjusted close, with a baseline cost of 15 basis points per side. SPTR is the S&P 500 Total Return Index in USD. Compound annual growth rates use 252 sessions per year.
 
-## Evidence and development
+| Historical simulation | CAGR | Difference vs SPTR | Max drawdown |
+| --- | ---: | ---: | ---: |
+| SPTR | 13.56% | — | −33.79% |
+| SPY buy-and-hold, with entry cost | 13.44% | −0.12 pp | −33.70% |
+| Prespecified `core_quality` | 12.83% | −0.73 pp | −33.98% |
+| Exploratory `large_profit` | 14.12% | +0.56 pp | −32.74% |
+| Same rule, excluding NVDA from direct picks | 13.28% | −0.28 pp | −33.34% |
+| Same exclusion, cost raised to 30 bp | 12.87% | −0.69 pp | −33.39% |
 
-The [host checks](scripts/verify_agent_hosts.py) verified Skill discovery and MCP connections in all three clients. Codex also executed a public-market study through its native protocol. These checks did not invoke paid models or test automatic Skill selection. See [validation scope](CURRENT_STATE.md) and [open questions](NEXT_STEPS.md).
+**None of the 29 challengers passed all gates.** The exploratory rule led in 25 of 43 complete windows. Its family-adjusted p-value was 0.9642. Removing the largest contributor is a retrospective sensitivity test. The full 2015–2026 period has been seen in development. Independent future evidence is pending. The release excludes restricted price and membership archives.
 
-- **Use** — [Agent Skills and services](docs/agent-suite.md) · [Configuration and CLI](docs/guide.md) · [Releases](https://github.com/SiriZhao/alpha-mosaic/releases)
-- **Inspect** — [Architecture](ARCHITECTURE.md) · [Backtest assumptions](docs/reference/BACKTEST_ASSUMPTIONS.md) · [Risk metrics](docs/reference/RISK_ANALYTICS.md)
-- **Contribute** — [First change](CONTRIBUTING.md) · [Issues](https://github.com/SiriZhao/alpha-mosaic/issues/new/choose) · [Security](SECURITY.md)
+[Interactive stress test](https://sirizhao.github.io/alpha-mosaic/#stress) · [Downloadable results and methodology](docs/reference/nvda-stress.md) · [Archive and forward protocol](docs/reference/archive-guide.md) · [Inference](docs/reference/inference.md) · [Attribution](docs/reference/active-attribution.md)
 
-[Apache-2.0](LICENSE) covers the software. [Market data rights](https://getmarkethistory.com/docs/terms) remain with the respective providers. Research and paper evaluation only.
+## Help test a claim
+
+Can a slower rebalance rule save enough turnover to preserve the signal? Bring a hypothesis, a baseline, a time period and a result that would disprove it. Keep private holdings, provider data, credentials and local paths out of public issues.
+
+[Testing](docs/reference/TESTING.md) · [Share image](docs/assets/preview.png) · [Contributing](CONTRIBUTING.md) · [Propose a research test](https://github.com/SiriZhao/alpha-mosaic/issues/new?template=research_question.yml) · [Report a problem](https://github.com/SiriZhao/alpha-mosaic/issues/new/choose) · [Open questions](NEXT_STEPS.md) · [Changelog](CHANGELOG.md)
+
+[Apache-2.0](LICENSE) covers the software. Market data use and redistribution follow the respective [provider terms](https://getmarkethistory.com/docs/terms).

@@ -1,6 +1,6 @@
 # 接入、配置与开发手册
 
-[返回首页](../README.zh-CN.md) · [English](guide.md)
+[返回首页](../README.zh-CN.md) · [English](guide.md) · [免安装体验回测](https://sirizhao.github.io/alpha-mosaic/zh/#stress) · [选客户端并复制提问](https://sirizhao.github.io/alpha-mosaic/zh/#skills)
 
 [6 个技能和 3 个服务](agent-suite.md) · [Windows 终端](reference/windows-launcher.md) · [历史档案、对照与前向验证](reference/archive-guide.md) · [可选依赖公告](../SECURITY.md)
 

@@ -45,7 +45,8 @@ def test_publish_is_bounded_and_retains_old_progress(
         assert json.loads(temporary.read_bytes()) == {"step": 8}
         error = PermissionError("test lock")
         if errno is not None:
-            error.winerror = errno
+            # Linux typeshed omits this Windows-only attribute.
+            monkeypatch.setattr(error, "winerror", errno, raising=False)
         raise error
 
     with monkeypatch.context() as scoped:

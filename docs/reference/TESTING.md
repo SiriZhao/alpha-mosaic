@@ -1,5 +1,18 @@
 # Verification commands and scope
 
+## 0.8.0
+
+For this version, see the [current acceptance record](../../CURRENT_STATE.md), [release instructions](../../CONTRIBUTING.md) and [CI workflow](../../.github/workflows/ci.yml). Use a new test directory and a trusted isolated project. Keep local quotes, credentials, screenshots and model responses out of version control.
+
+- Run `uv run --no-sync python scripts/validate_skills.py` and `uv run --no-sync python scripts/validate_plugin.py` to compare Skills with the registered tools. Run `scripts/agent_smoke.py --project PROJECT` through the same Python environment to call the three configured native servers. Add `--compact` only for an explicitly compact project.
+- Run `scripts/build_release.py --output NEW_DIRECTORY` to assemble a matched release. Use `--verify DIRECTORY` to recheck all six assets against their checksums and the source. Never replace a previous delivery.
+- Run `scripts/site_acceptance.py --output NEW_DIRECTORY` with Playwright Chromium installed for the bilingual layout and task examples. The terminal checks in `scripts/terminal_acceptance.py` can create experiments and register a dataset. Use an isolated research home.
+- A fixture establishes local behavior. Only an explicit opt-in live test checks a data source. A protocol call proves neither host model selection nor investment performance.
+
+## Historical engineering notes
+
+The following entries describe their original revisions. Counts and unfinished work apply to those revisions only.
+
 ## Typed benchmark integration — 2026-10-27
 
 Full goal ACTIVE. BenchmarkSpecV1 is optional in ExperimentConfig and frozen research plans; legacy ticker configs serialize unchanged. ApplicationService persists cash/equal-weight references separately from benchmark_result, daily/weekly analytics distinguish model-assumption cash comparisons, and reports/terminal traces label typed references. Frozen cash plans/workers passed. Current source hash24a28b1f8cca6a09a0855409081fd1b719a52c5518fb28b8e5f18b68097a09c6 (65 Python files) passed447 full tests, 2 direct benchmark integration tests, 3 plan/worker integration tests, Ruff, Pyright and secret scan. Typed cash browser QA passed 12 captures with no browser errors. Second-model review was unavailable due capacity; real/PIT qualification remains blocked.

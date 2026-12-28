@@ -87,7 +87,7 @@ wheels = [
 
 [[package]]
 name = "alphamosaic"
-version = "0.6.0"
+version = "0.8.0"
 source = { editable = "." }
 dependencies = [
     { name = "anyio" },
@@ -97,6 +97,7 @@ dependencies = [
     { name = "mcp" },
     { name = "numpy" },
     { name = "pandas" },
+    { name = "pyarrow" },
     { name = "pydantic" },
     { name = "typer" },
 ]
@@ -149,6 +150,7 @@ requires-dist = [
     { name = "pillow", marker = "extra == 'openbb'", specifier = ">=13,<14" },
     { name = "pillow", marker = "extra == 'terminal'", specifier = ">=13,<14" },
     { name = "plotly", marker = "extra == 'terminal'", specifier = ">=6,<7" },
+    { name = "pyarrow", specifier = ">=26,<27" },
     { name = "pydantic", specifier = ">=2.11,<3" },
     { name = "pyportfolioopt", marker = "extra == 'portfolio'", specifier = ">=1.5.6,<2" },
     { name = "quantstats", marker = "extra == 'analytics'", specifier = "==0.0.86" },

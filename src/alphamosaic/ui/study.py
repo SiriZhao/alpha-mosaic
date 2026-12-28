@@ -8,6 +8,7 @@ from typing import Any
 import streamlit as st
 
 from alphamosaic.backtesting.selection import SELECTORS
+from alphamosaic.core.progress import InterruptedStudy, StudyProgress
 from alphamosaic.core.service import ApplicationService
 from alphamosaic.screening.universe import normalize_symbols
 
@@ -172,6 +173,8 @@ def _show_report(report: dict[str, Any]) -> None:
                 )
             else:
                 st.warning("样本外评估不可用 · " + wf.get("reason", "未执行"))
+                if wf.get("reason") == "INSUFFICIENT_OOS_SAMPLE":
+                    st.info("本次不足 189 个交易日，请勾选扩展历史，重新提交相同股票池。")
         else:
             st.warning("策略回放未完成，请检查行情和基准证据。")
         st.json(
@@ -191,6 +194,52 @@ def _show_report(report: dict[str, Any]) -> None:
         st.json(report, expanded=False)
 
 
+def _scenarios(service: ApplicationService, report: dict[str, Any], busy: bool) -> None:
+    """Use the exact same read-only comparison as CLI and MCP, preserving saved inputs."""
+    run_id = report["run_id"]
+    with st.expander("同一快照重算 · 不重新取价"):
+        st.caption("沿用原始股票池和截止时间。修改成本或策略不会更新旧报告，也不会冻结纸面信号。")
+        with st.form("replay-" + run_id):
+            names = sorted(service.study_strategies())
+            original = report["parameters"]["strategy"]
+            name = st.selectbox("对照策略", names, index=names.index(original) if original in names else 0)
+            a, b = st.columns(2)
+            fee = a.number_input("情景手续费（bp）", 0.0, 1000.0, float(report["parameters"]["fee_bps"]))
+            slip = b.number_input("情景滑点（bp）", 0.0, 1000.0, 10.0)
+            submit = st.form_submit_button("离线重算", disabled=busy)
+        if submit:
+            st.session_state.pop("same_snapshot", None)
+            try:
+                st.session_state.same_snapshot = service.research_scenario(run_id, name, fee, slip)
+            except (OSError, TypeError, KeyError, ValueError):
+                st.error("原始快照或报告未通过校验，请恢复该次研究的完整目录。")
+        row = st.session_state.get("same_snapshot", {})
+        if row.get("run_id") != run_id:
+            return
+        if row.get("status") == "READY":
+            st.caption("当前展示上一次提交的情景。逐窗现金重置，窗口合并口径与连续回放分列。")
+            items = []
+            for key in ("baseline", "scenario"):
+                case = row[key]
+                params = case["parameters"]
+                items.append({
+                    "口径": "原条件" if key == "baseline" else "新条件",
+                    "策略": params["strategy"], "手续费 bp": params["fee_bps"], "滑点 bp": params["slippage_bps"],
+                    "净收益": _pct(case["net_return_after_costs"]), "最大回撤": _pct(case["metrics"].get("max_drawdown")),
+                    "成本 USD": case["total_execution_cost_usd"], "成交笔数": case["fill_count"],
+                })
+            st.dataframe(items, hide_index=True, width="stretch")
+            if row["paired_fold_returns"]:
+                st.dataframe(row["paired_fold_returns"], hide_index=True, width="stretch")
+            if row["paired_folds_truncated"]:
+                st.warning("窗口列表已截短。请查阅原始报告的完整窗口。")
+        else:
+            st.warning("该快照无法完成对比。请检查样本长度与财报覆盖，再运行一份新研究。")
+            st.json(row.get("scenario", row))
+        st.download_button("下载情景 JSON", json.dumps(row, ensure_ascii=False, allow_nan=False, indent=2),
+                           file_name=f"{run_id}-scenario.json", mime="application/json")
+
+
 def market_study(service: ApplicationService, executor: ThreadPoolExecutor) -> None:
     state = st.session_state
     source = service.settings.market.source
@@ -199,13 +248,16 @@ def market_study(service: ApplicationService, executor: ThreadPoolExecutor) -> N
     )
     if source == "market_history":
         st.info(
-            "Market History 免费预览最多 100 根日线。默认滚动检验需 126 日预热和 63 日检验，预览可用于排序、风险和历史回放。"
+            "Market History 免费预览最多 100 根日线。默认滚动检验需 126 日预热和 63 日检验，共需至少 189 日。请勾选下方扩展历史以运行逐窗对照。预览可用于排序、风险和历史回放。"
         )
     pending = state.get("study_job")
     if pending is not None and pending.done():
         del state["study_job"]
+        state.pop("market_progress", None)
         try:
             state.study_result = pending.result()
+        except InterruptedStudy:
+            st.warning("已取消。再次提交同一股票池可复用仍有效的缓存，不会将中断任务标为已完成。")
         except Exception as exc:
             st.error(f"研究任务失败（{type(exc).__name__}），可检查数据源后重试。")
     busy = "study_job" in state
@@ -235,7 +287,8 @@ def market_study(service: ApplicationService, executor: ThreadPoolExecutor) -> N
             st.error("请填写 1 至 10 个有效美股代码。")
         else:
             state.pop("study_result", None)
-            runner = ApplicationService(home=service.home, extended=True) if extended else service
+            state.market_progress = StudyProgress()
+            runner = ApplicationService(home=service.home, extended=extended, progress=state.market_progress)
             state.study_job = executor.submit(
                 runner.study,
                 symbols,
@@ -252,10 +305,31 @@ def market_study(service: ApplicationService, executor: ThreadPoolExecutor) -> N
         def progress() -> None:
             if state.study_job.done():
                 st.rerun()
-            st.info("后台研究中，每 2 秒检查一次进度。")
+            if "market_progress" in state:
+                st.info("后台研究中 · " + state.market_progress.describe())
+                if st.button("取消本次取数", disabled=state.market_progress.cancelled):
+                    state.market_progress.cancel()
+            else:
+                st.info("后台研究中，每 2 秒检查一次进度。")
             st.button("刷新进度")
 
         progress()
+    recent = service.research_recall()
+    if recent.get("studies"):
+        with st.expander("最近的市场研究 · 校验后打开"):
+            for row in recent["studies"]:
+                label = f"{row['cutoff'][:10]}　{', '.join(row['universe'])}　{row['study_status']}　{row['run_id'][:8]}"
+                if st.button(label, key="recent-" + row["run_id"], disabled=busy):
+                    try:
+                        saved = service.study_report(row["run_id"])
+                        if saved["status"] == "NO_REPORT":
+                            st.warning("报告已移除。")
+                        else:
+                            state.study_result = saved
+                    except (OSError, ValueError, KeyError, TypeError):
+                        st.error("该报告校验失败，请恢复完整目录。")
+    if recent.get("unverified_run_ids"):
+        st.warning("有历史报告未通过校验。请恢复其完整目录后重试。")
     with st.form("load_study"):
         run_id = st.text_input("本地研究报告 ID", placeholder="32 位 run_id").strip().lower()
         load = st.form_submit_button("校验并读取报告", disabled=busy)
@@ -271,6 +345,9 @@ def market_study(service: ApplicationService, executor: ThreadPoolExecutor) -> N
             st.error("报告 ID 不正确或文件完整性校验失败。")
     if "study_result" in state:
         _show_report(state.study_result)
+        _scenarios(service, state.study_result, busy)
+        if state.study_result.get("status") != "COMPLETED":
+            st.warning("若服务限流，请按数据源提示等待后重新提交同一股票池。有效缓存可复用。若缺年报，请用真实姓名和邮箱设置 ALPHAMOSAIC_SEC_USER_AGENT，重启并运行扩展研究。")
         if (state.study_result.get("selection_forward") or {}).get("status") == "PENDING_HORIZON":
             with st.form("compare_selection"):
                 followup = st.text_input("后续同池研究 ID").strip().lower()

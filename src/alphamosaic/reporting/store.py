@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from alphamosaic.common.paths import contained_child
 from alphamosaic.core.contracts import ScanReport
 from alphamosaic.data.validation import completed_session
 
@@ -173,27 +174,45 @@ class ReportStore:
             }, indent=2)
         return _publish(self.root, report.run_id, files)
 
-    def study(self, run_id: str) -> dict:
+    def _study_files(self, run_id: str, *, snapshot: bool = False) -> tuple[dict, dict[str, bytes]]:
         if not re.fullmatch(r"[a-f0-9]{32}", run_id):
             raise ValueError("invalid run id")
-        folder = self.root / run_id
-        manifest = folder / "sha256.json"
-        if folder.is_symlink() or manifest.is_symlink():
-            raise ValueError("unsafe study directory")
+        folder = contained_child(self.root, run_id)
+        manifest = contained_child(folder, "sha256.json")
         if not manifest.is_file():
-            return {"status": "NO_REPORT", "broker_enabled": False}
+            return {"status": "NO_REPORT", "broker_enabled": False}, {}
         hashes = json.loads(manifest.read_text(encoding="utf-8"))
         required = {"report.json", "report.md", "study.json", "study.md"}
-        if set(hashes) not in (required, required | {"replay.json"}):
+        if not isinstance(hashes, dict) or set(hashes) not in (required, required | {"replay.json"}):
             raise ValueError("unexpected study manifest")
+        payload = {}
         for name, expected in hashes.items():
-            path = folder / name
-            if path.is_symlink() or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+            path = contained_child(folder, name)
+            if not path.is_file():
+                raise ValueError("missing study file")
+            data = path.read_bytes()
+            if hashlib.sha256(data).hexdigest() != expected:
                 raise ValueError("study checksum failed")
-        study = json.loads((folder / "study.json").read_text(encoding="utf-8"))
+            if name == "study.json" or (snapshot and name.endswith(".json")):
+                payload[name] = data
+        study = json.loads(payload["study.json"])
         if study["run_id"] != run_id or bool(study["strategy"].get("result")) != ("replay.json" in hashes):
             raise ValueError("study identity or ledger mismatch")
-        return study
+        return study, payload
+
+    def study(self, run_id: str) -> dict:
+        return self._study_files(run_id)[0]
+
+    def study_snapshot(self, run_id: str) -> tuple[dict, ScanReport, dict | None]:
+        """Decode exactly the bytes checked against one immutable manifest."""
+        study, files = self._study_files(run_id, snapshot=True)
+        scan = ScanReport.model_validate(json.loads(files["report.json"])["report"])
+        if (scan.run_id != run_id or scan.cutoff.isoformat() != study["cutoff"]
+                or scan.universe_symbols != study["universe"]):
+            raise ValueError("inconsistent scan and study snapshot")
+        verify(scan)
+        ledger = json.loads(files["replay.json"]) if "replay.json" in files else None
+        return study, scan, ledger
 
     def get(self, run_id: str) -> ScanReport | None:
         if not re.fullmatch(r"[a-f0-9]{32}", run_id):

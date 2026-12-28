@@ -34,11 +34,12 @@ def main() -> None:
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--home", help="Project-specific evidence store outside the checkout")
+    parser.add_argument("--profile", choices=("agent", "lab", "evidence"), default="agent")
     parser.add_argument("--probe", action="store_true")
     args = parser.parse_args()
     if args.home:
         os.environ["ALPHAMOSAIC_HOME"] = args.home
-    server = create_server(profile="agent")
+    server = create_server(profile=args.profile)
     if not args.probe:
         server.run(transport="stdio")
 

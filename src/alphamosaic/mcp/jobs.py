@@ -12,6 +12,8 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from alphamosaic.core.progress import InterruptedStudy, StudyProgress
+
 
 class JobManager:
     """Queue local work, retaining the last 128 completed responses across reconnects."""
@@ -22,13 +24,14 @@ class JobManager:
         self._executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="alphamosaic-job")
         self._jobs: dict[str, Future[dict[str, Any]]] = {}
         self._keys: dict[str, str] = {}
+        self._progress: dict[str, StudyProgress] = {}
         self._max_jobs = max_jobs
         self._lock = threading.RLock()
         self._closed = False
         self._database = home / "mcp-jobs.sqlite" if home is not None else None
 
     def submit(self, function: Callable[[], Any], *, key: str | None = None,
-               returns_record: bool = False) -> str:
+               returns_record: bool = False, progress: StudyProgress | None = None) -> str:
         with self._lock:
             if self._closed:
                 raise RuntimeError("job manager is closed")
@@ -40,8 +43,11 @@ class JobManager:
                 if expired is None:
                     raise ValueError("local job quota exhausted; wait for an existing job")
                 del self._jobs[expired]
+                self._progress.pop(expired, None)
             job_id = uuid4().hex
             self._jobs[job_id] = self._executor.submit(self._run, job_id, function, returns_record)
+            if progress:
+                self._progress[job_id] = progress
             if key:
                 self._keys[key] = job_id
             return job_id
@@ -59,6 +65,8 @@ class JobManager:
             else:
                 status = "READY" if outcome in {None, "OK", "READY", "COMPLETED", "SUCCESS"} else "DEGRADED"
                 state = {"status": status, "job_id": job_id, "result": result}
+        except InterruptedStudy:
+            state = {"status": "CANCELLED", "job_id": job_id}
         except Exception as exc:
             state = {"status": "FAILED", "job_id": job_id, "diagnostics": [type(exc).__name__]}
         self._persist(state)
@@ -102,6 +110,9 @@ class JobManager:
                 state = {"status": "CANCELLED", "job_id": job_id}
                 self._persist(state)
                 return state
+            elif not job.done() and job_id in self._progress:
+                self._progress[job_id].cancel()
+                status = "CANCEL_REQUESTED"
             else:
                 status = "ALREADY_FINISHED" if job.done() else "RUNNING_USE_DECLARED_WORKER_DEADLINE"
             return {"status": status, "job_id": job_id}
@@ -117,13 +128,15 @@ class JobManager:
         if job.cancelled():
             return {"status": "CANCELLED", "job_id": job_id}
         if not job.done():
-            return {"status": "RUNNING" if job.running() else "QUEUED", "job_id": job_id}
+            monitor = self._progress.get(job_id)
+            return {"status": "RUNNING" if job.running() else "QUEUED", "job_id": job_id,
+                    **({"progress": monitor.describe()} if monitor and job.running() else {})}
         return job.result()
 
     def close(self) -> None:
         with self._lock:
             self._closed = True
             for job_id, job in self._jobs.items():
-                if not job.done() and not job.running():
+                if not job.done() and (not job.running() or job_id in self._progress):
                     self.cancel(job_id)
         self._executor.shutdown(wait=False, cancel_futures=True)

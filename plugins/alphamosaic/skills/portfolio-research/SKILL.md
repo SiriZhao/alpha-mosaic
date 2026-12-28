@@ -14,7 +14,7 @@ Sequence:
 
 Use an external framework only if its registry status supports the requested operation. A static framework listing is discovery, not proof of an invocation. Never treat Danelfin scores or AI narrative as return probabilities or market observations. Do not imply a portfolio optimizer was called unless a validated optimizer result is present.
 
-For a TradingAgents synthesis, use one bounded `submit_agent_research` request per declared idempotency key, poll `agent_task_status`, and read `agent_task_result` only after a terminal state. Preserve disagreements, sources, missing citations, usage, and interruption state. Use `cancel_agent_task` when cancellation is requested and do not resubmit the same external call automatically.
+Only after explicit authorization for external data transfer and any quota use, use one bounded TradingAgents `submit_agent_research` request per declared idempotency key, poll `agent_task_status`, and read `agent_task_result` only after a terminal state. Preserve disagreements, sources, missing citations, usage, and interruption state. Use `cancel_agent_task` when cancellation is requested and do not resubmit the same external call automatically.
 
 If jobs or providers fail, preserve the failure and report partial scope. Do not replace failed sources with simulated data. Make clear that the feature is research-only and not connected to an account.
 

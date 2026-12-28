@@ -21,9 +21,21 @@ PAGES = (
     "docs/reference/selection-study.md",
     "docs/reference/selection-protocol.md",
     "docs/reference/STRATEGY_GUIDE.md",
+    "docs/reference/TESTING.md",
     "docs/releases/v0.6.0.md",
+    "docs/releases/v0.8.0.md",
+    "docs/agent-suite.md",
+    "site/index.html",
+    "docs/reference/archive-guide.md",
+    "docs/reference/project-comparison.md",
+    "docs/reference/windows-launcher.md",
+    "docs/reference/legacy-attribution.md",
+    "docs/reference/active-attribution.md",
+    "docs/reference/inference.md",
+    "docs/reference/adapters-070.md",
     "docs/package.md",
-    "skills/alphamosaic/SKILL.md",
+    *(p.relative_to(ROOT).as_posix() for p in sorted(ROOT.glob("skills/*/SKILL.md"))),
+    *(p.relative_to(ROOT).as_posix() for p in sorted(ROOT.glob("plugins/alphamosaic/skills/*/SKILL.md"))),
     "CONTRIBUTING.md",
     "ARCHITECTURE.md",
     "SECURITY.md",
@@ -61,10 +73,22 @@ def local_target_exists(page: str, url: str) -> bool:
     return current.exists()
 
 
+def artifacts(version: str) -> set[str]:
+    names = {
+        f"alphamosaic-agent-{version}.pyz", f"SHA256SUMS-{version}.txt",
+        f"alphamosaic-research-{version}.html", f"alphamosaic-{version}.tar.gz",
+        f"alphamosaic-{version}-py3-none-any.whl",
+    }
+    if version != "0.6.0":
+        names.update({f"alphamosaic-windows-{version}.zip", f"alphamosaic-plugin-{version}.zip"})
+    return {f"{RELEASES}v{version}/{name}" for name in names}
+
+
 def check() -> list[str]:
     version = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))["project"]["version"]
     bundle = f"alphamosaic-agent-{version}.pyz"
-    downloads = {f"{RELEASES}v{version}/{name}" for name in (bundle, f"SHA256SUMS-{version}.txt", f"alphamosaic-research-{version}.html")}
+    downloads = artifacts(version)
+    quickstart = {url for url in downloads if not url.endswith((".whl", ".tar.gz"))}
     errors = []
     for page in PAGES:
         path = ROOT / page
@@ -73,16 +97,23 @@ def check() -> list[str]:
             continue
         text = path.read_text("utf-8")
         targets = links(text)
-        if page in READMES:
-            for missing in sorted(downloads - targets):
-                errors.append(f"{page}: missing download link {missing}")
+        legacy = page == "docs/releases/v0.6.0.md"
+        allowed = artifacts("0.6.0") if legacy else downloads
+        if page in READMES and (bundle not in text or "AlphaMosaic.cmd" not in text):
+            errors.append(f"{page}: missing current local installation path for {version}")
+        required = quickstart if page in (*READMES, "site/index.html") else set()
+        if page == f"docs/releases/v{version}.md" or legacy:
+            required = allowed
+        for missing in sorted(required - targets):
+            errors.append(f"{page}: missing download link {missing}")
         for url in sorted(targets):
             if not local_target_exists(page, url):
                 errors.append(f"{page}: broken relative link {url}")
-            if url.startswith(RELEASES) and url.endswith((".pyz", ".txt", ".html")) and url not in downloads:
+            if url.startswith(RELEASES) and url not in allowed:
                 errors.append(f"{page}: unexpected release URL {url}")
         # Include command examples here, even though they are excluded from link checks.
-        for filename in sorted(set(BUNDLE.findall(text)) - {bundle}):
+        expected = {"alphamosaic-agent-0.6.0.pyz"} if legacy else {bundle}
+        for filename in sorted(set(BUNDLE.findall(text)) - expected):
             errors.append(f"{page}: expected {bundle}, found {filename}")
     for asset in ART:
         try:

@@ -1,0 +1,4 @@
+interface:
+  display_name: "AlphaMosaic · 研究复核"
+  short_description: "在本地核验报告和输入口径，复查两次结论并按需保存反证"
+  default_prompt: "使用 $alphamosaic-review 找出最近两份市场研究，核对是否能直接比较，不要更新行情。"

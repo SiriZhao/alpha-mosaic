@@ -57,14 +57,21 @@ jobs:
         run: uv run --no-sync python scripts/benchmark_replay.py --sessions 100
       - name: Local MCP protocol handshake
         run: uv run --no-sync python scripts/mcp_smoke.py
-      - run: uv build
-      - name: Native Skill and isolated MCP connector
+      - name: Assemble and verify all seven release files
+        run: uv run --no-sync python scripts/build_release.py --output dist
+      - name: Run public documentation checks from the source distribution
+        run: |
+          mkdir "$RUNNER_TEMP/unpacked"
+          tar xzf dist/*.tar.gz -C "$RUNNER_TEMP/unpacked"
+          python "$RUNNER_TEMP"/unpacked/alphamosaic-*/scripts/check_public_docs.py
+      - name: Native Skills and three isolated MCP servers
         shell: bash
         run: |
           bundle="dist/alphamosaic-agent-$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])').pyz"
-          uv run --no-project --script install.py --build-bundle "$bundle"
           uv run --no-project --python 3.12 python "$bundle" --project "$RUNNER_TEMP/Research space"
           uv run --no-sync python scripts/agent_smoke.py --project "$RUNNER_TEMP/Research space"
+          uv run --no-project --python 3.12 python "$bundle" --project "$RUNNER_TEMP/Research space" --compact
+          uv run --no-sync python scripts/agent_smoke.py --project "$RUNNER_TEMP/Research space" --compact
           uv run --no-project --python 3.12 python "$bundle" --project "$RUNNER_TEMP/Research space" --remove
       - name: Clean wheel smoke
         shell: bash
@@ -76,11 +83,6 @@ jobs:
           mkdir -p "$RUNNER_TEMP/alphamosaic-wheel-work"
           cd "$RUNNER_TEMP/alphamosaic-wheel-work"
           "$RUNNER_TEMP/alphamosaic-wheel/bin/python" "$GITHUB_WORKSPACE/scripts/verify_wheel.py"
-      - name: Dependency audit
-        run: |
-          uv export --locked --all-extras --format requirements-txt --no-emit-project > "$RUNNER_TEMP/locked.txt"
-          uv run --no-sync pip-audit --disable-pip --no-deps --requirement "$RUNNER_TEMP/locked.txt"
-        shell: bash
       - name: Credential and secret scan
         run: uv run --no-sync python scripts/secret_scan.py
       - name: Upload build and test diagnostics
@@ -92,3 +94,53 @@ jobs:
             dist/
             .pytest_cache/
           if-no-files-found: ignore
+
+  dependency-audit:
+    name: Audit (${{ matrix.scope }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [base, all-extras-and-dev]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.13.14"
+          enable-cache: true
+      - run: uv sync --locked --only-dev
+      - name: Audit the complete selected dependency set
+        shell: bash
+        run: |
+          scope="--no-dev"
+          if [[ "${{ matrix.scope }}" == all-extras-and-dev ]]; then scope="--all-extras"; fi
+          uv export --locked "$scope" --format requirements-txt --no-emit-project > "$RUNNER_TEMP/locked.txt"
+          uv run --no-sync pip-audit --disable-pip --no-deps --requirement "$RUNNER_TEMP/locked.txt"
+
+  site:
+    name: Bilingual site in Chromium
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.13.14"
+          enable-cache: true
+      - run: uv sync --locked --only-dev
+      - run: uv run --no-sync playwright install --with-deps chromium
+      - run: uv run --no-sync python scripts/site_acceptance.py --output "$RUNNER_TEMP/site"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: site-${{ github.run_id }}
+          path: ${{ runner.temp }}/site/

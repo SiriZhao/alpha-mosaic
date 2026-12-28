@@ -20,6 +20,7 @@ import numpy as np
 
 from alphamosaic.backtesting.models import ReplayDataset
 from alphamosaic.backtesting.replay import validate_dataset
+from alphamosaic.common.paths import contained_child, unredirected
 from alphamosaic.core.contracts import (
     DataBatch,
     DataQuality,
@@ -147,17 +148,15 @@ def _write_new(path: Path, value: Any) -> None:
 class DatasetStore:
     """Content-addressed versioned snapshots under a caller-selected local research root."""
 
-    def __init__(self, root: Path):
-        self.root = Path(root).resolve()
-        self.root.mkdir(parents=True, exist_ok=True)
+    def __init__(self, root: Path, *, initialize: bool = True):
+        self.root = unredirected(root)
+        if initialize:
+            self.root.mkdir(parents=True, exist_ok=True)
 
     def _path(self, dataset_id: str) -> Path:
         if not _ID.fullmatch(dataset_id):
             raise ValueError("dataset ID must be a full lowercase SHA-256 digest")
-        path = (self.root / dataset_id).resolve()
-        if path.parent != self.root:
-            raise ValueError("dataset path escapes store")
-        return path
+        return contained_child(self.root, dataset_id)
 
     def save(
         self,
@@ -244,7 +243,7 @@ class DatasetStore:
         return manifest
 
     def manifest(self, dataset_id: str) -> dict[str, Any]:
-        manifest = json.loads((self._path(dataset_id) / "manifest.json").read_bytes())
+        manifest = json.loads(contained_child(self._path(dataset_id), "manifest.json").read_bytes())
         expected = manifest.pop("manifest_hash", None)
         if expected != content_hash(manifest):
             raise ValueError("manifest hash mismatch")
@@ -265,7 +264,7 @@ class DatasetStore:
         return data
 
     def _payload(self, dataset_id: str) -> dict[str, Any]:
-        payload = json.loads((self._path(dataset_id) / "dataset.json").read_bytes())
+        payload = json.loads(contained_child(self._path(dataset_id), "dataset.json").read_bytes())
         if content_hash(payload) != dataset_id or payload.get("schema_version") != SCHEMA_VERSION:
             raise ValueError("dataset content hash or schema mismatch")
         return payload

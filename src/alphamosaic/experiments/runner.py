@@ -128,9 +128,10 @@ def code_manifest() -> dict[str, Any]:
 
 
 class ExperimentStore:
-    def __init__(self, root: Path):
-        self.root = root.resolve()
-        self.root.mkdir(parents=True, exist_ok=True)
+    def __init__(self, root: Path, *, initialize: bool = True):
+        self.root = unredirected(root)
+        if initialize:
+            self.root.mkdir(parents=True, exist_ok=True)
 
     def path(self, experiment_id: str) -> Path:
         if not re.fullmatch(r"[0-9a-f]{32}", experiment_id):

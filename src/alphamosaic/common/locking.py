@@ -4,12 +4,30 @@ import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from time import sleep
 
 from alphamosaic.common.paths import unredirected
 
 
 class ResearchBusyError(ValueError):
     pass
+
+
+def publish_snapshot(temporary: Path, target: Path) -> None:
+    """Atomically publish a closed file, allowing short Windows reader locks.
+
+    A reader such as Get-Content can briefly deny delete sharing. Keep the
+    previous snapshot available throughout. Never retry the research itself.
+    """
+    for delay in (0.01, 0.02, 0.04, 0.08, 0.16, 0.32, 0.5, 0.5, 0.5):
+        try:
+            os.replace(temporary, target)
+            return
+        except OSError as error:
+            if getattr(error, "winerror", None) not in {5, 32, 33}:
+                raise
+            sleep(delay)
+    os.replace(temporary, target)
 
 
 @contextmanager

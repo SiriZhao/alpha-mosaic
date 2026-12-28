@@ -1,0 +1,4 @@
+interface:
+  display_name: "AlphaMosaic · 组合风险"
+  short_description: "核对等权组合的风险贡献、共同下跌、回撤和最差五日区间"
+  default_prompt: "使用 $alphamosaic-risk 核对上次研究中哪只股票贡献了最多组合方差，说明等权假设。"

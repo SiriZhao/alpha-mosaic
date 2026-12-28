@@ -2,7 +2,6 @@
 
 import hashlib
 import json
-import os
 from datetime import datetime
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -10,6 +9,7 @@ from threading import Lock
 
 from pydantic import BaseModel
 
+from alphamosaic.common.locking import publish_snapshot
 from alphamosaic.core.contracts import utc_now
 
 # Coalesce simultaneous requests in a process. No lock files survive a crash.
@@ -73,7 +73,7 @@ class MarketCache:
                 json.dump(
                     {"payload": data, "sha256": hashlib.sha256(data.encode()).hexdigest()}, handle
                 )
-            os.replace(temporary, self.path)
+            publish_snapshot(temporary, self.path)
             temporary = None
         except OSError:
             self.state = "WRITE_FAILED"

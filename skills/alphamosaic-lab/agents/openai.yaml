@@ -1,0 +1,4 @@
+interface:
+  display_name: "AlphaMosaic · 实验室"
+  short_description: "基于已登记的本地快照设计有限次实验，核对成本和失败试验"
+  default_prompt: "使用 $alphamosaic-lab 用最近一次完整市场快照拟定两种成本下的趋势与持有对照，先列计划。"

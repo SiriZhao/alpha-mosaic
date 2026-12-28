@@ -22,6 +22,7 @@ from alphamosaic.core.contracts import (
     Status,
     utc_now,
 )
+from alphamosaic.data.validation import completed_session, validate_batch
 
 SOURCE = "OpenBB V5 / Nasdaq public website"
 LICENSE_SCOPE = (
@@ -35,11 +36,52 @@ def classify_error(text: str) -> Status:
         return Status.QUOTA
     if "timeout" in lowered or "timed out" in lowered:
         return Status.TIMEOUT
-    if "empty" in lowered or "no historical" in lowered or "no results" in lowered:
-        return Status.EMPTY
     if "validation" in lowered or "jsondecode" in lowered:
         return Status.INVALID_DATA
+    if any(part in lowered for part in ("dns", "connect", "ssl", "getaddrinfo", "unreachable")):
+        return Status.NETWORK_ERROR
+    if "empty" in lowered or "no historical" in lowered or "no results" in lowered:
+        return Status.EMPTY
     return Status.NETWORK_ERROR
+
+
+def _worker_error(response: dict[str, Any]) -> tuple[dict[str, Any], Status]:
+    """A worker exception can contain a private URL, response body or header."""
+    category = response.get("error_type")
+    allowed = {
+        Status.QUOTA,
+        Status.TIMEOUT,
+        Status.NETWORK_ERROR,
+        Status.INVALID_DATA,
+        Status.EMPTY,
+        Status.UNAVAILABLE,
+    }
+    if isinstance(category, str) and category in allowed:
+        status = Status(category)
+    else:
+        status = classify_error(str(response))
+    known = {
+        "RATE_LIMIT",
+        "TIMEOUT",
+        "DNS",
+        "TLS",
+        "CONNECTION",
+        "VALIDATION",
+        "NO_HISTORY",
+        "NO_RESULTS",
+        "UPSTREAM_FAILURE",
+        "HTTP_401",
+        "HTTP_403",
+        "HTTP_404",
+        "HTTP_408",
+        "HTTP_500",
+        "HTTP_502",
+        "HTTP_503",
+        "HTTP_504",
+    }
+    reason = response.get("error")
+    label = reason if isinstance(reason, str) and reason in known else "UPSTREAM_FAILURE"
+    return {"diagnostics": [f"{status.value} {label}"]}, status
 
 
 class OpenBBDataProvider:
@@ -59,7 +101,9 @@ class OpenBBDataProvider:
             installed, status = None, Status.NOT_INSTALLED
         return ProviderHealth(
             name="openbb-nasdaq",
-            status=Status.PARTIAL if status == Status.OK and self.last_history_test.get("data_validated") != "true" else status,
+            status=Status.PARTIAL
+            if status == Status.OK and self.last_history_test.get("data_validated") != "true"
+            else status,
             checked_at=utc_now(),
             version=installed,
             installed=installed is not None,
@@ -118,13 +162,15 @@ class OpenBBDataProvider:
                 status = Status.UNAVAILABLE
             else:
                 response = json.loads(result.stdout)
-                status = (
-                    Status.OK if response.get("status") == "OK" else classify_error(str(response))
-                )
-                if status != Status.OK:
-                    response["diagnostics"] = [
-                        f"{response.get('error_type')}: {response.get('error', '')}"
-                    ]
+                if not isinstance(response, dict):
+                    raise ValueError("invalid worker response")
+                if response.get("status") != "OK":
+                    response, status = _worker_error(response)
+                else:
+                    rows = response.get("rows")
+                    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+                        raise ValueError("invalid worker rows")
+                    status = Status.OK
         except subprocess.TimeoutExpired:
             response, status = (
                 {"diagnostics": ["Isolated worker deadline exceeded"]},
@@ -225,13 +271,16 @@ class OpenBBDataProvider:
         )
 
     def history(self, symbol: str, start: date, end: date) -> DataBatch:
+        if not re.fullmatch(r"[A-Z][A-Z0-9.-]{0,14}", symbol) or start > end:
+            raise ValueError("valid symbol and ordered history dates required")
         response, requested, completed, status = self._request(
             "history", symbol=symbol, start=str(start), end=str(end), fundamentals=self.fundamentals
         )
         rows = response.get("rows", [])
         diagnostics = response.get("diagnostics", [])
         evidence = self._evidence(
-            "history+profile" + ("+fundamentals" if self.fundamentals else ""),
+            "history+profile"
+            + ("+fundamentals" if self.fundamentals and symbol not in {"SPY", "QQQM"} else ""),
             symbol,
             requested,
             completed,
@@ -240,10 +289,19 @@ class OpenBBDataProvider:
             diagnostics,
         )
         if status != Status.OK:
-            self.last_history_test = {"symbol": symbol, "tested_at": completed.isoformat(), "status": status.value, "connected": "false", "data_validated": "false"}
+            self.last_history_test = {
+                "symbol": symbol,
+                "tested_at": completed.isoformat(),
+                "status": status.value,
+                "connected": "false",
+                "data_validated": "false",
+            }
             return DataBatch(evidence=[evidence], status=status)
         try:
-            profile = (response.get("profile") or [{}])[0]
+            profiles = response.get("profile")
+            if not isinstance(profiles, list) or not profiles or not isinstance(profiles[0], dict):
+                raise ValueError("missing security profile")
+            profile = profiles[0]
             if str(profile.get("symbol") or "").upper() != symbol:
                 raise ValueError("profile symbol mismatch")
             if profile.get("currency") not in {None, "USD"}:
@@ -256,9 +314,10 @@ class OpenBBDataProvider:
                 currency="USD",
                 active=bool(profile.get("name")) or etf,
                 identity_source=SOURCE + " current profile",
-                identity_verified=bool(profile.get("name") and (
-                    (etf and profile.get("symbol") == symbol) or (not etf and exchange)
-                )),
+                identity_verified=bool(
+                    profile.get("name")
+                    and ((etf and profile.get("symbol") == symbol) or (not etf and exchange))
+                ),
                 security_type="ETF" if etf else "STOCK",
                 as_of=completed,
             )
@@ -267,6 +326,8 @@ class OpenBBDataProvider:
             for row in rows:
                 if row.get("symbol") is not None and str(row["symbol"]).upper() != symbol:
                     raise ValueError("history symbol mismatch")
+                if row.get("currency") not in {None, "USD"}:
+                    raise ValueError("history currency mismatch")
                 session = date.fromisoformat(str(row["date"])[:10])
                 if not start <= session <= end:
                     raise ValueError("bar outside requested date range")
@@ -297,9 +358,41 @@ class OpenBBDataProvider:
                 )
             missing_volume = sum(bar.volume is None for bar in bars)
             if missing_volume:
-                evidence = evidence.model_copy(update={"diagnostics": [*diagnostics, f"MISSING_VOLUME: {missing_volume} bars; price use only"]})
+                evidence = evidence.model_copy(
+                    update={
+                        "diagnostics": [
+                            *diagnostics,
+                            f"MISSING_VOLUME: {missing_volume} bars; price use only",
+                        ]
+                    }
+                )
             fundamental = None
             raw = response.get("fundamentals") or {}
+            if raw:
+                if not isinstance(raw, dict):
+                    raise ValueError("invalid financial statement")
+                period = date.fromisoformat(str(raw["date"])[:10]) if raw.get("date") else None
+                # Nasdaq supplies the latest statement without a publication timestamp.
+                # A query for old bars cannot backdate a current statement.
+                blocked = None
+                if period is None:
+                    blocked = "MISSING_FISCAL_PERIOD"
+                elif period > min(end, completed.date()):
+                    blocked = "POST_HISTORY_PERIOD"
+                elif end < completed_session(completed):
+                    blocked = "PUBLICATION_TIME_UNVERIFIED"
+                if blocked:
+                    diagnostics = [*diagnostics, blocked]
+                    provenance = dict(evidence.provenance)
+                    if period:
+                        provenance["withheld_fiscal_period"] = str(period)
+                    evidence = evidence.model_copy(
+                        update={
+                            "diagnostics": [*evidence.diagnostics, blocked],
+                            "provenance": provenance,
+                        }
+                    )
+                    raw = {}
             if raw:
                 fields = {
                     key: raw.get(key) for key in ("revenue", "net_income", "return_on_equity")
@@ -321,34 +414,79 @@ class OpenBBDataProvider:
                     fiscal_period=date.fromisoformat(str(raw["date"])[:10])
                     if raw.get("date")
                     else None,
-                    revenue=fields["revenue"], net_income=fields["net_income"], return_on_equity=fields["return_on_equity"],
+                    revenue=fields["revenue"],
+                    net_income=fields["net_income"],
+                    return_on_equity=fields["return_on_equity"],
                     missing_fields=[key for key, value in fields.items() if value is None]
                     + ["pe_ratio", "equity", "debt", "market_cap", "published_at"],
                 )
-            from alphamosaic.data.validation import validate_batch
+
             calendar_end = calendar.date_to_session(end, direction="previous").date()
-            flags = validate_batch(identity, bars, completed, purpose="PRICE_BENCHMARK" if etf else "STOCK_FACTORS", end_session=calendar_end)
+            flags = validate_batch(
+                identity,
+                bars,
+                completed,
+                purpose="PRICE_BENCHMARK" if etf else "STOCK_FACTORS",
+                end_session=calendar_end,
+            )
             failures = [flag for flag in flags if flag != "INSUFFICIENT_HISTORY"]
             if failures:
-                invalid_status = Status.EMPTY if not bars else Status.STALE if failures == ["STALE_HISTORY"] else Status.INVALID_DATA
-                self.last_history_test = {"symbol": symbol, "tested_at": completed.isoformat(), "status": invalid_status.value, "connected": "true", "data_validated": "false"}
-                invalid = evidence.model_copy(update={"status": invalid_status, "diagnostics": [*evidence.diagnostics, *failures]})
+                invalid_status = (
+                    Status.EMPTY
+                    if not bars
+                    else Status.STALE
+                    if failures == ["STALE_HISTORY"]
+                    else Status.INVALID_DATA
+                )
+                self.last_history_test = {
+                    "symbol": symbol,
+                    "tested_at": completed.isoformat(),
+                    "status": invalid_status.value,
+                    "connected": "true",
+                    "data_validated": "false",
+                }
+                invalid = evidence.model_copy(
+                    update={
+                        "status": invalid_status,
+                        "diagnostics": [*evidence.diagnostics, *failures],
+                    }
+                )
                 return DataBatch(status=invalid_status, evidence=[invalid])
-            self.last_history_test = {"symbol": symbol, "tested_at": completed.isoformat(), "status": "OK" if not flags else "INVALID_DATA", "connected": "true", "data_validated": "true" if not flags else "false"}
+            if bars and bars[0].session > calendar.date_to_session(start, direction="next").date():
+                flags.append("TRUNCATED_HISTORY")
+            if diagnostics and self.fundamentals and not etf:
+                flags.append("INCOMPLETE_FUNDAMENTALS")
+            result_status = Status.PARTIAL if flags else Status.OK
+            self.last_history_test = {
+                "symbol": symbol,
+                "tested_at": completed.isoformat(),
+                "status": result_status.value,
+                "connected": "true",
+                "data_validated": "false" if flags else "true",
+            }
+            if flags:
+                evidence = evidence.model_copy(
+                    update={"status": result_status, "diagnostics": [*evidence.diagnostics, *flags]}
+                )
             return DataBatch(
                 identity=identity,
                 bars=bars,
                 fundamentals=fundamental,
                 evidence=[evidence],
-                status=Status.OK if bars else Status.EMPTY,
+                status=result_status,
             )
         except (ValueError, KeyError, TypeError) as exc:
-            self.last_history_test = {"symbol": symbol, "tested_at": completed.isoformat(), "status": "INVALID_DATA", "connected": "true", "data_validated": "false"}
+            self.last_history_test = {
+                "symbol": symbol,
+                "tested_at": completed.isoformat(),
+                "status": "INVALID_DATA",
+                "connected": "true",
+                "data_validated": "false",
+            }
             invalid = evidence.model_copy(
                 update={
                     "status": Status.INVALID_DATA,
-                    "diagnostics": diagnostics
-                    + [f"Normalization rejected: {type(exc).__name__}: {exc}"],
+                    "diagnostics": diagnostics + [f"Normalization rejected: {type(exc).__name__}"],
                 }
             )
             return DataBatch(evidence=[invalid], status=Status.INVALID_DATA)

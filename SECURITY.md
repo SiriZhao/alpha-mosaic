@@ -1,4 +1,8 @@
-# Security policy
+# Security
+
+## 0.8.0 dependency notice · 2026-12-28
+
+The base wheel and IDE connector do not require Pillow. The terminal, analytics and OpenBB dependencies resolve to Pillow 13.0.0. The full locked audit flags [GHSA-rr9w-vmjp-9cg9](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9). The advisory identifies 13.1.0 as patched. The [package index](https://pypi.org/project/pillow/) had no such distribution at verification. AlphaMosaic has no ImageMath processing or image-upload feature. Keep the terminal on loopback and use the base CLI for work that requires a clean dependency audit. Preserve the failing audit until a supported fix is locked, rebuilt and retested. No advisory was suppressed.
 
 ## Report a vulnerability privately
 
@@ -12,10 +16,10 @@ For an ordinary calculation or usability bug, see [Contributing](CONTRIBUTING.md
 
 ## Protect your workspace
 
-- **Trust the launcher.** Project settings can start local processes. Review the source of the installer, the configured command and the Skill before approving a workspace in Codex, Claude Code or OpenCode. Only run connector checks against a workspace you control.
+- **Trust the launcher.** Project settings can start local processes. Review the source of the installer, all configured commands and the Skills before approving a workspace in Codex, Claude Code or OpenCode. Only run connector checks against a workspace you control.
 - **Know where data goes.** The native connector runs locally. Market requests send symbols to providers, and your host can pass prompts and tool results to its model service. Review the host’s data controls before entering sensitive information. Treat retrieved pages and recalled notes as untrusted material.
 - **Keep local state private.** Host settings may include absolute paths. Protect the research directory, reports, cached bars, paper records and notes. Disconnecting the connector retains research. Keep credentials and SEC contact details outside the repository and out of logs.
-- **Keep services local.** Prefer stdio for the native Skill. The optional HTTP MCP endpoint requires a bearer token. Its health check is public to anyone who can reach it. Keep HTTP and the local terminal on loopback. Public hosting needs a separate security review.
+- **Keep services local.** Use local stdio for the six Skills. Evidence and lab profiles are stdio-only. The optional HTTP MCP endpoint requires a bearer token. Its health check is public to anyone who can reach it. Keep HTTP and the local terminal on loopback. Public hosting needs a separate security review.
 
 ## Scope of protection
 

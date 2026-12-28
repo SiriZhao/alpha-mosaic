@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-labelledby="title description">
 <title id="title">AlphaMosaic</title>
-<desc id="description">A field of floating mint and violet tiles. Quantitative research for Codex, Claude Code and OpenCode via a native Skill and local MCP tools.</desc>
+<desc id="description">A field of floating mint and violet tiles. Quantitative research for Codex, Claude Code and OpenCode with six Skills and three local MCP servers.</desc>
 <defs>
 <linearGradient id="ink" x2=".9" y2=".5"><stop stop-color="#090f21"/><stop offset="1" stop-color="#111d39"/></linearGradient>
 <radialGradient id="mist"><stop stop-color="#0eaab0" stop-opacity=".27"/><stop offset="1" stop-color="#142045" stop-opacity="0"/></radialGradient>
@@ -11,7 +11,7 @@
 <pattern id="dot" width="36" height="39" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#889fcf"/></pattern><rect x="664" width="616" height="400" fill="url(#dot)" opacity=".4"/>
 <g transform="translate(60 60)"><path d="M0 18 18 9 36 18 18 27Z" fill="#a4a8ff"/><path d="M21 8 39-1 57 8 39 17Z" fill="#5aebc8"/><path d="M21 28 39 19 57 28 39 37Z" fill="#e1ffff"/></g>
 <g font-family="Inter,Segoe UI,Arial,sans-serif">
-<text x="139" y="86" font-family="Consolas,Menlo,monospace" font-size="19" letter-spacing="3.5" font-weight="600" fill="#b0c9e5">AGENT SKILL <tspan fill="#54e4c1">+</tspan> MCP</text>
+<text x="139" y="86" font-family="Consolas,Menlo,monospace" font-size="19" letter-spacing="3.5" font-weight="600" fill="#b0c9e5">6 SKILLS <tspan fill="#54e4c1">+</tspan> 3 MCP SERVERS</text>
 <text x="56" y="195" font-size="99" letter-spacing="-4.6" font-weight="700" fill="#f6faff">Alpha<tspan fill="#68ead1">Mosaic</tspan></text>
 <text x="62" y="252" font-family="Segoe UI,Arial,Microsoft YaHei,sans-serif" font-size="33" fill="#e2ebff">Quant research inside your agent.</text>
 <path d="M64 299H564" stroke="#415171"/>

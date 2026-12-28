@@ -6,10 +6,12 @@ import sys
 from datetime import date
 from importlib.util import find_spec
 from pathlib import Path
+from typing import Literal
 
 import typer
 
 from alphamosaic.core.contracts import Status
+from alphamosaic.core.progress import StudyProgress
 from alphamosaic.core.service import ApplicationService
 from alphamosaic.screening.universe import UniverseManager
 
@@ -39,9 +41,86 @@ def terminal(port: int = typer.Option(8501, min=1, max=65535)) -> None:
     code = subprocess.call([
         sys.executable, "-m", "streamlit", "run", str(Path(package).parent / "ui" / "app.py"),
         "--server.address", "127.0.0.1", "--server.port", str(port), "--server.headless=true",
-        "--browser.gatherUsageStats=false",
+        "--browser.gatherUsageStats=false", "--theme.base=dark", "--theme.primaryColor=#60d7bf",
+        "--theme.backgroundColor=#0b111b", "--theme.secondaryBackgroundColor=#142135",
     ])
     raise typer.Exit(code)
+
+
+def _receipt(data: dict) -> None:
+    output(data)
+    if data["status"] != "READY":
+        raise typer.Exit(2)
+
+
+@app.command("verify-study")
+def verify_study(run_id: str) -> None:
+    """Verify a saved market or historical run including all trial checksums."""
+    _receipt(ApplicationService().verify_study(run_id))
+
+
+@app.command("compare-studies")
+def compare_studies(run_ids: list[str]) -> None:
+    """Compare two to five saved runs, computing deltas only for matched evidence."""
+    _receipt(ApplicationService().compare_studies(run_ids))
+
+
+@app.command("register-study-dataset")
+def register_study_dataset(run_id: str) -> None:
+    """Register an existing study's price histories and SPY for local experiments."""
+    _receipt(ApplicationService().register_study_dataset(run_id))
+
+
+@app.command("archive-study")
+def archive_study(full: bool = False, resume: str | None = None) -> None:
+    """Compare historical S&P constituents with SPTR. --full runs all registered trials."""
+    service = ApplicationService()
+    try:
+        result = service.archive_study(full, resume, lambda stage: typer.echo(stage, err=True))
+    except (OSError, ValueError, KeyError, ArithmeticError) as error:
+        typer.echo(f"Archive study blocked: {error}. Use archive-runs for recovery.", err=True)
+        raise typer.Exit(1) from error
+    output(result)
+    if result["status"] != "READY":
+        raise typer.Exit(1)
+
+
+@app.command("archive-forward")
+def archive_forward() -> None:
+    """Check the prospective observation calendar and local receipt chain without unsealing."""
+    item = ApplicationService().archive_forward()
+    output(item)
+    if item["status"] == "BLOCKED":
+        raise typer.Exit(2)
+
+
+@app.command("archive-runs")
+def archive_runs() -> None:
+    """Show resumption IDs and progress, including interrupted local jobs."""
+    service = ApplicationService()
+    output({"archive": service.archive_location(), "home": service.home, "runs": service.archive_runs()})
+
+
+@app.command("archive-cancel")
+def archive_cancel(run_id: str) -> None:
+    """Request cooperative cancellation. Completed trials can be resumed."""
+    try:
+        output(ApplicationService().archive_cancel(run_id))
+    except (OSError, ValueError) as error:
+        raise typer.BadParameter(str(error)) from error
+
+
+@app.command("archive-report")
+def archive_report(run_id: str, strategy: str | None = None, bp: int = 15,
+                   exclude_top: bool = False, audit: bool = False) -> None:
+    """Read a verified offline comparison, optionally excluding the top contributor per rule."""
+    service = ApplicationService()
+    try:
+        if audit:
+            service.archive_report(run_id, audit=True)
+        output(service.archive_scenario(run_id, strategy, bp, exclude_top))
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        raise typer.BadParameter(str(error)) from error
 
 
 @app.command("research-demo")
@@ -352,7 +431,8 @@ def study(
     try:
         if extended:
             typer.echo("Market History extended preview. Allow 31 s per uncached series, including SPY and QQQM.", err=True)
-        service = ApplicationService(extended=True) if extended else ApplicationService()
+        progress = StudyProgress(lambda message: typer.echo(message, err=True))
+        service = ApplicationService(extended=True, progress=progress) if extended else ApplicationService()
         study = service.study(symbols.split(",") if symbols is not None else None, limit=limit, top=top,
                               strategy=strategy, fee_bps=fee_bps, slippage_bps=slippage_bps, freeze=freeze)
     except ValueError as exc:
@@ -372,6 +452,10 @@ def study(
             **{key: study[key] for key in ("selection", "selection_forward") if key in study},
             "total_execution_cost_usd": result.get("total_execution_cost_usd"),
             "metrics": result.get("metrics"), "benchmark_status": result.get("benchmark_status"),
+            "walk_forward_reason": walk.get("reason"),
+            "next_step": ("滚动验证需至少 189 日。运行 alphamosaic study "
+                          + ",".join(study["universe"]) + " --extended"
+                          if walk.get("reason") == "INSUFFICIENT_OOS_SAMPLE" and not extended else None),
             "walk_forward_status": walk.get("status"), "folds": len(walk.get("folds", [])),
             "out_of_sample_metrics": walk.get("pooled_metrics"),
             "benchmark_consistency": walk.get("benchmark_consistency"),
@@ -434,22 +518,30 @@ def forward_status(symbol: str | None = None) -> None:
 def mcp_serve(
     http: bool = False, port: int = typer.Option(8000, min=1, max=65535),
     agent: bool = typer.Option(False, "--agent", help="Compact host-model tools and local notes."),
+    profile: Literal["full", "agent", "evidence", "lab"] | None = typer.Option(
+        None, help="Choose one tool catalog. Evidence and lab run on local stdio only."
+    ),
 ) -> None:
     """Start MCP on stdio or opt into loopback Streamable HTTP at /mcp."""
     from alphamosaic.mcp.server import create_server
 
+    if agent and profile is not None:
+        raise typer.BadParameter("Use --profile or --agent, not both")
+    selected = profile or ("agent" if agent else "full")
     if http:
+        if selected not in ("full", "agent"):
+            raise typer.BadParameter("The lab and evidence catalogs are local stdio only")
         import uvicorn
 
         from alphamosaic.mcp.remote import create_remote_app
 
         try:
-            http_app = create_remote_app(profile="agent" if agent else "full")
+            http_app = create_remote_app(profile="agent" if selected == "agent" else "full")
         except ValueError as exc:
             raise typer.BadParameter(str(exc)) from exc
         uvicorn.run(http_app, host="127.0.0.1", port=port)
     else:
-        create_server(profile="agent" if agent else "full").run(transport="stdio")
+        create_server(profile=selected).run(transport="stdio")
 
 
 if __name__ == "__main__":

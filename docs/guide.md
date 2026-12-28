@@ -2,27 +2,29 @@
 
 [Overview](../README.md) · [中文](guide.zh-CN.md)
 
+[Six Skills and three project servers](agent-suite.md) · [Windows launcher](reference/windows-launcher.md) · [Constituent archive](reference/archive-guide.md) · [Optional dependency advisory](../SECURITY.md)
+
 ## Connect a workspace
 
 With [uv](https://docs.astral.sh/uv/) available, run **one** command from the folder you want to open in your IDE. Substitute the path to the release connector or source checkout.
 
 ```bash
-uv run --no-project --python 3.12 python /path/to/alphamosaic-agent-0.6.0.pyz --host all
+uv run --no-project --python 3.12 python /path/to/alphamosaic-agent-0.8.0.pyz --host all
 ```
 
 ```bash
 uv run --no-project --script /path/to/alpha-mosaic/install.py --host all
 ```
 
-From this repository, `uv run --no-project --script install.py --project ../research` connects all three hosts to a new or existing research folder. Choose `--host codex`, `--host claude` or `--host opencode` to connect just one. The connector stages the bundled wheel and locked base dependencies in a private cache and probes the server. Keep uv available. The original archive or checkout can be moved afterwards.
+From this repository, `uv run --no-project --script install.py --project ../research` connects all three hosts to a new or existing research folder. Choose `--host codex`, `--host claude` or `--host opencode` to connect just one. The connector stages the bundled wheel and locked base dependencies in a private cache and probes all three local servers. Keep uv available. The original archive or checkout can be moved afterwards.
 
 | Host | Project Skill | Local server | Getting started |
 |---|---|---|---|
-| [Codex](https://developers.openai.com/codex/mcp/) | `.agents/skills/alphamosaic` | `.codex/config.toml` | Open a trusted project in a new session and use `$alphamosaic` |
-| [Claude Code](https://code.claude.com/docs/en/mcp) | `.claude/skills/alphamosaic` | `.mcp.json` | Approve project MCP and use `/alphamosaic` |
-| [OpenCode](https://opencode.ai/docs/skills/) | Shared `.agents/skills/alphamosaic` | `opencode.json` or existing `opencode.jsonc` | Ask for alphamosaic and check `opencode mcp list` |
+| [Codex](https://developers.openai.com/codex/mcp/) | `.agents/skills/alphamosaic*` | `.codex/config.toml` | Open a trusted project in a new session and use `$alphamosaic` |
+| [Claude Code](https://code.claude.com/docs/en/mcp) | `.claude/skills/alphamosaic*` | `.mcp.json` | Approve project MCP and use `/alphamosaic` |
+| [OpenCode](https://opencode.ai/docs/skills/) | Shared `.agents/skills/alphamosaic*` | `opencode.json` or existing `opencode.jsonc` | Ask for alphamosaic and check `opencode mcp list` |
 
-Project settings contain local absolute paths. Keep them out of shared commits. Reconnect to upgrade or append `--remove` to disconnect and retain research. Existing unrelated servers and comments survive updates. OpenCode format follows existing settings or the local major version. Override with `--opencode-version 1` or [version 2](https://opencode.ai/docs/mcp-servers/).
+The default connection installs six Skills and three servers. For only the original ten research tools use `--compact`. Switching mode updates all hosts already connected to that workspace. The standalone connector defaults to all hosts. The Windows `connect` command defaults to Codex. Project settings contain local absolute paths. Keep them out of shared commits. Reconnect to upgrade or append `--remove` to disconnect and retain research. Existing unrelated servers and comments survive updates. OpenCode format follows existing settings or the local major version. Override with `--opencode-version 1` or [version 2](https://opencode.ai/docs/mcp-servers/).
 
 ## Try a conversation
 
@@ -32,7 +34,7 @@ Project settings contain local absolute paths. Keep them out of shared commits. 
 
 > Save the case, the strongest counterargument and an observable invalidation condition. Recall it next time.
 
-The Skill uses `research_start` and `research_status` for one job, then requests only relevant sections through `research_evidence`. It reuses verified inputs for `research_scenario` without fresh quotes. The host can independently check filings or news with its own search tools. Optional notes retain the `MODEL_INFERENCE` label and never feed prices or scores. Paper observation requires an explicit request.
+The main Skill uses `research_start` and `research_status` for one job, then requests only relevant sections through `research_evidence`. It reuses verified inputs for `research_scenario` without fresh quotes. The host can independently check filings or news with its own search tools. Optional notes retain the `MODEL_INFERENCE` label and never feed prices or scores. Paper observation requires an explicit request.
 
 The three hosts share a workspace-specific `research_home` under `~/.alphamosaic/ide/workspaces/<id>/research`. Use `research_recall` for the last eight verified runs or prior notes by ID. Moving a workspace changes its ID. The CLI defaults below are separate. Standard anonymous history covers up to 100 sessions. Rolling evaluation needs 189 or more. Extended requests for three stocks and two benchmarks take roughly two to three minutes on a cold cache under the [provider limits](https://getmarkethistory.com/docs/limits).
 
@@ -79,7 +81,7 @@ To observe one of these five baskets prospectively, add `--freeze` to a new elig
 To install a local build in a fresh Python 3.12 virtual environment, use the wheel directly.
 
 ```bash
-python -m pip install ./dist/alphamosaic-0.6.0-py3-none-any.whl
+python -m pip install ./dist/alphamosaic-0.8.0-py3-none-any.whl
 alphamosaic doctor
 alphamosaic analyze AAPL
 alphamosaic compare AAPL,MSFT,JPM
@@ -118,13 +120,16 @@ The optional extras are `analytics` for QuantStats comparisons, `portfolio` for 
 ## MCP and external research
 
 ```bash
+uv run --locked --no-dev alphamosaic mcp serve --profile agent
+uv run --locked --no-dev alphamosaic mcp serve --profile evidence
+uv run --locked --no-dev alphamosaic mcp serve --profile lab
 uv run --locked --no-dev alphamosaic mcp serve
 uv run --locked --no-dev alphamosaic mcp serve --http --port 8000
 ```
 
-Choose one transport. Stdio is reserved for protocol traffic. HTTP requires bearer authorization at `http://127.0.0.1:8000/mcp`. Call `system_status`, submit `run_study`, poll `job_status`, then read `get_study_report` by run ID. The last 128 terminal receipts persist across sessions. Running jobs are never automatically resubmitted.
+Each command starts one server. The three named profiles are separate catalogs. The last two commands expose the full 39-tool compatibility interface by stdio or HTTP. The lab and evidence servers support local stdio only. Stdio is reserved for protocol traffic. HTTP requires bearer authorization at `http://127.0.0.1:8000/mcp`. On the full interface call `system_status`, submit `run_study`, poll `job_status`, then read `get_study_report` by run ID. The last 128 terminal receipts persist across sessions. Running jobs are never automatically resubmitted.
 
-[Five Skills and the plugin](../plugins/alphamosaic) are also bundled in the wheel. ChatGPT workspace discovery and authenticated invocation remain `NOT_VERIFIED`. Follow the [connection guide](CHATGPT_CONNECTION.md) before attempting deployment.
+[Seven portable Skills and the two-server plugin](../plugins/alphamosaic) are also bundled in the wheel. ChatGPT workspace discovery and authenticated invocation remain `NOT_VERIFIED`. Follow the [connection guide](CHATGPT_CONNECTION.md) before attempting deployment.
 
 `FAST` skips external model calls. `BALANCED` and `DEEP` may use configured enrichments. The separate [TradingAgents 1.0.3](https://github.com/TauricResearch/TradingAgents/releases/tag/v1.0.3) task adapter supports native Linux or Windows through Ubuntu-24.04 on WSL. Install into the development environment using the command below (on Linux start at npm). Configure upstream model and data permissions before submitting a paid task.
 
@@ -142,9 +147,9 @@ uv sync --locked --all-extras --dev
 uv run --no-sync pytest -q -W error::RuntimeWarning
 uv run --no-sync python scripts/mcp_smoke.py
 uv lock --check
-uv build
-uv run --no-project --script install.py --build-bundle dist/alphamosaic-agent-0.6.0.pyz
-uv run --no-sync python scripts/verify_agent_hosts.py --bundle dist/alphamosaic-agent-0.6.0.pyz
+uv run --no-sync python scripts/build_release.py --output dist/v0.8.0
+uv run --no-sync python scripts/build_release.py --verify dist/v0.8.0
+uv run --no-sync python scripts/verify_agent_hosts.py --bundle dist/v0.8.0/alphamosaic-agent-0.8.0.pyz
 ```
 
 For opt-in live acceptance run `uv run --no-sync python scripts/live_acceptance.py --live --home runtime/new-run` with a new directory. It retrieves public data, creates local paper records, exercises both MCP transports and stores timings and checksums. Fixture runs establish software behavior only.

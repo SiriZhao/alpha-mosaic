@@ -2,14 +2,18 @@
 
 import json
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from alphamosaic import __file__ as package_file
+from alphamosaic import __version__
 from alphamosaic.core.service import ApplicationService
 from alphamosaic.reporting.research import benchmark_display_points, dividend_accounting_evidence
+from alphamosaic.ui import agent_workspace, archive
 from alphamosaic.ui.study import STUDY_PAGE, market_study
 from alphamosaic.ui.views import comparison_views, evidence_caption, qualify_figure, risk_views
 
@@ -26,12 +30,17 @@ def resources() -> tuple[ApplicationService, ThreadPoolExecutor]:
 
 
 service, executor = resources()
-st.sidebar.markdown("# ◈ AlphaMosaic\nRENAISSANCE / RESEARCH TERMINAL")
-page = st.sidebar.radio("Workspace", ["Research Overview", STUDY_PAGE, "Data Explorer", "Strategy Lab", "Backtest Results", "Experiment Comparison", "Risk Lab", "AI Research", "Reports"], key="workspace")
-st.sidebar.caption("Long only · Cash funded · USD\n\nResearch only · Broker disabled")
+st.sidebar.markdown("# ◈ AlphaMosaic\nAGENT RESEARCH · 本机终端")
+page = st.sidebar.radio("Workspace", ["Research Overview", STUDY_PAGE, agent_workspace.PAGE, archive.PAGE, "Data Explorer", "Strategy Lab", "Backtest Results", "Experiment Comparison", "Risk Lab", "AI Research", "Reports"], key="workspace")
+st.sidebar.caption(f"本机终端 {__version__}　·　USD　·　仅研究")
+st.sidebar.caption(f"行情源　{service.settings.market.source}")
+with st.sidebar.expander("版本与工作区"):
+    st.text(f"代码\n{Path(package_file).parent}\n数据\n{service.home}")
+    st.caption("仅运行本机研究。静态 HTML 不启动服务。Codex 需在已连接的研究项目中打开。")
+    st.caption("历史成分档案只读。未冻结前向记录。")
 st.title(page)
-st.caption("Versioned evidence → reproducible experiments → independent review")
-st.info("Historical / synthetic research. No live quotes. FIXTURE results establish software behavior only; no demonstrated alpha.")
+st.caption("本地研究　·　可核验的输入、回放与报告")
+st.info("历史研究不代表实时行情。FIXTURE 仅验证软件，尚无经独立验证的超额收益。")
 
 
 def plot_result(item: dict[str, Any], risk: bool = False) -> None:
@@ -72,12 +81,35 @@ def open_study() -> None:
     st.session_state.workspace = STUDY_PAGE
 
 
-if page == STUDY_PAGE:
+def open_archive() -> None:
+    st.session_state.workspace = archive.PAGE
+
+
+def open_agents() -> None:
+    st.session_state.workspace = agent_workspace.PAGE
+
+
+if page == agent_workspace.PAGE:
+    agent_workspace.screen(service)
+elif page == archive.PAGE:
+    archive.screen(service, executor)
+elif page == STUDY_PAGE:
     market_study(service, executor)
 elif page == "Research Overview":
     st.subheader("市场研究 · Market Study")
     st.caption("输入股票池，查看候选排序、组合风险、历史回测与样本外结果，或读取本地研究报告。")
     st.button("打开市场研究", on_click=open_study, type="primary")
+    st.subheader("Agent 工作台")
+    st.caption("核验一份报告，交给六个 Skills 里的对应技能，或将价格快照登记到实验室。")
+    st.button("打开 Agent 工作台", on_click=open_agents)
+    st.subheader("历史成分与标普总回报")
+    st.caption("2015 – 2025　·　历史成分、SEC 年报、SPY 与 SPTR。查看成本压力和剔除最大贡献股后的结果。")
+    st.button("打开历史成分研究", on_click=open_archive)
+    recent = service.archive_runs()
+    if recent:
+        st.caption(f"最近历史任务　{recent[0]['status']}　·　{recent[0]['step']}　·　{recent[0]['run_id']}")
+    st.divider()
+    st.subheader("实验工作区")
     datasets, experiments = service.research_datasets(), service.research_experiments()
     cols = st.columns(4)
     for col, label, value in zip(cols, ["Datasets", "Experiments", "Strategies", "Failed / interrupted"], [len(datasets), len(experiments), len(service.research_strategies()), sum(e["status"] != "COMPLETED" for e in experiments)], strict=True):
@@ -204,11 +236,16 @@ elif page == "AI Research":
     st.caption("Frozen offline research workflow · deterministic planner and independent critic · optional text adapter · broker disabled")
     datasets = [d for d in service.research_datasets() if d.get("state") == "AVAILABLE"]
     if datasets:
-        dataset_id = st.selectbox("Plan dataset", [d["dataset_id"] for d in datasets])
-        instruments = service.experiment_runner().datasets.manifest(dataset_id)["instruments"]
+        dataset_id = st.selectbox("Plan dataset", [d["dataset_id"] for d in datasets], key="plan_selection")
+        plan_manifest = service.experiment_runner().datasets.manifest(dataset_id)
+        instruments = plan_manifest["instruments"]
+        transfer = st.session_state.get("plan_transfer", {})
+        defaults, reference = agent_workspace.plan_defaults(plan_manifest, transfer)
+        if not defaults:
+            st.info("该数据集仅含股票和 SPY 的日线。请按原报告选择股票池，或从 Agent 工作台重新登记同一报告。")
         with st.form("research_plan"):
-            symbols = st.multiselect("Plan assets", instruments, default=[instruments[0]])
-            benchmark = st.selectbox("Plan benchmark", instruments)
+            symbols = st.multiselect("Plan assets", instruments, default=defaults, key=f"assets-{dataset_id}")
+            benchmark = st.selectbox("Plan benchmark", instruments, index=reference, key=f"benchmark-{dataset_id}")
             strategies = st.multiselect("Predeclared strategies (up to 3)", [r["name"] for r in service.research_strategies()], default=["buy_and_hold", "trend"], max_selections=3)
             question = st.text_input("Frozen hypothesis", "Do unchanged baseline rules survive realistic and stress costs on this fixed dataset?")
             freeze = st.form_submit_button("Freeze research plan")

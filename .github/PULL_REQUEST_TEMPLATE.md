@@ -12,5 +12,6 @@
 
 ## Before publishing
 
+- [ ] I checked affected native and portable Skills against their actual tool catalogs, including upgrade and disconnect where relevant.
 - [ ] I reviewed the diff for credentials, personal paths, host settings, private notes and restricted market data.
 - [ ] I described relevant tests and remaining limitations without presenting simulated results as live evidence.

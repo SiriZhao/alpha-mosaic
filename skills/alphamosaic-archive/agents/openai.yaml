@@ -1,0 +1,4 @@
+interface:
+  display_name: "AlphaMosaic · 历史成分"
+  short_description: "核对标普历史成分、总回报基准、成本压力和单一证券贡献"
+  default_prompt: "使用 $alphamosaic-archive 沿用完整历史报告，对比 SPTR，并检验双倍成本与剔除最大贡献股后的表现。"

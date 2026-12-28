@@ -20,7 +20,9 @@ def setup(tmp_path, monkeypatch):
     project.mkdir()
     store = tmp_path / "vault"
     command = [str(tmp_path / "程序" / "uv"), "run", "--isolated", "python", "-I", "-m", "alphamosaic.mcp.agent"]
-    skill = {"SKILL.md": b"One", "references/demo.md": b"Extra"}
+    skill = {f"{name}/SKILL.md": b"One" for name in connector.NATIVE}
+    skill["alphamosaic/references/demo.md"] = b"Extra"
+    monkeypatch.setattr(connector, "detect_opencode", lambda: "1")
     monkeypatch.setattr(connector, "payload", lambda: None)
     monkeypatch.setattr(connector, "runtime", lambda *_: (command, skill))
     monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: None)
@@ -46,10 +48,12 @@ def test_project_round_trip_preserves_comments_servers_and_sharing(setup):
     assert "/* keep */" in opencode and "// user" in opencode
     assert json.loads(connector.json_plain(opencode))["mcp"]["alphamosaic"]["command"] == command
     for data in (codex, claude):
-        assert set(data) == {"alphamosaic", "other"}
+        assert set(data) == {"alphamosaic", "alphamosaic-lab", "alphamosaic-evidence", "other"}
+        for profile in ("lab", "evidence"):
+            assert data[f"alphamosaic-{profile}"]["args"] == command[1:] + ["--profile", profile]
         assert [data["alphamosaic"]["command"], *data["alphamosaic"]["args"]] == command
     assert connector.connect(project, hosts, vault, version="1")["changed"] == []
-    skill["SKILL.md"] = b"Two"
+    skill["alphamosaic/SKILL.md"] = b"Two"
     command.append("updated")
     connector.connect(project, {"claude"}, vault, version="1")
     assert (project / ".claude/skills/alphamosaic/SKILL.md").read_bytes() == b"Two"
@@ -113,3 +117,82 @@ def test_incomplete_write_rolls_back_unrelated_files(setup, monkeypatch):
         connector.connect(project, {"codex", "claude"}, vault)
     assert path.read_bytes() == b'{"another": 13}'
     assert not list(vault.rglob("connection.json"))
+
+
+def test_upgrade_single_server_receipt_then_compact_and_remove(setup):
+    project, vault, command, _ = setup
+    hosts = set(connector.HOSTS)
+    original = b'{\n  "mcp": {"servers": {}}\n}\n'
+    path = project / "opencode.json"
+    path.write_bytes(original)
+    before = connector.connect(project, hosts, vault, compact=True)
+    assert before["servers"] == before["skills"] == ["alphamosaic"]
+    state_path, = vault.rglob("connection.json")
+    legacy = json.loads(state_path.read_bytes())
+    legacy.pop("servers")  # 0.7.0 receipts did not have a server list.
+    state_path.write_text(json.dumps(legacy), "utf-8")
+    note = Path(before["research_home"]) / "preserve.txt"
+    note.parent.mkdir(parents=True)
+    note.write_bytes(b"private research")
+    full = connector.connect(project, {"codex"}, vault)
+    assert full["research_home"] == before["research_home"]
+    assert full["hosts"] == sorted(hosts)
+    assert full["servers"] == list(connector.PROFILES)
+    assert full["skills"] == sorted(connector.NATIVE)
+    servers = json.loads(path.read_bytes())["mcp"]["servers"]
+    assert servers["alphamosaic-lab"]["command"] == command + ["--profile", "lab"]
+    assert len(list(project.rglob("SKILL.md"))) == 12
+    assert connector.connect(project, hosts, vault)["changed"] == []
+    assert connector.connect(project, {"opencode"}, vault, compact=True)["skills"] == ["alphamosaic"]
+    assert len(list(project.rglob("SKILL.md"))) == 2
+    connector.connect(project, hosts, vault, remove=True)
+    assert path.read_bytes() == original and note.read_bytes() == b"private research"
+
+
+@pytest.mark.parametrize(("name", "data"), [
+    (".codex/config.toml", '[mcp_servers.alphamosaic-lab]\ncommand="mine"'),
+    (".mcp.json", '{"mcpServers":{"alphamosaic-evidence":{}}}'),
+    ("opencode.json", '{"mcp":{"servers":{"alphamosaic-lab":{}}}}'),
+    ("opencode.jsonc", '{"mcp":{"alphamosaic-evidence":{}},}'),
+    ("opencode.json", '{"mcp":{}, "mcp":{}}'),
+    (".agents/skills/alphamosaic-risk/SKILL.md", "personal"),
+    (".claude/skills/alphamosaic-lab/SKILL.md", "personal"),
+])
+def test_suite_conflict_preserves_every_host_and_user_asset(setup, name, data):
+    project, vault, _, _ = setup
+    path = project / name
+    path.parent.mkdir(exist_ok=True, parents=True)
+    path.write_bytes(data.encode())
+    with pytest.raises(ValueError, match="Unmanaged|Duplicate|Preserving"):
+        connector.connect(project, set(connector.HOSTS), vault)
+    assert [p for p in project.rglob("*") if p.is_file()] == [path]
+    assert path.read_bytes() == data.encode() and not list(vault.rglob("connection.json"))
+
+
+def test_all_profiles_probed_before_changing_files(setup, monkeypatch):
+    project, vault, _, _ = setup
+    calls = []
+
+    def probe(command, **kwargs):
+        calls.append(command)
+        if "lab" in command:
+            raise subprocess.CalledProcessError(2, command)
+
+    monkeypatch.setattr(subprocess, "run", probe)
+    with pytest.raises(subprocess.CalledProcessError):
+        connector.connect(project, set(connector.HOSTS), vault)
+    assert len(calls) == 3 and all(c[-1] == "--probe" for c in calls)
+    assert not list(project.rglob("*")) and not list(vault.rglob("connection.json"))
+
+
+def test_edited_specialist_blocks_disconnect_until_resolved(setup):
+    project, vault, _, _ = setup
+    hosts = set(connector.HOSTS)
+    connector.connect(project, hosts, vault)
+    path = project / ".agents/skills/alphamosaic-archive/SKILL.md"
+    path.write_bytes(b"personal")
+    config = project / ".codex/config.toml"
+    raw = config.read_bytes()
+    with pytest.raises(ValueError, match="Preserving"):
+        connector.connect(project, hosts, vault, remove=True)
+    assert path.read_bytes() == b"personal" and config.read_bytes() == raw

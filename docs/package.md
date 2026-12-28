@@ -1,17 +1,23 @@
 # AlphaMosaic
 
-US equity research for Codex, Claude Code and OpenCode. Your agent investigates a question and explains the result. A local MCP server supplies verified daily observations, cross-sectional ranks, portfolio risk and cost-aware strategy replay.
+Investigate US equities with your own agent in Codex, Claude Code or OpenCode. Six project Skills share three local MCP servers. Research creates a study. Evidence checks saved reports and the forward calendar. Lab freezes a design and runs bounded experiments on a local dataset.
 
-## Use with an agent
+## Connect a project
 
-Download [the workspace connector](https://github.com/SiriZhao/alpha-mosaic/releases/latest) and run it with uv from the directory you want to connect. The connector contains this wheel, its base dependency lock and one native Skill. The IDE starts the server on demand. No additional model account is required.
+Download the [project connector](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/alphamosaic-agent-0.8.0.pyz) and verify [SHA-256](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/SHA256SUMS-0.8.0.txt). In a trusted research directory with [uv](https://docs.astral.sh/uv/) installed, run this command.
 
-## Use the Python package
+```sh
+uv run --no-project --python 3.12 python alphamosaic-agent-0.8.0.pyz --host all
+```
 
-The optional `price_strength`, `filing_strength`, `earnings_core` and two buffered studies show the current basket and exclusions. Filing rules need dated SEC inputs. An explicit freeze can start a paper observation. [Research results and limitations](https://github.com/SiriZhao/alpha-mosaic/blob/v0.6.0/docs/reference/selection-study.md).
+Choose `--host codex`, `--host claude` or `--host opencode` to connect one client. First setup needs network access or a populated dependency cache. The host supplies the model. The connector does not change global trust. Review the generated configuration before opening a new session. Repeat the command with `--compact` for one Skill and ten tools or `--remove` to disconnect while keeping studies.
 
-With Python 3.12 and the wheel installed, run `alphamosaic mcp serve --agent` for the ten native research tools, or `alphamosaic study AAPL,MSFT,JPM` for a local study. See the [guide](https://github.com/SiriZhao/alpha-mosaic/blob/main/docs/guide.md) for configuration and the full compatibility interface.
+The [Windows bundle](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/alphamosaic-windows-0.8.0.zip) also includes a launcher and an optional local terminal. In the terminal, open **Agent 工作台** to verify an existing study, copy a client-specific prompt or register a price dataset. Review the [security notes](https://github.com/SiriZhao/alpha-mosaic/blob/v0.8.0/SECURITY.md) before installing optional dependencies.
 
-Historical simulations use reconstructed data. They cannot establish future returns. Research and paper evaluation only. No brokerage execution. Software is licensed under Apache-2.0. Market data is subject to its providers' terms.
+## Use the CLI
 
-[Source](https://github.com/SiriZhao/alpha-mosaic) · [中文](https://github.com/SiriZhao/alpha-mosaic/blob/main/README.zh-CN.md) · [Report a bug](https://github.com/SiriZhao/alpha-mosaic/issues/new/choose)
+With this wheel installed on Python 3.12, run `alphamosaic doctor` or `alphamosaic study AAPL,MSFT,JPM`. A study may fetch third-party market data. Use `alphamosaic verify-study RUN_ID` to check a saved run offline. The three native services are available via `alphamosaic mcp serve --profile agent`, `--profile evidence` and `--profile lab`. The [portable plugin](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/alphamosaic-plugin-0.8.0.zip) uses the full compatibility interface and the evidence server.
+
+Historical constituent research requires separately sourced, licensed inputs. Reconstructed results carry revision, survivorship and corporate action risks. No demonstrated persistent outperformance. Research and paper evaluation only. No brokerage execution.
+
+[Agent guide](https://github.com/SiriZhao/alpha-mosaic/blob/v0.8.0/docs/agent-suite.md) · [中文](https://github.com/SiriZhao/alpha-mosaic/blob/v0.8.0/README.zh-CN.md) · [Release notes](https://github.com/SiriZhao/alpha-mosaic/releases/tag/v0.8.0) · [Source](https://github.com/SiriZhao/alpha-mosaic) · [Apache-2.0](https://github.com/SiriZhao/alpha-mosaic/blob/v0.8.0/LICENSE)

@@ -1,0 +1,176 @@
+{
+  "id": "AM-20261227-A1",
+  "base": "6f5d56ea127ee1ceefda4c6adc1be74c693d6b40",
+  "registration": "local before new strategy returns, no external timestamp certification",
+  "status": "SEEN_DEVELOPMENT",
+  "seen": [
+    2015,
+    2026
+  ],
+  "evaluation": [
+    "2015-01-02",
+    "2025-12-31"
+  ],
+  "opening": "2014-12-31, cost included in first return",
+  "data": [
+    "selection_inputs.json",
+    "sptr.json",
+    "ff5.zip",
+    "mom.zip"
+  ],
+  "supplement_sha256": {
+    "sptr.json": "16ab9d94eb5ff3c77cc344a8d447c8f72c56bebbe62535a06036e8eec6e83ebd",
+    "ff5.zip": "29ab4cd571e8bf181e2ec4146223f086bd335a74c42890bfdef51b966fa7e69e",
+    "mom.zip": "f85df2c620ed02244006c06f6f69d04f745265a2dcc6464ff840faf30e017b41"
+  },
+  "benchmark": "SPTR USD S&P 500 Total Return daily close, SPY adjusted proxy only when explicitly requested",
+  "primary": "core_quality",
+  "mechanisms": {
+    "index": [
+      "core_quality",
+      "active20",
+      "active70",
+      "pure_active",
+      "no_buffer",
+      "no_lowvol",
+      "no_filing",
+      "core_momentum"
+    ],
+    "quality": [
+      "profit_trend",
+      "stable_residual",
+      "consistent_growth",
+      "robust_quality",
+      "large_profit",
+      "profit_no_size",
+      "residual_trend",
+      "quality_only",
+      "ridge",
+      "industry_quality"
+    ],
+    "construction": [
+      "inverse_vol",
+      "shrink_risk",
+      "shrink_turnover",
+      "risk_no_buffer",
+      "risk_sample",
+      "band_cost"
+    ],
+    "stagger": [
+      "three_sleeves",
+      "breadth",
+      "three_quality",
+      "three_growth",
+      "three_risk"
+    ]
+  },
+  "controls": [
+    "SPY",
+    "SPY_BUY",
+    "equal_pool",
+    "equal_covered",
+    "equal_issuer",
+    "momentum",
+    "price_strength",
+    "multi_factor",
+    "diversified_tilt",
+    "filing_strength",
+    "filing_strength_buffer",
+    "earnings_core",
+    "earnings_core_buffer"
+  ],
+  "rules": {
+    "universe": "XNYS S&P historical constituents, 126 contiguous tradable member dates, prior dated unique issuer mapping and as-filed original 10-K, one class max median 60 day dollar volume else stable label. Price-only legacy and unfiltered equal controls retain their own masks.",
+    "factors": [
+      "current NetIncomeLoss/Assets",
+      "(current-prior NetIncomeLoss)/Assets",
+      "P[t-21]/P[t-125]-1",
+      "negative daily volatility 63",
+      "negative absolute change/Assets",
+      "negative residual volatility 63 vs SPY",
+      "market residual momentum, trailing beta 63",
+      "dollar profit floor, size proxy"
+    ],
+    "score": "midranks, equal weights, stable id ties. Legacy controls use 0.6 ranking and position limits",
+    "core_quality": "60% SPY, 40% in 30 names with top 45 hold band, no reallocation if short. Active20, active70 and pure use 20/70/100% active. no_filing keeps comparable eligible sample.",
+    "quality": "profit_trend 3 ranks; stable_residual adds stability and residual vol instead of vol; consistent_growth uses profitability, profit floor, change, trend and residual trend; robust_quality winsorized 2/98 ranks; large_profit doubles positive profit floor weight with ROA and trend, profit_no_size removes floor; residual_trend uses residual trend instead of trend; quality_only ROA,change,stability. These sleeves 70% active.",
+    "risk": "same four ranks and 40% sleeve. inverse vol or tracking variance to SPY using 63d covariance, 50% diagonal shrinkage or sample, optional 0.1 squared turnover penalty on annual variance, projected long-only weights capped at 5% total. band_cost suppresses replacements below 0.02 score gain in top 60.",
+    "stagger": "one shared book, 3 target vintages 7 days apart initialized alike then rotate, breadth active 20% when less than half positive momentum else 40%. three_quality=stable_residual, three_growth=consistent_growth, three_risk=shrink_turnover",
+    "ridge": "only if at least 5 expanding annual tests, 3 years training plus 1 validation, >=25 train signal dates and 200 eligible per date. start test 2019, prior core_quality warm start. 21d next-close cross-sectional rank labels, purge 22 sessions + 5 session gap. Within-date ranks; equal date weight; fixed L2 0.1, validation IC <=0 uses prior rule, no search. 40% active.",
+    "industry_quality": "Within dated sector midranks on all four signals. Exclude missing and groups <5. 70% active. Added before results after locating dated GICS snapshots."
+  },
+  "execution": {
+    "currency": "USD",
+    "initial_cash": 100000,
+    "integer_sensitivity": 10000,
+    "decision": "close, 21 sessions",
+    "fill": "next close adjusted units reconstruction only. unpriced claims last mark versus zero. no leverage or short, no terminal sale, zero interest. Ex dates do not add cash.",
+    "core_exempt": true,
+    "active_cap": 0.05,
+    "commission_bp": 10,
+    "slippage_bp": 5,
+    "total_friction_bp": [
+      0,
+      15,
+      30,
+      50
+    ],
+    "phases": [
+      0,
+      7,
+      14
+    ],
+    "sensitivity": "cash 2% pa; impact 5bp + 100bp sqrt(order/prior median dollar volume), cap 0.1%; remove top three individually and together; exclude best excess year from paired days; breakeven bracket 0-200 bp"
+  },
+  "diagnostics": {
+    "horizons": [
+      5,
+      21,
+      63
+    ],
+    "unit": "date",
+    "folds": "expanding 2015+, validation year before test, tests 2019-25. no retuning. daily paths continuous.",
+    "inference": "synchronous circular block percentile, centered one-sided max mean and conservative family adjustment, all predeclared rules, unqualified due to prior searches",
+    "seed": 20261227,
+    "draws": 10000,
+    "block_windows": [
+      2,
+      4,
+      6
+    ],
+    "main_block": 4,
+    "window": 63
+  },
+  "gates": {
+    "years": 5,
+    "windows": 20,
+    "cagr": 0.03,
+    "challenge": 0.05,
+    "ir": 0.5,
+    "drawdown": 0.05,
+    "volatility_ratio": 1.1,
+    "wins": 0.75,
+    "mean_excess": 0.005,
+    "ci_lower": 0,
+    "p_below": 0.05,
+    "must": [
+      "PIT and exit qualified",
+      "terminal wealth leads SPTR and SPY",
+      "complete window wealth leads",
+      "positive 30bp excess",
+      "positive ex best year",
+      "positive ex top name",
+      "2 of 3 positive phases"
+    ]
+  },
+  "selection": "Primary fixed regardless of performance. Exploratory representative only among new variants: prefer no unpriced exits, risk limits, positive 30bp, then higher fraction of positive rolling 252d excess, higher 63d win rate, lower turnover, lexicographic. Highest CAGR separately descriptive only. Stop after one family. Sensitivities cannot be promoted.",
+  "lock": {
+    "candidate": "core_quality",
+    "from": "2027-01-01",
+    "through": "2031-12-31",
+    "unlock": "once only after cutoff, approved PIT data, independent untouched sample, at least 5 full years and 20 windows. no user signal or automatic collection",
+    "views": 0
+  },
+  "forward": "NOT_STARTED",
+  "verdict": "NO_DEMONSTRATED_ALPHA"
+}

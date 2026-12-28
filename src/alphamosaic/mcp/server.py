@@ -10,10 +10,13 @@ from typing import Any, Literal
 from mcp.server.mcpserver import MCPServer
 from mcp_types import ToolAnnotations
 
-from alphamosaic.agents.workflow import ResearchPlanRequest
+from alphamosaic.agents.workflow import PlanNotFound, ResearchPlanRequest
+from alphamosaic.core.progress import StudyProgress
 from alphamosaic.core.service import ApplicationService
 from alphamosaic.experiments.runner import ExperimentConfig
 from alphamosaic.mcp.jobs import JobManager
+
+Profile = Literal["full", "agent", "evidence", "lab"]
 
 _SYMBOL = re.compile(r"^[A-Z][A-Z0-9.-]{0,14}$")
 
@@ -49,12 +52,18 @@ def _external_write(*, idempotent: bool = False) -> ToolAnnotations:
 
 
 def create_server(
-    service: ApplicationService | None = None, *, profile: Literal["full", "agent"] = "full",
+    service: ApplicationService | None = None, *, profile: Profile = "full",
 ) -> MCPServer:
-    if profile not in {"full", "agent"}:
-        raise ValueError("profile must be full or agent")
+    if profile not in {"full", "agent", "evidence", "lab"}:
+        raise ValueError("profile must be full, agent, evidence or lab")
     application = service or ApplicationService()
-    jobs = JobManager(home=application.home)
+    if profile == "evidence":
+        from alphamosaic.mcp.evidence import evidence_server
+
+        return evidence_server(application)
+    # A lab receipt may contain experiment detail. Never return a research job to lab_job_status.
+    job_home = application.home / "lab" if profile == "lab" else application.home
+    jobs = JobManager(home=job_home)
 
     stopped = False
     active_transports = 0
@@ -63,7 +72,7 @@ def create_server(
     async def lifespan(server: MCPServer) -> AsyncIterator[None]:
         nonlocal jobs, stopped, active_transports
         if stopped:
-            jobs = JobManager(home=application.home)
+            jobs = JobManager(home=job_home)
             stopped = False
         active_transports += 1
         try:
@@ -75,9 +84,12 @@ def create_server(
                 stopped = True
 
     server = MCPServer(
-        "AlphaMosaic",
+        "AlphaMosaic Lab" if profile == "lab" else "AlphaMosaic",
         lifespan=lifespan,
         instructions=(
+            "Local experiments on registered datasets only. Inspect dataset provenance first. "
+            "Use lab_job_status for this server's job_id. Never infer real returns from fixtures."
+            if profile == "lab" else
             "Research only. Start one study, poll research_status, then reuse its run_id for evidence. "
             "Cite evidence_refs. Missing values stay unknown. Historical replay is not forward performance. "
             "Only freeze paper signals when explicitly requested. No broker execution."
@@ -86,9 +98,111 @@ def create_server(
         ),
     )
 
+    if profile in {"full", "lab"}:
+        status_tool = "lab_job_status" if profile == "lab" else "job_status"
+
+        @server.tool(annotations=_local_read())
+        def research_datasets() -> list[dict[str, Any]]:
+            """List local versioned datasets; no arbitrary filesystem access."""
+            return application.research_datasets()
+
+        @server.tool(annotations=_local_read())
+        def research_experiments() -> list[dict[str, Any]]:
+            """List locally saved research experiments."""
+            return application.research_experiments()
+
+        @server.tool(annotations=_local_write())
+        def plan_research(config: ResearchPlanRequest) -> dict[str, Any]:
+            """Validate and persist a bounded, immutable research plan from a registered dataset."""
+            return application.plan_research(config.model_dump(mode="json"))
+
+        @server.tool(annotations=_external_write(), description=f"Queue a saved plan once. Retain job_id and poll {status_tool}.")
+        def run_research_plan(plan_id: str) -> dict[str, Any]:
+            """Queue execution for a saved plan."""
+            application.research_plan(plan_id)
+            return {"status": "READY", "job_id": jobs.submit(lambda: application.run_research_plan(plan_id)),
+                    "message": f"queued, poll {status_tool}"}
+
+        @server.tool(annotations=_local_write())
+        def reconcile_research_plan(plan_id: str) -> dict[str, Any]:
+            """Inspect interrupted local attempts and close their audit; never retry trials."""
+            application.research_plan(plan_id)
+            return {"status": "READY", "job_id": jobs.submit(lambda: application.reconcile_research_plan(plan_id), returns_record=True),
+                    "message": f"Local saved-evidence reconciliation only; no experiments rerun. Poll {status_tool}."}
+
+        @server.tool(annotations=_local_read())
+        def research_plan_status(plan_id: str) -> dict[str, Any]:
+            """Read saved plan state and execution history by plan ID."""
+            if not re.fullmatch("[a-f0-9]{32}", plan_id):
+                return {"status": "INVALID_INPUT", "broker_enabled": False}
+            try:
+                return application.research_plan(plan_id)
+            except PlanNotFound:
+                return {"status": "MISSING", "broker_enabled": False}
+
+        @server.tool(annotations=_local_read())
+        def research_plan_report(plan_id: str) -> dict[str, Any]:
+            """Read a saved research plan report by plan ID."""
+            if not re.fullmatch("[a-f0-9]{32}", plan_id):
+                return {"status": "INVALID_INPUT", "broker_enabled": False}
+            try:
+                return application.research_plan_report(plan_id)
+            except PlanNotFound:
+                return {"status": "MISSING", "broker_enabled": False}
+
+        @server.tool(annotations=_local_write(), description=f"Run one typed simulation on a registered dataset and poll {status_tool}.")
+        def run_research_experiment(config: ExperimentConfig) -> dict[str, Any]:
+            """Run a typed bounded local simulation; no broker or external code execution."""
+            checked = config.model_dump(mode="json")
+            job_id = jobs.submit(lambda: application.research_experiment(checked))
+            return {"status": "READY", "job_id": job_id, "message": f"local research only; poll {status_tool}"}
+
+        @server.tool(annotations=_local_read())
+        def compare_research_experiments(experiment_ids: list[str]) -> dict[str, Any]:
+            """Compare one to ten saved local experiments."""
+            if (not 1 <= len(experiment_ids) <= 10
+                    or any(not re.fullmatch("[a-f0-9]{32}", key) for key in experiment_ids)):
+                return {"status": "INVALID_INPUT", "broker_enabled": False}
+            try:
+                return application.research_comparison(experiment_ids)
+            except FileNotFoundError:
+                return {"status": "MISSING", "broker_enabled": False}
+
+    if profile == "lab":
+        @server.tool(annotations=_local_write(idempotent=True))
+        async def register_study_dataset(run_id: str) -> dict[str, Any]:
+            """Register prices for all study tickers and SPY from one verified complete local market run. No fetch or filings. Reconstructed diagnostics only, preserve FIXTURE labels. Never use archive IDs."""
+            return await asyncio.to_thread(application.register_study_dataset, run_id)
+
+        @server.tool(annotations=_local_read())
+        def research_strategies() -> dict[str, Any]:
+            """List the local strategy names and methodologies available for dataset experiments."""
+            return {"status": "READY", "strategies": application.research_strategies(), "broker_enabled": False}
+
+        @server.tool(annotations=_local_read())
+        def research_plans() -> dict[str, Any]:
+            """Find existing immutable experiment plans before proposing or resuming work."""
+            return {"status": "READY", "plans": application.research_plans(), "broker_enabled": False}
+
+        @server.tool(annotations=_local_read())
+        def lab_job_status(job_id: str) -> dict[str, Any]:
+            """Poll a lab job only. A submission receipt does not mean a trial completed."""
+            if not re.fullmatch("[a-f0-9]{32}", job_id):
+                return {"status": "INVALID_INPUT"}
+            return jobs.status(job_id)
+
+        @server.tool(annotations=_local_write())
+        def cancel_lab_job(job_id: str) -> dict[str, Any]:
+            """Cancel queued lab work when requested. Running trials keep their declared deadlines."""
+            if not re.fullmatch("[a-f0-9]{32}", job_id):
+                return {"status": "INVALID_INPUT"}
+            return jobs.cancel(job_id)
+
+        return server
+
     @server.tool(annotations=_local_write())
     def cancel_queued_job(job_id: str) -> dict[str, Any]:
-        """Cancel work that has not started; running work cannot be force-cancelled."""
+        """Cancel a queued job or request cooperative cancellation of a running research study. Poll until terminal."""
         return jobs.cancel(job_id)
 
     @server.tool(annotations=_local_read())
@@ -106,14 +220,46 @@ def create_server(
         """Fetch provider observations and append outcomes for a frozen paper signal."""
         return application.evaluate_forward(signal_id)
 
+    def queue_archive(strategy: str, symbols: list[str] | None, freeze: bool,
+                      fee: float, slip: float, resume: str | None) -> dict[str, Any]:
+        if (symbols is not None or freeze or (fee, slip) != (10, 5)
+                or (resume is not None and not re.fullmatch("[a-f0-9]{32}", resume))):
+            return {"status": "INVALID_INPUT", "diagnostics": [
+                "Use the fixed historical pool with no symbols or freeze. Costs are saved as scenarios."]}
+        try:
+            location = application.archive_location()
+        except (OSError, ValueError):
+            location = None
+        if location is None or not location.is_dir():
+            return {"status": "INVALID_INPUT", "diagnostics": [
+                "ARCHIVE_MISSING: configure ALPHAMOSAIC_ARCHIVE with verified LocalData and reconnect."]}
+        watch = StudyProgress()
+        def task() -> dict[str, Any]:
+            try:
+                return application.archive_study(strategy == "sp500_archive_full", resume,
+                                                 watch.update, lambda: watch.cancelled)
+            except (OSError, ValueError, ArithmeticError) as exc:
+                return {"status": "FAILED", "diagnostics": [
+                    type(exc).__name__, "Verify LocalData and archive-runs for resumable checkpoints."]}
+        try:
+            return {"status": "QUEUED", "job_id": jobs.submit(task, key=repr((strategy,resume)), progress=watch)}
+        except ValueError:
+            return {"status":"BUSY","diagnostics":["job capacity reached"]}
+
     if profile == "agent":
         @server.tool(annotations=_external_write())
         def research_start(
             symbols: list[str] | None = None, limit: int = 5, top: int = 3,
             extended: bool = False, freeze: bool = False, strategy: str = "multi_factor",
-            fee_bps: float = 10, slippage_bps: float = 5,
+            fee_bps: float = 10, slippage_bps: float = 5, resume_archive: str | None = None,
         ) -> dict[str, Any]:
-            """Start a study of 1..10 US tickers or omit symbols for discovery (limit 1..10). Return up to top (1..5) candidates. Extended requests longer history. Freeze paper signals only with explicit consent. Strategies include multi_factor, diversified_tilt, price_strength, filing_strength, earnings_core, filing_strength_buffer and earnings_core_buffer. Filing strategies need SEC contact and dated 10-Ks. Buffer rules retain eligible prior targets within 1.5 times the new position count. Selection baskets freeze only on request. Costs are one-way basis points (0..1000)."""
+            """Start a study of 1..10 US tickers or omit symbols for discovery (limit 1..10). Return up to top (1..5) candidates. Extended requests longer history. Freeze paper signals only with explicit consent. Strategies include multi_factor, diversified_tilt, price_strength, filing_strength, earnings_core, filing_strength_buffer and earnings_core_buffer. Filing strategies need SEC contact and dated 10-Ks. Buffer rules retain eligible prior targets within 1.5 times the new position count. Selection baskets freeze only on request. Costs are one-way basis points (0..1000). For a local historical constituent comparison with SPTR use strategy=sp500_archive, omit symbols, freeze and costs. sp500_archive_full reruns the entire slow registered family. resume_archive accepts an interrupted archive ID."""
+            if strategy in {"sp500_archive","sp500_archive_full"}:
+                if extended:
+                    return {"status":"INVALID_INPUT","diagnostics":["Archive has a fixed date range"]}
+                return queue_archive(strategy, symbols, freeze, fee_bps, slippage_bps, resume_archive)
+            if resume_archive is not None:
+                return {"status":"INVALID_INPUT","diagnostics":["Archive mode required"]}
             if symbols is not None:
                 checked = _symbols(symbols, minimum=1, maximum=10)
                 if isinstance(checked, dict):
@@ -128,10 +274,12 @@ def create_server(
                         "available": sorted(available)}
             key = repr(("agent", symbols, limit, top, extended, freeze, strategy, fee_bps, slippage_bps))
             try:
+                watch = StudyProgress()
                 job_id = jobs.submit(lambda: application.agent_study(
                     symbols, limit=limit, top=top, extended=extended, freeze=freeze,
                     strategy=strategy, fee_bps=fee_bps, slippage_bps=slippage_bps,
-                ), key=key)
+                    progress=watch,
+                ), key=key, progress=watch)
             except ValueError:
                 return {"status": "BUSY", "diagnostics": ["job capacity reached"]}
             return {"status": "QUEUED", "job_id": job_id}
@@ -142,7 +290,7 @@ def create_server(
             if not re.fullmatch("[a-f0-9]{32}", job_id):
                 return {"status": "INVALID_INPUT", "diagnostics": ["invalid job id"]}
             state = await asyncio.to_thread(jobs.status, job_id)
-            receipt = {k: state[k] for k in ("job_id", "status", "persistence_error") if k in state}
+            receipt = {k: state[k] for k in ("job_id", "status", "persistence_error", "progress") if k in state}
             result = state.get("result")
             if isinstance(result, dict) and all(k in result for k in ("run_id", "status", "acceptance", "cutoff")):
                 receipt.update(run_id=result["run_id"], study_status=result["status"],
@@ -156,11 +304,11 @@ def create_server(
         @server.tool(annotations=_local_read())
         async def research_evidence(
             run_id: str,
-            section: Literal["overview", "stock", "portfolio", "strategy", "sources", "selection", "forward"] = "overview",
+            section: Literal["overview", "stock", "portfolio", "strategy", "sources", "selection", "forward", "archive"] = "overview",
             symbol: str | None = None,
             followup_run_id: str | None = None,
         ) -> dict[str, Any]:
-            """Read one verified section from a completed study without fetching data. Supply symbol for stock, optionally for sources. Selection shows the latest basket. Forward accepts a later followup_run_id for a frozen basket only. Cite run_id and evidence_refs. Ratios are fractions."""
+            """Use archive for annual SPTR, SPY and candidate comparisons from saved archive runs. Read one verified section from a completed study without fetching data. Supply symbol for stock, optionally for sources. Selection shows the latest basket. Forward accepts a later followup_run_id for a frozen basket only. Cite run_id and evidence_refs. Ratios are fractions."""
             if not re.fullmatch("[a-f0-9]{32}", run_id):
                 return {"status": "INVALID_INPUT", "diagnostics": ["invalid run id"]}
             if symbol is not None:
@@ -173,7 +321,21 @@ def create_server(
                 section != "forward" or not re.fullmatch("[a-f0-9]{32}", followup_run_id)
             ):
                 return {"status": "INVALID_INPUT", "diagnostics": ["invalid forward study reference"]}
+            if section == "archive":
+                try:
+                    return await asyncio.to_thread(application.archive_scenario, run_id)
+                except (ValueError, OSError, TypeError, KeyError):
+                    return {"status":"DEGRADED","diagnostics":["ARCHIVE_REPORT_VERIFICATION_FAILED"]}
             if section == "forward":
+                if (application.home / "archive-studies" / run_id).is_dir():
+                    if followup_run_id is not None:
+                        return {"status":"INVALID_INPUT","diagnostics":["Archive uses the sealed observation calendar"]}
+                    try:
+                        await asyncio.to_thread(application.archive_report, run_id)
+                        watch = await asyncio.to_thread(application.archive_forward)
+                        return {"run_id": run_id,"section":"forward","evidence_refs":["scorecard.json"],**watch}
+                    except (OSError, ValueError, TypeError, KeyError):
+                        return {"status":"DEGRADED","diagnostics":["ARCHIVE_REPORT_VERIFICATION_FAILED"]}
                 return await asyncio.to_thread(application.selection_forward, run_id, followup_run_id)
             try:
                 return await asyncio.to_thread(application.research_evidence, run_id, section, symbol)
@@ -184,12 +346,20 @@ def create_server(
         @server.tool(annotations=_local_read())
         async def research_scenario(
             run_id: str, strategy: str | None = None, fee_bps: float | None = None,
-            slippage_bps: float | None = None,
+            slippage_bps: float | None = None, exclude_top: bool = False,
         ) -> dict[str, Any]:
-            """Replay the same verified universe and cutoff with optional study strategy (filing selectors need saved filings) or one-way cost changes (0..1000 bps). Omitted inputs stay unchanged. Delta is scenario minus baseline. No fetch, report writes or paper signals."""
+            """For historical constituent runs choose 0/15/20/30/50 total bp (10 fee plus 20 slippage for 30). exclude_top removes the largest positive stock contributor per rule at 15 or 30. Replay the same verified universe and cutoff with optional study strategy (filing selectors need saved filings) or one-way cost changes (0..1000 bps). Omitted inputs stay unchanged. Delta is scenario minus baseline. No fetch, report writes or paper signals."""
             if not re.fullmatch("[a-f0-9]{32}", run_id):
                 return {"status": "INVALID_INPUT", "diagnostics": ["invalid run id"]}
             try:
+                if (application.home/"archive-studies"/run_id).is_dir():
+                    fee=10 if fee_bps is None else fee_bps
+                    slip=5 if slippage_bps is None else slippage_bps
+                    if fee not in (0,10) or slip < 0 or (fee==0 and slip!=0):
+                        return {"status":"INVALID_INPUT","diagnostics":["Archive fee/slippage split unsupported"]}
+                    return await asyncio.to_thread(application.archive_scenario,run_id,strategy,fee+slip,exclude_top)
+                if exclude_top:
+                    return {"status":"INVALID_INPUT","diagnostics":["Requires a historical constituent run"]}
                 return await asyncio.to_thread(
                     application.research_scenario, run_id, strategy, fee_bps, slippage_bps,
                 )
@@ -242,56 +412,6 @@ def create_server(
         """Request cancellation of an owned external Agent task; no replacement call is started."""
         return application.cancel_agent_task(task_id)
 
-    @server.tool(annotations=_local_read())
-    def research_datasets() -> list[dict[str, Any]]:
-        """List local versioned datasets; no arbitrary filesystem access."""
-        return application.research_datasets()
-
-    @server.tool(annotations=_local_read())
-    def research_experiments() -> list[dict[str, Any]]:
-        """List locally saved research experiments."""
-        return application.research_experiments()
-
-    @server.tool(annotations=_local_write())
-    def plan_research(config: ResearchPlanRequest) -> dict[str, Any]:
-        """Validate and persist a bounded, immutable research plan from a registered dataset."""
-        return application.plan_research(config.model_dump(mode="json"))
-
-    @server.tool(annotations=_external_write())
-    def run_research_plan(plan_id: str) -> dict[str, Any]:
-        """Queue execution for a saved plan; retain job_id and poll job_status."""
-        application.research_plan(plan_id)
-        return {"status": "READY", "job_id": jobs.submit(lambda: application.run_research_plan(plan_id))}
-
-    @server.tool(annotations=_local_write())
-    def reconcile_research_plan(plan_id: str) -> dict[str, Any]:
-        """Inspect interrupted local attempts and close their audit; never retry trials."""
-        application.research_plan(plan_id)
-        return {"status": "READY", "job_id": jobs.submit(lambda: application.reconcile_research_plan(plan_id), returns_record=True),
-                "message": "Local saved-evidence reconciliation only; no experiments rerun. Poll job_status."}
-
-    @server.tool(annotations=_local_read())
-    def research_plan_status(plan_id: str) -> dict[str, Any]:
-        """Read saved plan state and execution history by plan ID."""
-        return application.research_plan(plan_id)
-
-    @server.tool(annotations=_local_read())
-    def research_plan_report(plan_id: str) -> dict[str, Any]:
-        """Read a saved research plan report by plan ID."""
-        return application.research_plan_report(plan_id)
-
-    @server.tool(annotations=_local_write())
-    def run_research_experiment(config: ExperimentConfig) -> dict[str, Any]:
-        """Run a typed bounded local simulation; no broker or external code execution."""
-        checked = config.model_dump(mode="json")
-        job_id = jobs.submit(lambda: application.research_experiment(checked))
-        return {"status": "READY", "job_id": job_id, "message": "local research only; poll job_status"}
-
-    @server.tool(annotations=_local_read())
-    def compare_research_experiments(experiment_ids: list[str]) -> dict[str, Any]:
-        """Compare one to ten saved local experiments."""
-        return application.research_comparison(experiment_ids)
-
     @server.tool(annotations=_external_write())
     async def scan_market(universe_limit: int = 30, top: int = 10, symbols: list[str] | None = None) -> dict[str, Any]:
         """Fetch bounded market data, persist a scan report, and return its run ID and evidence."""
@@ -307,7 +427,9 @@ def create_server(
     def run_study(symbols: list[str] | None = None, limit: int = 5, top: int = 3,
                   strategy: str = "multi_factor", fee_bps: float = 10,
                   slippage_bps: float = 5, freeze: bool = False) -> dict[str, Any]:
-        """Queue a one-snapshot scan, candidate research and portfolio replay. Poll job_status, then get_study_report. Freeze records prospective paper signals only if explicitly requested."""
+        """Use strategy=sp500_archive without symbols to compare local historical constituents. Queue a one-snapshot scan, candidate research and portfolio replay. Poll job_status, then get_study_report. Freeze records prospective paper signals only if explicitly requested."""
+        if strategy in {"sp500_archive","sp500_archive_full"}:
+            return queue_archive(strategy,symbols,freeze,fee_bps,slippage_bps,None)
         if symbols is not None:
             checked = _symbols(symbols, minimum=1, maximum=10)
             if isinstance(checked, dict):
@@ -321,8 +443,17 @@ def create_server(
         return {"status": "QUEUED", "job_id": job_id, "message": "poll job_status"}
 
     @server.tool(annotations=_local_read())
-    async def get_study_report(run_id: str) -> dict[str, Any]:
+    async def get_study_report(run_id: str, archive_bp: int | None = None,
+                               exclude_top: bool = False, archive_rule: str | None = None) -> dict[str, Any]:
         """Verify study checksums and load ranking, evidence, costs and walk-forward results by run ID."""
+        if re.fullmatch("[a-f0-9]{32}",run_id) and (application.home/"archive-studies"/run_id).is_dir():
+            try:
+                return await asyncio.to_thread(application.archive_scenario, run_id, archive_rule,
+                                               15 if archive_bp is None else archive_bp, exclude_top)
+            except (ValueError, OSError, KeyError, TypeError):
+                return {"status":"DEGRADED","diagnostics":["ARCHIVE_REPORT_VERIFICATION_FAILED"]}
+        if archive_bp is not None or exclude_top or archive_rule:
+            return {"status":"INVALID_INPUT","diagnostics":["Requires a historical constituent run"]}
         return await asyncio.to_thread(application.study_report, run_id)
 
     @server.tool(annotations=_external_write())

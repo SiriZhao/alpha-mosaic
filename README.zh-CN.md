@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/SiriZhao/alpha-mosaic/releases/latest"><img src="https://img.shields.io/github/v/release/SiriZhao/alpha-mosaic?color=16776c&amp;label=release" alt="Latest release"></a>
   <a href="https://github.com/SiriZhao/alpha-mosaic/actions/workflows/ci.yml"><img src="https://github.com/SiriZhao/alpha-mosaic/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI on main"></a>
-  <a href="skills/alphamosaic/SKILL.md"><img src="https://img.shields.io/badge/Agent_Skill-MCP-575cc5" alt="Agent Skill + MCP"></a>
+  <a href="docs/agent-suite.md"><img src="https://img.shields.io/badge/6_Skills-3_MCP_servers-575cc5" alt="6 Skills + 3 MCP servers"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-426080" alt="Apache 2.0"></a>
 </p>
 
@@ -13,36 +13,60 @@
   <a href="README.md">English</a> · <b>简体中文</b> · <a href="https://sirizhao.github.io/alpha-mosaic/">交互演示</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="docs/research-walkthrough.md">研究实录</a>
 </p>
 
-**把投资假设交给你的 Agent 检验，再改一个条件，看看结论是否成立。** AlphaMosaic 为 Codex、Claude Code 和 OpenCode 提供一个原生 Skill 和十个本地 MCP 工具。宿主模型负责提出问题、查证和解释，工具负责获取美股日线、计算因子，并在同一份行情快照上复算策略。
+**让你的 AI Agent 研究美股，再用同一份数据质疑它的结论。** AlphaMosaic 给 Codex、Claude Code 和 OpenCode 提供 [6 个原生技能和 3 个本地 MCP 服务](docs/agent-suite.md)。宿主模型提出假设、查证和解释，28 个工具负责获取日线、保存快照、核对证据和执行有成本的模拟。
 
-无需额外配置模型密钥、连接券商或维护常驻服务。宿主模型和数据源仍按各自的条款使用。
+不用另配模型密钥或启动常驻服务。仅限研究和纸面评估，无法连接券商或下单。宿主和数据源各自的条款与限额仍然适用。
 
-## 接入你的工作目录
+## 接入你的 Agent
 
-1. 把 [0.6.0 接入包](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.6.0/alphamosaic-agent-0.6.0.pyz) 下载到研究目录，核对 [SHA-256 校验值](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.6.0/SHA256SUMS-0.6.0.txt)。
-2. 确保终端能找到 [uv](https://docs.astral.sh/uv/)，在**这个目录**里运行一次。
+将 [0.8.0 接入包](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/alphamosaic-agent-0.8.0.pyz) 下载到可信的研究目录，核对 [SHA-256 清单](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/SHA256SUMS-0.8.0.txt)。安装 [uv](https://docs.astral.sh/uv/) 后，在该目录的终端运行一次。首次准备 Python 3.12 和锁定的依赖需要联网或完整缓存。
 
 ```sh
-uv run --no-project --python 3.12 python alphamosaic-agent-0.6.0.pyz --host all
+uv run --no-project --python 3.12 python alphamosaic-agent-0.8.0.pyz --host all
 ```
 
-3. 用 IDE 打开该目录，检查项目配置并建立新会话。
+用 IDE 打开这个项目，核对项目级配置并新建会话。只用一个宿主时，把 `all` 换成表中的名字。
 
-| 宿主 | 仅接入该宿主 | 使用方式 |
+| 宿主 | 参数 | 例子 |
 |---|---|---|
-| Codex | `--host codex` | 在已信任的项目中输入 `$alphamosaic` |
-| Claude Code | `--host claude` | 确认项目 MCP 后输入 `/alphamosaic` |
-| OpenCode | `--host opencode` | 直接说“用 alphamosaic 研究”。可用 `opencode mcp list` 查看连接。 |
+| Codex | `--host codex` | `$alphamosaic 比较 AAPL、MSFT 和 JPM，说明什么证据会推翻排名。` |
+| Claude Code | `--host claude` | 确认项目 MCP 后输入 `/alphamosaic-risk 沿用上一份报告，解释组合的风险贡献。` |
+| OpenCode | `--host opencode` | 用 `opencode mcp list` 检查连接，再要求“用 alphamosaic-review 核对旧报告，不更新行情”。 |
 
-接入器会准备好 Skill 和锁定依赖的 Python 环境，保留 IDE 的全局设置。宿主按需启停本地工具。[查看源码接入、数据源设置和移除方法](docs/guide.zh-CN.md)。
+接入包不改全局配置。原目录重复运行可升级，追加 `--compact` 可只装原版单技能和 10 个工具，追加 `--remove` 可断开并保留研究。[接入与回退](docs/guide.zh-CN.md) · [可选便携插件](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/alphamosaic-plugin-0.8.0.zip)包含 7 个技能及 2 个服务，供已有 CLI 的兼容客户端独立选用。
 
-## 有多少次跑赢 SPY？
+## 六个技能怎样配合
 
-打开[选股对照页](https://sirizhao.github.io/alpha-mosaic/#selection)，或[下载离线页面](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.6.0/alphamosaic-research-0.6.0.html)。切换历史成分池、起始年份、成本和选股规则，同时看复合年化、回撤和每 63 个交易日的胜场。首轮 96 项比较均未通过历史筛选。追加的盈利规则和错开调仓日的试验单列。
+| 用户意图 | 技能 | 可核对的结果 |
+|---|---|---|
+| 研究新标的、筛选自选池 | [alphamosaic](skills/alphamosaic/SKILL.md) | 研究编号、截止日、原股票池、证据位置 |
+| 等权组合为何共同下跌 | [alphamosaic-risk](skills/alphamosaic-risk/SKILL.md) | 相关性、方差贡献、回撤和最差五日 |
+| 旧论点是否仍成立 | [alphamosaic-review](skills/alphamosaic-review/SKILL.md) | 文件校验、可比性、反例和失效条件 |
+| 改变成本或冻结一组试验 | [alphamosaic-lab](skills/alphamosaic-lab/SKILL.md) | 价格数据集、预设情景、每次试验的结果 |
+| 历史成分策略能否跑赢标普含息指数 | [alphamosaic-archive](skills/alphamosaic-archive/SKILL.md) | SPTR、SPY、成本翻倍和剔除贡献股后的变化 |
+| 前向结果到期了吗 | [alphamosaic-forward](skills/alphamosaic-forward/SKILL.md) | 纸面观察、冻结篮子、独立日历与缺口 |
 
-在原来三只股票的[五窗复算](docs/reference/selection-snapshot.csv)里，年报与动量策略扣费后复合收益为 42.32%，SPY 为 28.04%。去掉最后一窗，前者仅 14.17%，落后 SPY 的 21.45%。
+三个服务分工明确。`alphamosaic` 做日常研究，`alphamosaic-evidence` 只读核验，`alphamosaic-lab` 在本地执行实验。它们共用项目研究目录，Agent 可以传递同一份报告编号，无需重抓行情。
 
-0.6 版新增价格与 10-K 年报选股和两条减少换股的规则，可单独冻结组合做 63 个交易日的纸面观察。默认仍用 `multi_factor`。[运行选股](docs/guide.zh-CN.md#选股与前向观察) · [方法与实测](docs/reference/selection-study.md) · [版本说明](docs/releases/v0.6.0.md)
+## Windows 本机入口
+
+下载并完整解压 [Windows 启动包](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/alphamosaic-windows-0.8.0.zip)，双击 `Windows\AlphaMosaic.cmd`。也可以在解压根目录运行以下命令。
+
+```powershell
+.\Windows\AlphaMosaic.cmd doctor
+.\Windows\AlphaMosaic.cmd connect --host codex
+.\Windows\AlphaMosaic.cmd
+```
+
+默认项目为 `%LOCALAPPDATA%\AlphaMosaic\Research`。要使用已有项目，请给 `connect` 和 `terminal` 传相同的 `--project` 路径。[Windows 运行说明](docs/reference/windows-launcher.md) · [离线交互示例](https://github.com/SiriZhao/alpha-mosaic/releases/download/v0.8.0/alphamosaic-research-0.8.0.html) · [版本说明](docs/releases/v0.8.0.md)
+
+**依赖提示**　原生接入包与基础 CLI 不依赖 Pillow。Windows 可选终端等扩展的完整审计仍报告 [Pillow 已知问题](SECURITY.md)。需要基础依赖审计通过的环境请先使用接入包。
+
+## 历史策略是否通过检验
+
+**尚未证明长期稳定超额收益。** 对 2015–2025 年的历史成分进行含成本回放，预设的 `core_quality` 未通过。探索代表 `large_profit` 对头部贡献股敏感。已查看的历史不能再作为独立留出样本，冻结的前向日历最早于 2033 年复核。`multi_factor` 仍是普通研究默认策略。
+
+[历史成分研究与前向规程](docs/reference/archive-guide.md)需要另行授权取得的本地档案，发行包不含受限数据。[归因方法](docs/reference/active-attribution.md) · [独立复算](docs/reference/inference.md) · [既有 SPY 选股对照](https://sirizhao.github.io/alpha-mosaic/#selection)。下面的 SPY 示例来自早期快照，与 SPTR 含息研究分开。
 
 ## 同一份行情，两种滑点假设
 
@@ -54,19 +78,9 @@ uv run --no-project --python 3.12 python alphamosaic-agent-0.6.0.pyz --host all
 
 [![五个样本外窗口的收益对比。两种滑点下，策略均只在第二和第五个窗口跑赢 SPY。](docs/assets/slippage-study.svg)](docs/research-walkthrough.md)
 
-[逐窗复核](docs/research-walkthrough.md) · [切换滑点查看影响](https://sirizhao.github.io/alpha-mosaic/) · [查看机器可读证据](docs/evidence/20261217-v050-5cea2b9b/acceptance.json)
+[逐窗复核](docs/research-walkthrough.md) · [切换滑点查看影响](https://sirizhao.github.io/alpha-mosaic/) · [查看机器可读证据](https://github.com/SiriZhao/alpha-mosaic/blob/v0.8.0/docs/evidence/20261217-v050-5cea2b9b/acceptance.json)
 
 案例使用截至 2026 年 12 月 16 日的 502 个交易日，每个窗口重新投入模拟资金。历史数据可能修订，基本面指标有缺失，公司行动和退市样本的覆盖有限。历史重放无法证明未来收益或稳定超额收益。
-
-## Agent 如何研究
-
-| 你想解决的问题 | 本地工具 | 可以复核的内容 |
-|---|---|---|
-| 筛选候选或对比自选股 | `research_start` · `research_status` · `cancel_queued_job` | 任务回执、截止时间、原始股票池 |
-| 质疑排名或检查风险 | `research_evidence` | 概览、个股、组合、策略或来源，以及对应证据位置 |
-| 更换策略、手续费或滑点 | `research_scenario` | 复用原始行情，逐窗比较基线与新情景 |
-| 保存论点或跨会话复盘 | `research_note` · `research_recall` | 与行情分开保存的推断、反例和失效条件 |
-| 跟踪已冻结的纸面信号 | `get_signal_history` · `evaluate_forward` · `get_forward_performance` | 到期观测与尚待验证的结果 |
 
 匿名日线默认最多 100 个交易日，滚动验证至少需要 189 日。可以在提问时要求扩展历史。受[数据源限额](https://getmarkethistory.com/docs/limits)影响，三只股票加两个基准的首次扩展请求大约需要两至三分钟。
 
@@ -74,7 +88,7 @@ uv run --no-project --python 3.12 python alphamosaic-agent-0.6.0.pyz --host all
 
 [宿主验收脚本](scripts/verify_agent_hosts.py)实际检查了三款客户端的 Skill 发现和 MCP 连接，Codex 还通过原生协议完成了真实行情研究。这些协议测试没有调用付费模型，也没有验证所有模型的自动触发行为。详见[验收记录](CURRENT_STATE.md)与[待验证范围](NEXT_STEPS.md)。
 
-- **使用**　[原生 Skill](skills/alphamosaic/SKILL.md) · [配置和 CLI](docs/guide.zh-CN.md) · [发行版本](https://github.com/SiriZhao/alpha-mosaic/releases)
+- **使用**　[原生技能与服务](docs/agent-suite.md) · [配置和 CLI](docs/guide.zh-CN.md) · [发行版本](https://github.com/SiriZhao/alpha-mosaic/releases)
 - **理解方法**　[架构](ARCHITECTURE.md) · [回测假设](docs/reference/BACKTEST_ASSUMPTIONS.md) · [风险指标](docs/reference/RISK_ANALYTICS.md)
 - **参与开发**　[贡献指南](CONTRIBUTING.md) · [提交问题](https://github.com/SiriZhao/alpha-mosaic/issues/new/choose) · [安全报告](SECURITY.md)
 

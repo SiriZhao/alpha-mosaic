@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "alphamosaic"
-version = "0.6.0"
+version = "0.8.0"
 description = "Agent-native quantitative research hub with Skills, MCP, and evidence-first integrations"
 readme = "docs/package.md"
 requires-python = ">=3.12,<3.13"
@@ -16,6 +16,7 @@ dependencies = [
   "mcp==2.3.0",
   "anyio>=4.9,<5",
   "certifi>=2026.10.19",
+  "pyarrow>=26,<27",
 ]
 
 [project.urls]
@@ -38,17 +39,16 @@ alphamosaic = "alphamosaic.cli.app:app"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/alphamosaic"]
-force-include = { "plugins/alphamosaic" = "alphamosaic/agent_package", "skills/alphamosaic" = "alphamosaic/native_skill" }
+force-include = { "plugins/alphamosaic" = "alphamosaic/agent_package", "skills" = "alphamosaic/native_skills", "scripts/selection_inputs.json" = "alphamosaic/enhanced/selection_inputs.json", "scripts/selection_additional.json" = "alphamosaic/enhanced/selection_additional.json" }
 
 [tool.hatch.build.targets.sdist]
 only-include = [
-  "install.py", "skills", "src", "tests", "scripts", "plugins", ".github", ".streamlit",
+  "install.py", "windows", "skills", "src", "tests", "scripts", "plugins", ".github", ".streamlit",
   "pyproject.toml", "alphamosaic.example.toml", "uv.lock", "README.md", "README.zh-CN.md",
   "LICENSE", "CITATION.cff", "AGENTS.md", "ARCHITECTURE.md", "CURRENT_STATE.md", "NEXT_STEPS.md",
   "SECURITY.md", "CONTRIBUTING.md", "CHANGELOG.md", "docs/assets", "docs/package.md",
-  "docs/README.md", "docs/guide.md", "docs/guide.zh-CN.md", "docs/reference", "docs/releases/v0.6.0.md", "site/index.html", "docs/research-walkthrough.md",
+  "docs/README.md", "docs/agent-suite.md", "docs/guide.md", "docs/guide.zh-CN.md", "docs/reference", "docs/releases/v0.6.0.md", "docs/releases/v0.8.0.md", "site/index.html", "docs/research-walkthrough.md",
   "docs/DIVIDEND_PAYMENT_ACCOUNTING_DESIGN.md", "docs/CHATGPT_CONNECTION.md", "docs/INTEGRATION_LANDSCAPE_2026-11-30.md",
-  "docs/evidence/20261217-v050-5cea2b9b/acceptance.json",
   "docs/evidence/20261218-v060-selection/acceptance.json",
 ]
 exclude = ["**/__pycache__", "**/*.pyc"]

@@ -2,6 +2,8 @@
 docs/reference/selection-*.csv text eol=lf
 scripts/selection_*.json text eol=lf
 site/index.html text eol=lf
+src/alphamosaic/enhanced/*.json text eol=lf
+windows/AlphaMosaic.cmd text eol=crlf
 
 # Preserve pytest's original diagnostic whitespace in archived evidence.
 docs/evidence/dividend-payment-20261025/*.xml whitespace=-blank-at-eol

@@ -3,7 +3,7 @@
   "wheel_sha256": "7d94febb548744593a17987bf2852d1578a28dc0ad64b215bb877f1fec6fa776",
   "native_windows": {
     "started": "2026-12-17T12:17:16.192247+00:00",
-    "lab": "runtime/host-lab/b598a094aaab",
+    "lab": "REDACTED_LOCAL_PATH",
     "installer": "alphamosaic-agent-0.5.0.pyz",
     "sha256": "2ec3a6ba3f3a90a247a50aed1e7508e872d27e3d0739023cebb663daba252317",
     "model_turns": "NOT_RUN",
@@ -171,7 +171,7 @@
               ]
             }
           },
-          "bundle": "runtime/host-lab/b598a094aaab/home/.alphamosaic/ide/workspaces/18081f069c18e5e7307c/research/reports/cfbb9352f08e4af3ada29827df146163",
+          "bundle": "REDACTED_LOCAL_PATH",
           "recall": {
             "status": "READY",
             "matched": 1,

@@ -6,8 +6,8 @@ A small reproduction is a great first contribution. Show us a misleading ranking
 
 | If you're changing… | Start here | What to check |
 | --- | --- | --- |
-| How the host investigates a question | [Native Skill](skills/alphamosaic/SKILL.md) | Try a follow-up that reuses a report and one request that should leave the Skill idle. |
-| Installation or host settings | [Workspace installer](install.py) | Use a disposable workspace. Check connection, upgrade and removal with existing unrelated settings. |
+| How the host investigates a question | [Skills and servers](docs/agent-suite.md) | Try a follow-up that reuses a report and one request that should leave the Skill idle. |
+| Installation or host settings | [Workspace installer](install.py) | Use a disposable workspace. Check initial connection, upgrades, compact mode and removal alongside unrelated settings. |
 | MCP tools or CLI behavior | [ApplicationService](src/alphamosaic/core/service.py) and [MCP server](src/alphamosaic/mcp/server.py) | Keep orchestration shared. Test actual tool results, cancellation or failure paths, and protocol-only stdout. |
 | Data, factors or replay | [Research methodology](docs/reference/RESEARCH_METHODOLOGY.md) and [backtest assumptions](docs/reference/BACKTEST_ASSUMPTIONS.md) | Add a counterexample involving missing data, the research cutoff or execution costs. |
 
@@ -18,7 +18,7 @@ Use Python 3.12 and uv. From a clean checkout, start with the native agent tests
 ```sh
 uv lock --check
 uv sync --locked --dev
-uv run --no-sync pytest -q tests/test_native_skill.py tests/test_agent_profile.py tests/test_agent_install.py
+uv run --no-sync pytest -q tests/test_native_skill.py tests/test_agent_profile.py tests/test_agent_install.py tests/test_agent_suite.py
 ```
 
 For the broader checks, follow the [CI workflow](.github/workflows/ci.yml). These commands cover the development environment, tool contracts and build.
@@ -32,10 +32,13 @@ uv run --no-sync python scripts/validate_skills.py
 uv run --no-sync python scripts/validate_plugin.py
 uv run --no-sync alphamosaic doctor
 uv run --no-sync python scripts/mcp_smoke.py
-uv build
+uv run --no-sync python scripts/build_release.py --output dist/candidate
+uv run --no-sync python scripts/build_release.py --verify dist/candidate
 ```
 
 For packaging changes, follow CI's clean wheel and connector checks in fresh directories. The [agent smoke test](scripts/agent_smoke.py) starts the server configured in a trusted test workspace. It does not run the host model. Keep network checks opt-in and separate from fixture results. Report which host, platform and data source you actually exercised.
+
+Check the six native Skills with all three servers and validate the seven portable Skills separately. A passing schema check, native client discovery and autonomous model routing are distinct observations. Keep prompt trials and private runtime evidence outside the repository.
 
 ## Make research changes reproducible
 

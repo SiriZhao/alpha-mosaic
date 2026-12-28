@@ -3,10 +3,11 @@
 import hashlib
 import json
 import platform
+import re
 import sqlite3
 import threading
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from importlib.metadata import PackageNotFoundError, version
@@ -29,6 +30,7 @@ from alphamosaic.core.contracts import (
     Status,
     utc_now,
 )
+from alphamosaic.core.progress import StudyProgress
 from alphamosaic.core.settings import Settings
 from alphamosaic.data.validation import completed_session, market_state, validate_batch
 from alphamosaic.evaluation.engine_comparison import compare_engine_paths
@@ -56,7 +58,8 @@ from alphamosaic.screening.universe import (
 
 
 class ApplicationService:
-    def __init__(self, home: Path | None = None, provider: DataProvider | None = None, *, fundamentals: bool | None = None, extended: bool = False):
+    def __init__(self, home: Path | None = None, provider: DataProvider | None = None, *, fundamentals: bool | None = None, extended: bool = False,
+                 progress: StudyProgress | None = None):
         self.settings = Settings.load(home)
         if extended:
             market_override = self.settings.market.model_copy(update={"source": "market_history_extended"})
@@ -64,10 +67,18 @@ class ApplicationService:
         self.home = self.settings.home
         market = self.settings.market
         self._provider_injected = provider is not None
-        self.provider = provider or MarketDataProvider(
-            self.home, timeout=market.timeout, cache_ttl=market.cache_ttl, source=market.source,
-            fundamentals=market.fundamentals if fundamentals is None else fundamentals,
-        )
+        self.progress = progress
+        self.provider: DataProvider
+        if provider is None:
+            router = MarketDataProvider(
+                self.home, timeout=market.timeout, cache_ttl=market.cache_ttl, source=market.source,
+                fundamentals=market.fundamentals if fundamentals is None else fundamentals,
+            )
+            if progress and hasattr(router, "progress"):
+                router.progress = progress
+            self.provider = router
+        else:
+            self.provider = provider
         self.store = ReportStore(self.home / "reports")
         self.lock = threading.RLock()
         self.research_engine = ResearchEngine(self.provider, self.home)
@@ -97,13 +108,16 @@ class ApplicationService:
         return self.research_workflow().reconcile(plan_id)
 
     def research_plan(self, plan_id: str) -> dict[str, Any]:
-        return self.research_workflow().status(plan_id)
+        from alphamosaic.agents.workflow import ResearchWorkflow
+        return ResearchWorkflow(self.home, read_only=True).status(plan_id)
 
     def research_plans(self) -> list[dict[str, Any]]:
-        return self.research_workflow().store.list()
+        from alphamosaic.agents.workflow import ResearchPlanStore
+        return ResearchPlanStore.recent(self.home / "research_plans")
 
     def research_plan_report(self, plan_id: str) -> dict[str, Any]:
-        return self.research_workflow().report(plan_id)
+        from alphamosaic.agents.workflow import ResearchWorkflow
+        return ResearchWorkflow(self.home, read_only=True).report(plan_id)
 
     def experiment_runner(self) -> Any:
         """One bounded local research executor shared by every application surface."""
@@ -121,7 +135,45 @@ class ApplicationService:
         return self.experiment_runner().datasets.save(synthetic_demo(sessions, seed))
 
     def research_datasets(self) -> list[dict[str, Any]]:
-        return self.experiment_runner().datasets.list()
+        from alphamosaic.common.paths import unredirected
+        from alphamosaic.data.datasets import DatasetStore
+        root = unredirected(self.home / "datasets")
+        return DatasetStore(root, initialize=False).list() if root.exists() else []
+
+    def archive_forward(self) -> dict[str, Any]:
+        """Inspect calendar and digest receipts only. No projection of unseen returns."""
+        from alphamosaic.enhanced.forward import observation_status
+        return observation_status(self.home)
+
+    def archive_strategies(self) -> list[dict[str, Any]]:
+        return StrategyRegistry().archive()
+
+    def archive_runs(self) -> list[dict[str, Any]]:
+        from alphamosaic.enhanced.store import Experiments
+        return Experiments(self.home).list()
+
+    def archive_location(self) -> Path | None:
+        from alphamosaic.enhanced.store import archive_path
+        return archive_path(self.home)
+
+    def archive_study(self, full: bool = False, resume: str | None = None,
+                      progress: Callable[[str], None] | None = None,
+                      cancelled: Callable[[], bool] | None = None) -> dict[str, Any]:
+        from alphamosaic.enhanced.store import Experiments
+        return Experiments(self.home).execute(full, resume, progress, cancelled)
+
+    def archive_cancel(self, run_id: str) -> dict[str, Any]:
+        from alphamosaic.enhanced.store import Experiments
+        return Experiments(self.home).cancel(run_id)
+
+    def archive_report(self, run_id: str, *, audit: bool = False) -> dict[str, Any]:
+        from alphamosaic.enhanced.store import Experiments
+        return Experiments(self.home).read(run_id, audit=audit)
+
+    def archive_scenario(self, run_id: str, strategy: str | None = None, bp: float = 15,
+                         exclude_top: bool = False, *, chart: bool = False) -> dict[str, Any]:
+        from alphamosaic.enhanced.store import Experiments
+        return Experiments(self.home).project(run_id, strategy, bp, exclude_top, chart)
 
     def research_strategies(self) -> list[dict[str, Any]]:
         return StrategyRegistry().list()
@@ -131,10 +183,14 @@ class ApplicationService:
         return self.experiment_runner().run(ExperimentConfig.model_validate(config))
 
     def research_experiments(self) -> list[dict[str, Any]]:
-        return self.experiment_runner().store.list()
+        from alphamosaic.common.paths import unredirected
+        from alphamosaic.experiments.runner import ExperimentStore
+        root = unredirected(self.home / "experiments")
+        return ExperimentStore(root, initialize=False).list() if root.exists() else []
 
     def research_result(self, experiment_id: str) -> dict[str, Any]:
-        return self.experiment_runner().store.load(experiment_id)
+        from alphamosaic.experiments.runner import ExperimentStore
+        return ExperimentStore(self.home / "experiments", initialize=False).load(experiment_id)
 
     def research_comparison(self, experiment_ids: list[str]) -> dict[str, Any]:
         from alphamosaic.experiments.runner import compare_experiments
@@ -155,6 +211,7 @@ class ApplicationService:
             "PyPortfolioOpt",
             "exchange-calendars",
             "numpy",
+            "pyarrow",
             "pandas",
             "typer",
         ):
@@ -382,7 +439,7 @@ class ApplicationService:
         if (strategy in FILING_SELECTORS and not self._provider_injected
                 and isinstance(self.provider, MarketDataProvider) and not self.provider.fundamentals):
             return ApplicationService(
-                home=self.home, fundamentals=True,
+                home=self.home, fundamentals=True, progress=self.progress,
                 extended=self.settings.market.source == "market_history_extended",
             )
         return self
@@ -468,7 +525,8 @@ class ApplicationService:
                 return {"status": "BLOCKED", "diagnostics": ["NEED_TWO_STOCKS_AND_126_SESSIONS"],
                         "broker_enabled": False}
             if strategy in FILING_SELECTORS and len({f.symbol for f in filings}) < 2:
-                return {"status": "BLOCKED", "diagnostics": ["NEED_TWO_DATED_10K_HISTORIES"],
+                return {"status": "BLOCKED", "diagnostics": ["NEED_TWO_DATED_10K_HISTORIES",
+                            "Set ALPHAMOSAIC_SEC_USER_AGENT to real name and email. Run a new extended study with this filing strategy."],
                         "provider_failures": {s: "MISSING_ANNUAL_FILINGS" for s in symbols
                                               if not any(f.symbol == s for f in filings)},
                         "broker_enabled": False}
@@ -666,9 +724,14 @@ class ApplicationService:
 
     def _histories(self, requested: list[str], start: date, end: date) -> dict[str, DataBatch]:
         def fetch_history(symbol: str) -> DataBatch:
+            if self.progress:
+                self.progress.check()
             requested_at = utc_now()
             try:
-                return self.provider.history(symbol, start, end)
+                batch = self.provider.history(symbol, start, end)
+                if self.progress:
+                    self.progress.finished(symbol, batch.status.value, len(requested))
+                return batch
             except (OSError, RuntimeError, ValueError) as exc:
                 finished = utc_now()
                 status = Status.TIMEOUT if isinstance(exc, TimeoutError) else Status.INVALID_DATA if isinstance(exc, ValueError) else Status.NETWORK_ERROR
@@ -897,6 +960,9 @@ class ApplicationService:
                 raise ValueError("study requires 1..10 distinct tickers")
         scan = self.scan(universe_limit=limit, top=top, symbols=symbols, persist=False,
                          evaluate=False, history_days=750)
+        if self.progress:
+            self.progress.check()
+            self.progress.update("Evaluating signals, costs and risk")
         universe = scan.universe_symbols
         batches = self._study_batches(scan)
         decisions = self.research_engine.research(
@@ -906,6 +972,9 @@ class ApplicationService:
         analytics = evaluation.get("result", {})
         ledger = analytics.pop("replay", None)
         complete = bool(ledger and decisions and all(d.fused_signal.sources for d in decisions))
+        if self.progress:
+            self.progress.check()
+            self.progress.update("Verifying and saving the study")
         frozen = []
         selection = analytics.get("selection", evaluation.get("selection"))
         selection_forward = None
@@ -978,7 +1047,10 @@ class ApplicationService:
             return {"status": "INVALID_INPUT"}
         try:
             if run_id is None:
-                return recent(self.store)
+                result = recent(self.store)
+                if (self.home / "archive-studies").is_dir():
+                    result["archive_runs"] = self.archive_runs()[:8]
+                return result
             study = self.study_report(run_id)
             if study.get("status") == "NO_REPORT":
                 return {"status": "MISSING"}
@@ -988,6 +1060,90 @@ class ApplicationService:
 
     def study_report(self, run_id: str) -> dict[str, Any]:
         return self.store.study(run_id)
+
+    def _study_kind(self, run_id: str) -> str | None:
+        from alphamosaic.common.paths import contained_child
+
+        market = contained_child(self.home / "reports", run_id)
+        archive = contained_child(self.home / "archive-studies", run_id)
+        if market.exists() and archive.exists():
+            raise ValueError("Ambiguous run ID")
+        if market.is_dir():
+            return "MARKET"
+        return "ARCHIVE" if archive.is_dir() else None
+
+    def _verified_market(self, run_id: str) -> tuple[dict, ScanReport]:
+        from alphamosaic.core.verified_studies import validate_ledger
+
+        study, scan, ledger = self.store.study_snapshot(run_id)
+        validate_ledger(study, ledger, scan)
+        return study, scan
+
+    def verify_study(self, run_id: str) -> dict[str, Any]:
+        """Check a complete run locally. Integrity establishes neither custody nor alpha."""
+        from alphamosaic.core.verified_studies import archive_receipt, market_receipt
+
+        base = {"broker_enabled": False, "alpha_status": "NO_DEMONSTRATED_ALPHA"}
+        if not re.fullmatch("[a-f0-9]{32}", run_id):
+            return {**base, "status": "INVALID_INPUT"}
+        base["run_id"] = run_id
+        try:
+            kind = self._study_kind(run_id)
+            if kind is None:
+                return {**base, "status": "MISSING", "diagnostics": ["NO_REPORT"]}
+            if kind == "ARCHIVE":
+                record = archive_receipt(self.archive_report(run_id, audit=True))
+            else:
+                study, scan = self._verified_market(run_id)
+                record = market_receipt(study, scan)
+            return {**base, "status": "READY", **record}
+        except (OSError, KeyError, ValueError, TypeError, IndexError, ArithmeticError, AttributeError):
+            return {**base, "status": "DEGRADED", "diagnostics": ["REPORT_VERIFICATION_FAILED"]}
+
+    def compare_studies(self, run_ids: list[str]) -> dict[str, Any]:
+        """Display differences only for matched, complete, integrity-checked evidence."""
+        from alphamosaic.core.verified_studies import compare
+
+        if (not 2 <= len(run_ids) <= 5 or len(set(run_ids)) != len(run_ids)
+                or not all(re.fullmatch("[a-f0-9]{32}", key) for key in run_ids)):
+            return {"status": "INVALID_INPUT", "broker_enabled": False}
+        return compare([self.verify_study(key) for key in run_ids])
+
+    def register_study_dataset(self, run_id: str) -> dict[str, Any]:
+        """Create a content-addressed, price-only research dataset from a local study."""
+        from alphamosaic.common.paths import unredirected
+        from alphamosaic.core.verified_studies import price_dataset
+        from alphamosaic.data.datasets import DatasetQualityError, QualityPolicy, content_hash
+
+        base: dict[str, Any] = {"broker_enabled": False, "alpha_status": "NO_DEMONSTRATED_ALPHA"}
+        if not re.fullmatch("[a-f0-9]{32}", run_id):
+            return {**base, "status": "INVALID_INPUT"}
+        base["run_id"] = run_id
+        try:
+            kind = self._study_kind(run_id)
+            if kind != "MARKET":
+                return {**base, "status": "MISSING" if not kind else "INVALID_INPUT",
+                        "diagnostics": ["MARKET_STUDY_REQUIRED"]}
+            study, scan = self._verified_market(run_id)
+            data = price_dataset(study, scan, self._study_batches(scan))
+            unredirected(self.home / "datasets")
+            manifest = self.experiment_runner().datasets.save(
+                # Different studies may transfer identical prices. Keep per-run evidence on
+                # the receipt, never attach a particular study to a shared content ID.
+                data, {"scope": "STUDY_PRICES_AND_SPY_ONLY"}, policy=QualityPolicy.WARN,
+            )
+            return {
+                **base, "status": "READY", "acceptance": study["acceptance"],
+                "dataset_id": manifest["dataset_id"], "mode": data.mode,
+                "source_digest": content_hash(scan.source_batches),
+                "cutoff": manifest["cutoff"], "symbols": scan.universe_symbols,
+                "benchmark": "SPY", "diagnostics": manifest["quality_report"]["flags"],
+                "scope": "STUDY_PRICES_AND_SPY_ONLY", "evidence_refs": ["report.json#/report/source_batches"],
+            }
+        except DatasetQualityError as exc:
+            return {**base, "status": "BLOCKED", "diagnostics": exc.report["flags"]}
+        except (OSError, KeyError, TypeError, IndexError, ArithmeticError, ValueError, AttributeError):
+            return {**base, "status": "BLOCKED", "diagnostics": ["INVALID_OR_INCOMPLETE_STUDY_DATASET"]}
 
     @staticmethod
     def study_strategies() -> set[str]:
@@ -1063,11 +1219,12 @@ class ApplicationService:
     def agent_study(
         self, symbols: list[str] | None, *, limit: int, top: int, extended: bool,
         freeze: bool, strategy: str, fee_bps: float, slippage_bps: float,
+        progress: StudyProgress | None = None,
     ) -> dict[str, Any]:
         """Keep job receipts small. The complete study is held by the verified report store."""
         service = self
-        if extended and not self._provider_injected:
-            service = ApplicationService(home=self.home, extended=True)
+        if (extended or progress) and not self._provider_injected:
+            service = ApplicationService(home=self.home, extended=extended, progress=progress)
         result = service.study(
             symbols, limit=limit, top=top, freeze=freeze, strategy=strategy,
             fee_bps=fee_bps, slippage_bps=slippage_bps,

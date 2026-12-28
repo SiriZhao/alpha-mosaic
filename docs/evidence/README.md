@@ -18,3 +18,6 @@ for the original artifacts describe the files as captured at the time.
 They cannot verify the edited copies. Use the Git blob IDs at the release
 revision to identify the published copies. The December 2026 acceptance
 records were left unchanged by this privacy edit.
+
+
+The 0.5.0 transcripts in this tree omit temporary workspace locations. The original public release remains versioned. No measured outcomes have been changed.

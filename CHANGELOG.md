@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.0 - 2026-12-28
+
+- Install six native Skills and three project-scoped MCP servers in Codex, Claude Code and OpenCode. The 28 tools have distinct names. Keep the original single-server setup with `--compact`.
+- Verify complete reports and compare matched studies in a read-only process. Transfer a completed market snapshot to a versioned price dataset, then run bounded local trials with an independent job queue.
+- Ship a separate portable plugin with seven specialist Skills, the 39-tool compatibility server and the evidence server. Update the bilingual project site, offline example, guides and release checks.
+- Include the Windows launcher and the historical constituent study from the local 0.7.0 build. Historical data are distributed separately by their providers. No strategy qualified for promotion. See the [release and dependency notes](docs/releases/v0.8.0.md).
+
+## 0.7.0 - 2026-12-27 · local build
+
+- Added the Windows launcher, verified offline restart, project-scoped desktop/IDE data, browser acceptance and explicit version checks. The same locked wheel is included in the connector.
+- Added offline historical constituent studies with SPTR and SPY, a continuous costed book, four registered strategy families, annual and window tables, independent audit tools, calendar checks and resumable reports. The default remains multi_factor.
+- Exposed saved scenarios, progress, cooperative cancellation and recovery via the same application service. Improved 100-day guidance, truncated-provider handling, invalid portfolio input rejection and five-window scenario comparisons.
+- Retained the limitations on revised data and future observation. No rule established persistent alpha. The 0.6.0 release remains separate.
+
 ## 0.6.0 - 2026-12-18
 
 - Added optional price, 10-K and profitability rankings alongside diversified tilts. Kept the multi-factor default. Exposed selection evidence in CLI, MCP, local reports and the terminal.

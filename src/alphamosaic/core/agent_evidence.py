@@ -371,9 +371,9 @@ def scenario_comparison(
         "paired_folds_truncated": False,
         "evidence_refs": ["study.json#/parameters", "study.json#/strategy", "report.json#/report/source_batches"],
         "limitations": [
-            "Exploratory historical replay of the original pre-ranking universe. Revised data and survivor bias may apply.",
-            "Returns are fractions after execution costs. Benchmarks are frictionless price series.",
-            "OOS folds start with fresh cash. Repeated scenarios are not independent tests or forward performance.",
+            "Original pre-ranking pool. Revised history and survivor bias may apply.",
+            "Net return fractions. Frictionless price benchmarks.",
+            "Folds reset cash. Scenarios provide no independent or forward evidence.",
         ],
     }
     if study.get("version") != runtime:

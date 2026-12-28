@@ -26,6 +26,7 @@ from alphamosaic.core.contracts import (
     Status,
     utc_now,
 )
+from alphamosaic.core.progress import StudyProgress
 from alphamosaic.data.validation import completed_session, validate_batch
 from alphamosaic.providers.market_cache import MarketCache
 from alphamosaic.providers.openbb import OpenBBDataProvider
@@ -185,6 +186,7 @@ class MarketDataProvider:
         self.openbb = OpenBBDataProvider(runtime, timeout=timeout, fundamentals=fundamentals)
         self.last_universe_evidence: list[ProviderEvidence] = []
         self._last: ProviderEvidence | None = None
+        self.progress: StudyProgress | None = None
         self._cooldown: dict[str, float] = {}
         self._lock = Lock()
 
@@ -245,7 +247,14 @@ class MarketDataProvider:
         timeout. A longer Retry-After is persisted and returned, never slept out.
         """
         global _NEXT_PREVIEW
-        with _PREVIEW_LOCK:
+        if self.progress:
+            while not _PREVIEW_LOCK.acquire(timeout=0.25):
+                self.progress.check()
+        else:
+            _PREVIEW_LOCK.acquire()
+        try:
+            if self.progress:
+                self.progress.check()
             try:
                 self.cache.mkdir(parents=True, exist_ok=True)
                 with closing(sqlite3.connect(self.cache / "preview.sqlite3", timeout=2)) as db:
@@ -261,7 +270,12 @@ class MarketDataProvider:
                             Status.RATE_LIMITED, f"Retry after {math.ceil(wait)} seconds"
                         )
                     if wait > 0:
-                        time.sleep(wait)
+                        if self.progress:
+                            self.progress.pause(wait)
+                        else:
+                            time.sleep(wait)
+                    if self.progress:
+                        self.progress.check()
                     try:
                         return self._read(url, time.monotonic() + self.timeout, retry=False)
                     finally:
@@ -277,6 +291,8 @@ class MarketDataProvider:
                 raise _Failure(
                     Status.UNAVAILABLE, f"Preview quota store: {type(exc).__name__}"
                 ) from exc
+        finally:
+            _PREVIEW_LOCK.release()
 
     def _read(self, url: str, deadline: float, *, retry: bool = True) -> bytes:
         host = urlsplit(url).netloc

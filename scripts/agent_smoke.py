@@ -25,8 +25,40 @@ async def call(client: ClientSession, tool: str, **arguments: Any) -> dict[str, 
     return result.structured_content
 
 
-async def verify(project: Path, live: bool, extended: bool) -> dict[str, Any]:
+async def check_peers(project: Path, config: dict, run_id: str | None = None) -> dict:
+    servers = config["mcp_servers"]
+    counts = {}
+    all_names = set(TOOLS)
+    for profile, expected in (("evidence", 4), ("lab", 14)):
+        server = servers[f"alphamosaic-{profile}"]
+        base = servers["alphamosaic"]
+        assert server["args"] == [*base["args"], "--profile", profile]
+        assert server["command"] == base["command"]
+        params = StdioServerParameters(command=server["command"], args=server["args"], cwd=str(project))
+        async with stdio_client(params) as streams, ClientSession(*streams, read_timeout_seconds=90) as client:
+            await client.initialize()
+            tools = (await client.list_tools()).tools
+            names = {t.name for t in tools}
+            assert len(names) == len(tools) == expected and not names & all_names
+            all_names |= names
+            counts[profile] = len(tools)
+            if profile == "evidence":
+                receipt = await call(client, "verify_study", run_id=run_id or "0" * 32)
+                assert receipt["status"] == ("READY" if run_id else "MISSING")
+                if run_id:
+                    assert receipt["run_id"] == run_id and receipt["acceptance"] == "REAL_DATA"
+                assert (await call(client, "forward_calendar"))["automatic_unlock"] is False
+            else:
+                assert (await call(client, "research_strategies"))["strategies"]
+                assert (await call(client, "research_plans"))["broker_enabled"] is False
+    assert len(all_names) == 28
+    return counts
+
+
+async def verify(project: Path, live: bool, extended: bool, compact: bool = False) -> dict[str, Any]:
     config = tomllib.loads((project / ".codex/config.toml").read_text("utf-8-sig"))
+    if compact:
+        assert not {"alphamosaic-lab", "alphamosaic-evidence"} & config["mcp_servers"].keys()
     server = config["mcp_servers"]["alphamosaic"]
     assert server["args"][-3:-1] == ["alphamosaic.mcp.agent", "--home"]
     params = StdioServerParameters(command=server["command"], args=server["args"], cwd=str(project))
@@ -43,6 +75,8 @@ async def verify(project: Path, live: bool, extended: bool) -> dict[str, Any]:
         history = await call(client, "research_recall")
         assert history["status"] == "READY"
         if not live:
+            if not compact:
+                output["peer_servers"] = await check_peers(project, config)
             return output
         start = await call(client, "research_start", symbols=["AAPL", "MSFT", "JPM"], extended=extended)
         async with asyncio.timeout(600):
@@ -99,6 +133,8 @@ async def verify(project: Path, live: bool, extended: bool) -> dict[str, Any]:
             output["paired_folds_verified"] = len(windows)
             output["oos_delta"] = case["delta"]["pooled_metrics"]["return"]
             output["evaluation_status"] = case["baseline"]["evaluation_status"]
+    if not compact:
+        output["peer_servers"] = await check_peers(project, config, run)
     return output
 
 
@@ -107,7 +143,8 @@ if __name__ == "__main__":
     parser.add_argument("--project", type=Path, required=True, help="Trusted workspace connected by install.py")
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--extended", action="store_true")
+    parser.add_argument("--compact", action="store_true")
     options = parser.parse_args()
     if options.extended and not options.live:
         parser.error("--extended requires --live")
-    print(json.dumps(asyncio.run(verify(options.project.resolve(), options.live, options.extended)), indent=2))
+    print(json.dumps(asyncio.run(verify(options.project.resolve(), options.live, options.extended, options.compact)), indent=2))

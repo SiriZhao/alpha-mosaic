@@ -191,6 +191,12 @@ class BaselineStrategy:
 
 
 class StrategyRegistry:
+    @staticmethod
+    def archive() -> list[dict]:
+        """Distinct input contract. Ordinary study bars cannot stand in for historical membership."""
+        from alphamosaic.enhanced.reference import REGISTRY
+        return [dict(row) for row in REGISTRY.values()]
+
     def list(self) -> list[dict[str, str]]:
         return [
             {"name": name, "methodology": text, "state": "RESEARCH"}

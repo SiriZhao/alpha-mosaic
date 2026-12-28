@@ -9,9 +9,47 @@ import contextlib
 import importlib
 import json
 import os
+import re
 import sys
+import warnings
 from pathlib import Path
 from typing import Any, cast
+
+
+def _failure(exc: Exception, notices: list[warnings.WarningMessage]) -> tuple[str, str]:
+    """Expose only fixed reason codes. Nasdaq wraps network errors in EmptyDataError."""
+    detail = " ".join(
+        str(item.message)
+        for item in notices
+        if str(item.message).lower().startswith("no historical prices were returned for ")
+    )
+    raw = f"{type(exc).__name__} {exc} {detail}".lower()
+    if re.search(r"\b429\b|rate[ _-]?limit|too many requests|quota", raw):
+        return "QUOTA", "RATE_LIMIT"
+    if isinstance(exc, TimeoutError) or "timeout" in raw or "timed out" in raw:
+        return "TIMEOUT", "TIMEOUT"
+    for reason, patterns in (
+        ("DNS", ("dns", "getaddrinfo", "name resolution", "name or service not known")),
+        ("TLS", ("certificate", "sslerror", "tls handshake")),
+        ("CONNECTION", ("cannot connect", "connection", "unreachable", "socket", "proxyerror")),
+    ):
+        if any(pattern in raw for pattern in patterns):
+            return "NETWORK_ERROR", reason
+    if code := re.search(r"\b(401|403|404|408|500|502|503|504)\b", raw):
+        return "NETWORK_ERROR", f"HTTP_{code[1]}"
+    if "validation" in raw or "jsondecode" in raw or "unexpected mimetype" in raw:
+        return "INVALID_DATA", "VALIDATION"
+    if "no historical prices were found for" in raw:
+        return "EMPTY", "NO_HISTORY"
+    if detail or "no historical prices were returned for any symbol" in raw:
+        return "UNAVAILABLE", "UPSTREAM_FAILURE"
+    if "emptydataerror" in raw or "no results" in raw:
+        return "EMPTY", "NO_RESULTS"
+    if isinstance(exc, OSError):
+        return "NETWORK_ERROR", "CONNECTION"
+    if isinstance(exc, (TypeError, ValueError, KeyError)):
+        return "INVALID_DATA", "VALIDATION"
+    return "UNAVAILABLE", "UPSTREAM_FAILURE"
 
 
 def initialize(runtime: Path) -> None:
@@ -24,7 +62,10 @@ def initialize(runtime: Path) -> None:
     # The official service respects user cache/data preferences. Both are local.
     settings = {
         "credentials": {},
-        "preferences": {"data_directory": str(directory / "data"), "cache_directory": str(directory / "cache")},
+        "preferences": {
+            "data_directory": str(directory / "data"),
+            "cache_directory": str(directory / "cache"),
+        },
         "defaults": {"commands": {}},
     }
     if not constants.USER_SETTINGS_PATH.exists():
@@ -77,15 +118,34 @@ async def execute(request: dict[str, Any]) -> dict[str, Any]:
                     rows = await fetch(
                         model, name, {"symbol": symbol, "limit": 1, "period": "annual"}
                     )
-                    if rows:
-                        if model == "income_statement":
-                            fundamental = rows[0]
-                        elif fundamental.get("date") and rows[0].get("date") == fundamental["date"]:
-                            fundamental.update(rows[0])
-                        else:
-                            errors.append("financial_ratios: PERIOD_ALIGNMENT_NOT_VERIFIED; not merged")
+                    if not rows:
+                        errors.append(f"{model}: EMPTY")
+                        continue
+                    row = rows[0]
+                    if str(row.get("symbol", symbol)).upper() != symbol or row.get(
+                        "currency"
+                    ) not in {None, "USD"}:
+                        errors.append(f"{model}: IDENTITY_OR_CURRENCY_MISMATCH")
+                        continue
+                    # The pinned SDK uses period_ending, not the OHLCV field date.
+                    period = row.get("period_ending")
+                    if not period or row.get("fiscal_period") not in {None, "annual"}:
+                        errors.append(f"{model}: PERIOD_ALIGNMENT_NOT_VERIFIED")
+                    elif model == "income_statement":
+                        fundamental = {
+                            "date": period,
+                            "revenue": row.get("revenue"),
+                            "net_income": row.get("net_income"),
+                        }
+                    elif period == fundamental.get("date"):
+                        fundamental["return_on_equity"] = row.get("return_on_equity")
+                    else:
+                        errors.append("financial_ratios: PERIOD_ALIGNMENT_NOT_VERIFIED")
                 except Exception as exc:
-                    errors.append(f"{model}: {type(exc).__name__}")
+                    category, reason = _failure(exc, [])
+                    errors.append(f"{model}: {category} {reason}")
+                    if category in {"QUOTA", "TIMEOUT", "NETWORK_ERROR"}:
+                        break
         return {
             "rows": history,
             "profile": profile,
@@ -102,15 +162,18 @@ async def execute(request: dict[str, Any]) -> dict[str, Any]:
 
 
 def main() -> None:
-    request = json.load(sys.stdin)
-    try:
-        with contextlib.redirect_stdout(sys.stderr):
-            initialize(Path(request["runtime"]))
-            result = asyncio.run(asyncio.wait_for(execute(request), timeout=request["timeout"]))
-        response = {"status": "OK", **result}
-    except Exception as exc:
-        response = {"status": "ERROR", "error_type": type(exc).__name__, "error": str(exc)[:1000]}
-    print(json.dumps(response, allow_nan=False))
+    with warnings.catch_warnings(record=True) as notices:
+        warnings.simplefilter("always")
+        try:
+            request = json.load(sys.stdin)
+            with contextlib.redirect_stdout(sys.stderr):
+                initialize(Path(request["runtime"]))
+                result = asyncio.run(asyncio.wait_for(execute(request), timeout=request["timeout"]))
+            payload = json.dumps({"status": "OK", **result}, allow_nan=False)
+        except Exception as exc:
+            category, reason = _failure(exc, notices)
+            payload = json.dumps({"status": "ERROR", "error_type": category, "error": reason})
+    print(payload)
 
 
 if __name__ == "__main__":

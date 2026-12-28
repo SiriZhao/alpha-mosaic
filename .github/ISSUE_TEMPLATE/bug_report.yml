@@ -15,8 +15,12 @@ body:
         - Codex
         - Claude Code
         - OpenCode
+        - Skill selection or prompt behavior
         - Installer or upgrade
-        - MCP client or transport
+        - Research MCP (alphamosaic)
+        - Evidence MCP (alphamosaic-evidence)
+        - Lab MCP (alphamosaic-lab)
+        - Portable plugin or other MCP transport
         - CLI or local terminal
         - Research calculation or report
         - Other or unsure
@@ -34,7 +38,7 @@ body:
     id: steps
     attributes:
       label: How can we reproduce it?
-      description: Give a minimal prompt, command or sequence of tool calls. Mention if you reopened an existing report.
+      description: Give a minimal prompt, command or sequence of tool calls. Mention compact or default mode, the Skill, the server and whether you reused a snapshot. Replace real identifiers with placeholders.
       placeholder: |
         1. Compare AAPL and MSFT in a new study.
         2. Ask to change slippage on the same snapshot.

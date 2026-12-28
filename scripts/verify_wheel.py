@@ -22,6 +22,31 @@ def verify() -> dict:
     if set(optional.values()) != {"NOT_INSTALLED"}:
         raise AssertionError("base wheel smoke requires optional dependencies absent")
     service = ApplicationService(Path("wheel-research"))
+    from alphamosaic.enhanced.archive import EXTRA, INPUTS
+    from alphamosaic.enhanced.reference import HOLDOUT_ID, PROTOCOL_ID
+    from alphamosaic.mcp.server import Profile, create_server
+
+    native_root = package.parent / "native_skills"
+    native = {f.parent.name for f in native_root.glob("*/SKILL.md")}
+    portable = package.parent / "agent_package"
+    plugin_skills = {f.parent.name for f in portable.glob("skills/*/SKILL.md")}
+    assert native == {"alphamosaic", "alphamosaic-risk", "alphamosaic-lab", "alphamosaic-review",
+                      "alphamosaic-archive", "alphamosaic-forward"}
+    assert all((native_root / name / "agents/openai.yaml").is_file() for name in native)
+    assert len(plugin_skills) == 7 and json.loads((portable / "plugin.json").read_bytes())["version"] == version("alphamosaic")
+    assert set(json.loads((portable / "mcp.json").read_bytes())["mcpServers"]) == {"alphamosaic-local", "alphamosaic-evidence"}
+    profiles: dict[Profile, int] = {"agent": 10, "evidence": 4, "lab": 14, "full": 39}
+    catalog: dict[Profile, set[str]] = {}
+    for profile, count in profiles.items():
+        catalog[profile] = {t.name for t in create_server(service, profile=profile)._tool_manager.list_tools()}
+        assert len(catalog[profile]) == count
+    assert len(catalog["agent"] | catalog["evidence"] | catalog["lab"]) == 28
+    assert not catalog["full"] & catalog["evidence"]
+    for source, expected in ((INPUTS, 141), (EXTRA, 18)):
+        if not source.is_relative_to(package.parent) or len(json.loads(source.read_bytes())["sha256"]) != expected:
+            raise AssertionError("The clean wheel is missing one of its historical manifests")
+    if len(service.archive_strategies()) != 42 or service.archive_forward()["status"] != "NOT_STARTED":
+        raise AssertionError("Invalid packaged archive controls")
     manifest = service.research_demo(100)
     result = service.research_experiment({"dataset_id": manifest["dataset_id"], "strategy": "buy_and_hold"})
     if result["status"] != "COMPLETED" or result["acceptance"] != "FIXTURE":
@@ -56,7 +81,7 @@ def verify() -> dict:
     weekly = raw_weekly_cases(Path("wheel-raw-weekly-research"))
     if weekly["status"] != "PASSED":
         raise AssertionError("base-wheel RAW weekly feature cases failed")
-    return {"status": "PASSED", "source_hash": result["reproducibility"]["source_hash"], "source_kind": result["reproducibility"]["source_kind"], "package_path": str(package), "python": sys.version.split()[0], "optional": optional, "experiment_id": result["experiment_id"], "typed_cash_experiment_id": typed["experiment_id"], "plan_id": plan["plan_id"], "plan_status": state["status"], "fifo_reconciliation": result["analysis"]["trade_analysis"]["reconciliation"]["status"], "weekly_analysis": result["analysis"]["weekly"]["status"], "dividend_cases": len(dividends["cases"]), "dividend_plan": dividends["frozen_plan"], "unsupported_weekly_action_status": dividends["weekly_action_boundary"]["status"], "raw_weekly_cases": len(weekly["cases"]), "raw_weekly_checks": weekly["checks"], "reconciliation_cases": len(recovery["cases"]), "reconciliation_new_experiments": recovery["reconciliation_experiments_executed"], "acceptance": result["acceptance"], "broker_enabled": False}
+    return {"status": "PASSED", "native_skills": sorted(native), "plugin_skills": sorted(plugin_skills), "mcp_profiles": profiles, "archive_rules": 42, "protocol": PROTOCOL_ID, "holdout": HOLDOUT_ID, "source_hash": result["reproducibility"]["source_hash"], "source_kind": result["reproducibility"]["source_kind"], "package_path": str(package), "python": sys.version.split()[0], "optional": optional, "experiment_id": result["experiment_id"], "typed_cash_experiment_id": typed["experiment_id"], "plan_id": plan["plan_id"], "plan_status": state["status"], "fifo_reconciliation": result["analysis"]["trade_analysis"]["reconciliation"]["status"], "weekly_analysis": result["analysis"]["weekly"]["status"], "dividend_cases": len(dividends["cases"]), "dividend_plan": dividends["frozen_plan"], "unsupported_weekly_action_status": dividends["weekly_action_boundary"]["status"], "raw_weekly_cases": len(weekly["cases"]), "raw_weekly_checks": weekly["checks"], "reconciliation_cases": len(recovery["cases"]), "reconciliation_new_experiments": recovery["reconciliation_experiments_executed"], "acceptance": result["acceptance"], "broker_enabled": False}
 
 
 if __name__ == "__main__":

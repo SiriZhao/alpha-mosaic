@@ -1,26 +1,26 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "alphamosaic",
-  "version": "0.6.0",
-  "description": "Agent-native quantitative research through Alpha Mosaic Skills and MCP.",
+  "version": "0.8.0",
+  "description": "Seven research Skills and two local MCP servers for US stock analysis, bounded strategy experiments and independent run checks.",
   "author": {"name": "AlphaMosaic contributors"},
   "homepage": "https://github.com/SiriZhao/alpha-mosaic",
   "repository": "https://github.com/SiriZhao/alpha-mosaic",
   "license": "Apache-2.0",
-  "keywords": ["investment-research", "stocks", "MCP", "risk"],
+  "keywords": ["ai-agents", "agent-skills", "investment-research", "stocks", "MCP", "risk"],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "AlphaMosaic",
-        "shortDescription": "Evidence-first stock research",
-        "longDescription": "Scan markets, compare sourced signals, coordinate bounded Agent research with durable evidence, and inspect paper-only strategy results.",
+        "shortDescription": "US stock research with local evidence checks",
+        "longDescription": "Use seven specialist Skills with separate research and read-only evidence services. Trace US equity data, audit portfolio risk, and test paper strategies against saved snapshots.",
         "developerName": "AlphaMosaic contributors",
         "category": "Research",
         "capabilities": ["Read"],
         "defaultPrompt": [
-          "Scan today's US stock opportunities with sourced evidence.",
+          "Screen a small US watchlist and explain exclusions using sourced evidence.",
           "Compare the research evidence and risks for these stocks.",
-          "Run a transparent historical strategy evaluation with costs."
+          "Verify two saved studies before comparing their results."
         ]
       }
     }

@@ -2,12 +2,14 @@
 
 [返回首页](../README.zh-CN.md) · [English](guide.md)
 
+[6 个技能和 3 个服务](agent-suite.md) · [Windows 终端](reference/windows-launcher.md) · [历史档案、对照与前向验证](reference/archive-guide.md) · [可选依赖公告](../SECURITY.md)
+
 ## 把 Skill 和 MCP 接到工作目录
 
 准备好 [uv](https://docs.astral.sh/uv/)，进入想让 Agent 做研究的目录。在下面两种方式中任选一种，把路径换成下载的接入包或源码所在位置。
 
 ```bash
-uv run --no-project --python 3.12 python /path/to/alphamosaic-agent-0.6.0.pyz --host all
+uv run --no-project --python 3.12 python /path/to/alphamosaic-agent-0.8.0.pyz --host all
 ```
 
 ```bash
@@ -18,11 +20,11 @@ uv run --no-project --script /path/to/alpha-mosaic/install.py --host all
 
 | 宿主 | Skill 路径 | MCP 配置 | 首次使用 |
 |---|---|---|---|
-| [Codex](https://developers.openai.com/codex/mcp/) | `.agents/skills/alphamosaic` | `.codex/config.toml` | 在已信任项目的新会话中输入 `$alphamosaic` |
-| [Claude Code](https://code.claude.com/docs/en/mcp) | `.claude/skills/alphamosaic` | `.mcp.json` | 确认项目 MCP 后输入 `/alphamosaic` |
-| [OpenCode](https://opencode.ai/docs/skills/) | 共用 `.agents/skills/alphamosaic` | `opencode.json` 或已有的 `opencode.jsonc` | 直接要求使用 alphamosaic，`opencode mcp list` 查看连接 |
+| [Codex](https://developers.openai.com/codex/mcp/) | `.agents/skills/alphamosaic*` | `.codex/config.toml` | 在已信任项目的新会话中输入 `$alphamosaic` |
+| [Claude Code](https://code.claude.com/docs/en/mcp) | `.claude/skills/alphamosaic*` | `.mcp.json` | 确认项目 MCP 后输入 `/alphamosaic` |
+| [OpenCode](https://opencode.ai/docs/skills/) | 共用 `.agents/skills/alphamosaic*` | `opencode.json` 或已有的 `opencode.jsonc` | 直接要求使用 alphamosaic，`opencode mcp list` 查看连接 |
 
-接入器只调整指定项目，保留已有的其他服务与注释。配置含本机绝对路径，请勿跨机器复制或提交。重复执行可升级，追加 `--remove` 可移除选定的接入项，保留研究数据。OpenCode 会依据已有配置或本机主版本选择格式，也支持 `--opencode-version 1` 和 [版本 2](https://opencode.ai/docs/mcp-servers/)。
+默认接入 6 个技能和 3 个服务。可追加 `--compact` 只保留原生研究技能与 10 个工具，切换模式将同步更新同一项目的已接入宿主。独立接入包默认连接全部宿主，Windows 的 `connect` 默认只连接 Codex。接入器只调整指定项目，保留已有的其他服务与注释。配置含本机绝对路径，请勿跨机器复制或提交。重复执行可升级，追加 `--remove` 可移除选定的接入项，保留研究数据。OpenCode 会依据已有配置或本机主版本选择格式，也支持 `--opencode-version 1` 和 [版本 2](https://opencode.ai/docs/mcp-servers/)。
 
 ## 从一段对话开始
 
@@ -84,7 +86,7 @@ uv run --locked --no-dev alphamosaic study-scenario RUN_ID --strategy earnings_c
 也可在 Python 3.12 虚拟环境里安装本地构建产物。
 
 ```bash
-python -m pip install ./dist/alphamosaic-0.6.0-py3-none-any.whl
+python -m pip install ./dist/alphamosaic-0.8.0-py3-none-any.whl
 alphamosaic doctor
 alphamosaic analyze AAPL
 alphamosaic compare AAPL,MSFT,JPM
@@ -127,13 +129,16 @@ uv run --locked --no-dev alphamosaic agent-capabilities
 ## MCP 和 Skills
 
 ```bash
+uv run --locked --no-dev alphamosaic mcp serve --profile agent
+uv run --locked --no-dev alphamosaic mcp serve --profile evidence
+uv run --locked --no-dev alphamosaic mcp serve --profile lab
 uv run --locked --no-dev alphamosaic mcp serve
 uv run --locked --no-dev alphamosaic mcp serve --http --port 8000
 ```
 
-按客户端选择一条命令。stdio 仅传协议数据。HTTP 只监听本机 `127.0.0.1:8000/mcp`，请求头需携带 Bearer 认证。用 `system_status` 检查状态，`run_study` 提交股票池，`job_status` 查询，`get_study_report` 按编号校验并读取结果。最近 128 个终态任务结果可跨客户端读取。服务器退出后运行中任务不自动重提。
+每条命令启动一个服务。前三条分别是研究、只读核验和实验服务。后两条是原有 39 工具的兼容入口。核验和实验服务只支持本地 stdio。stdio 仅传协议数据。HTTP 只监听本机 `127.0.0.1:8000/mcp`，请求头需携带 Bearer 认证。在兼容接口用 `system_status` 检查状态，`run_study` 提交股票池，`job_status` 查询，`get_study_report` 按编号校验并读取结果。最近 128 个终态任务结果可跨客户端读取。服务器退出后运行中任务不自动重提。
 
-[五个 Skills 与插件清单](../plugins/alphamosaic) 可供兼容客户端加载。连接真实 ChatGPT 工作区还需工作区权限及可访问的认证端点，当前为 `NOT_VERIFIED`。参见[连接说明](CHATGPT_CONNECTION.md)。
+[含 7 个技能和两个服务的便携插件](../plugins/alphamosaic) 可供兼容客户端加载。连接真实 ChatGPT 工作区还需工作区权限及可访问的认证端点，当前为 `NOT_VERIFIED`。参见[连接说明](CHATGPT_CONNECTION.md)。
 
 ## 验证与贡献
 
@@ -142,9 +147,9 @@ uv sync --locked --all-extras --dev
 uv run --no-sync pytest -q -W error::RuntimeWarning
 uv run --no-sync python scripts/mcp_smoke.py
 uv lock --check
-uv build
-uv run --no-project --script install.py --build-bundle dist/alphamosaic-agent-0.6.0.pyz
-uv run --no-sync python scripts/verify_agent_hosts.py --bundle dist/alphamosaic-agent-0.6.0.pyz
+uv run --no-sync python scripts/build_release.py --output dist/v0.8.0
+uv run --no-sync python scripts/build_release.py --verify dist/v0.8.0
+uv run --no-sync python scripts/verify_agent_hosts.py --bundle dist/v0.8.0/alphamosaic-agent-0.8.0.pyz
 ```
 
 真实验收需显式执行 `uv run --no-sync python scripts/live_acceptance.py --live --home runtime/new-run`。每次指定全新目录。验收会请求公开行情，在本机启停临时认证服务，保存纸面观察、校验结果和运行耗时。离线用例中的 `FIXTURE` 仅验证软件行为。参阅[架构](../ARCHITECTURE.md)、[贡献](../CONTRIBUTING.md)和[安全说明](../SECURITY.md)。

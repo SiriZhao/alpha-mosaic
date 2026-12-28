@@ -163,6 +163,7 @@ def test_skill_names_tools_and_polling_contract_match_server() -> None:
             "compare_analytics",
             "cutoff",
             "fee_bps",
+            "slippage_bps",
             "job_id",
             "out_of_sample",
             "result",
@@ -176,4 +177,5 @@ def test_skill_names_tools_and_polling_contract_match_server() -> None:
                 assert "READY" in content and "DEGRADED" in content
     strategy = (skill_root / "strategy-evaluation" / "SKILL.md").read_text(encoding="utf-8")
     assert "compare_analytics" in strategy
-    assert "slippage" in strategy and "has no period" in strategy
+    assert "`slippage_bps`" in strategy and "has no period" in strategy
+    assert "benchmark, slippage, or rebalance" not in strategy

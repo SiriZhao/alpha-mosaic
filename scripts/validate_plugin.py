@@ -12,6 +12,8 @@ REQUIRED_SKILLS = {
     "portfolio-research": "research_portfolio",
     "strategy-evaluation": "run_backtest",
     "multi-agent-research": "submit_agent_research",
+    "evidence-audit": "verify_study",
+    "experiment-plan": "plan_research",
 }
 
 
@@ -22,7 +24,12 @@ def main() -> int:
     assert plugin["version"] == tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     server = mcp["mcpServers"]["alphamosaic-local"]
     assert server["type"] == "stdio"
-    assert server["command"] == "alphamosaic"
+    assert server["command"] == "alphamosaic" and server["args"] == ["mcp", "serve"]
+    assert set(mcp["mcpServers"]) == {"alphamosaic-local", "alphamosaic-evidence"}
+    assert mcp["mcpServers"]["alphamosaic-evidence"] == {
+        "type": "stdio", "command": "alphamosaic", "args": ["mcp", "serve", "--profile", "evidence"]
+    }
+    assert {p.parent.name for p in PLUGIN.glob("skills/*/SKILL.md")} == set(REQUIRED_SKILLS)
     results: list[dict[str, str]] = []
     for directory, tool in REQUIRED_SKILLS.items():
         path = PLUGIN / "skills" / directory / "SKILL.md"

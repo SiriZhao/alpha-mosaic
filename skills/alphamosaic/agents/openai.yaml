@@ -1,0 +1,4 @@
+interface:
+  display_name: "AlphaMosaic · 美股研究"
+  short_description: "用同一份日线快照筛选美股，比较个股并检验策略和成本假设"
+  default_prompt: "使用 $alphamosaic 比较 AAPL 与 MSFT 的日线表现，找出可能推翻结论的证据。"

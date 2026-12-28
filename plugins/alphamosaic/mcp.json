@@ -5,6 +5,11 @@
       "type": "stdio",
       "command": "alphamosaic",
       "args": ["mcp", "serve"]
+    },
+    "alphamosaic-evidence": {
+      "type": "stdio",
+      "command": "alphamosaic",
+      "args": ["mcp", "serve", "--profile", "evidence"]
     }
   }
 }

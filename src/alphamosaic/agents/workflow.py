@@ -11,7 +11,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from datetime import date
 from pathlib import Path
 from typing import Any, Literal, Protocol
@@ -67,13 +67,22 @@ class ExplanationAdapter(Protocol):
     def explain(self, evidence: dict[str, Any]) -> str: ...
 
 
+class PlanNotFound(ValueError):
+    """A well-formed plan identifier does not exist in this project."""
+
+
 class ResearchPlanStore:
     """Immutable plan rows and append-only execution events in a local SQLite store."""
 
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, *, read_only: bool = False):
         self.root = unredirected(root)
-        self.root.mkdir(parents=True, exist_ok=True)
         self.database = contained_child(self.root, "plans.sqlite")
+        self.read_only = read_only
+        if read_only:
+            if not self.database.exists():
+                raise PlanNotFound("unknown research plan")
+            return
+        self.root.mkdir(parents=True, exist_ok=True)
         with self.connection() as db:
             columns = {row[1] for row in db.execute("PRAGMA table_info(events)")}
             if columns and not {"previous_hash", "content_hash"} <= columns:
@@ -93,7 +102,8 @@ class ResearchPlanStore:
     @contextmanager
     def connection(self) -> Iterator[sqlite3.Connection]:
         contained_child(self.root, "plans.sqlite")
-        db = sqlite3.connect(self.database, timeout=10)
+        db = (sqlite3.connect(self.database.as_uri() + "?mode=ro", uri=True, timeout=10)
+              if self.read_only else sqlite3.connect(self.database, timeout=10))
         db.execute("PRAGMA foreign_keys=ON")
         try:
             with db:
@@ -118,7 +128,7 @@ class ResearchPlanStore:
         with self.connection() as db:
             row = db.execute("SELECT payload,content_hash FROM plans WHERE plan_id=?", (plan_id,)).fetchone()
         if row is None:
-            raise ValueError("unknown research plan")
+            raise PlanNotFound("unknown research plan")
         if digest(row[0].encode()) != row[1]:
             raise ValueError("research plan integrity mismatch")
         plan = json.loads(row[0])
@@ -150,7 +160,15 @@ class ResearchPlanStore:
         return events
 
     def list(self) -> list[dict[str, Any]]:
-        with self.connection() as db:
+        return self.recent(self.root)
+
+    @staticmethod
+    def recent(root: Path) -> list[dict[str, Any]]:
+        """Read a directory of plans without provisioning or migrating a workspace."""
+        path = contained_child(root, "plans.sqlite")
+        if not path.exists():
+            return []
+        with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=10)) as db:
             rows = db.execute("SELECT plan_id,created_at FROM plans ORDER BY created_at DESC LIMIT 100").fetchall()
         return [{"plan_id": r[0], "created_at": r[1]} for r in rows]
 
@@ -158,10 +176,10 @@ class ResearchPlanStore:
 class ResearchWorkflow:
     """Planner, data reviewer, runner, critic and report orchestration without live trading."""
 
-    def __init__(self, home: Path):
+    def __init__(self, home: Path, *, read_only: bool = False):
         self.home = home.resolve()
-        self.store = ResearchPlanStore(self.home / "research_plans")
-        self.datasets = DatasetStore(self.home / "datasets")
+        self.store = ResearchPlanStore(self.home / "research_plans", read_only=read_only)
+        self.datasets = DatasetStore(self.home / "datasets", initialize=not read_only)
 
     def create(self, request: ResearchPlanRequest) -> dict[str, Any]:
         request = ResearchPlanRequest.model_validate(request.model_dump())
@@ -382,7 +400,7 @@ class ResearchWorkflow:
         from alphamosaic.experiments.runner import ExperimentStore, compare_experiments
         state = self.status(plan_id)
         results = [e["payload"] for e in state["events"] if e["kind"] == "TOOL_RESULT"]
-        store = ExperimentStore(self.home / "experiments")
+        store = ExperimentStore(self.home / "experiments", initialize=False)
         completed = [store.load(r["experiment_id"]) for r in results if r["status"] == "COMPLETED"]
         evidence = {"plan_id": plan_id, "status": state["status"], "hypothesis": state["plan"]["hypothesis"], "dataset_hash": state["plan"]["dataset_hash"],
                     "outcomes": results, "comparison": compare_experiments(completed) if completed else None,

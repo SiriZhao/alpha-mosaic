@@ -1,85 +1,99 @@
-"""Validate that bundled Skills reference tools exposed by the unified MCP server."""
+"""Validate Skill references against the concrete tool registrations in every catalog."""
 
-import ast
 import json
 import re
+import tempfile
 from pathlib import Path
+
+from alphamosaic.core.service import ApplicationService
+from alphamosaic.mcp.server import Profile, create_server
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugins" / "alphamosaic"
-SERVER = ROOT / "src" / "alphamosaic" / "mcp" / "server.py"
+AUDIT = {"verify_study", "compare_studies", "archive_registry", "forward_calendar"}
+PLANS = {
+    "research_datasets", "research_experiments", "plan_research", "run_research_plan",
+    "reconcile_research_plan", "research_plan_status", "research_plan_report",
+    "run_research_experiment", "compare_research_experiments",
+}
 SKILLS = {
-    "market-scan": {"run_study", "get_study_report", "provider_health", "framework_matrix", "scan_market", "rank_opportunities", "research_portfolio", "job_status"},
-    "stock-analysis": {"provider_health", "analyze_stock", "compare_stocks", "research_portfolio", "job_status"},
-    "portfolio-research": {"provider_health", "framework_matrix", "research_portfolio", "job_status", "cancel_queued_job"},
-    "strategy-evaluation": {
-        "framework_matrix",
-        "run_backtest",
-        "evaluate_strategy",
-        "get_signal_history",
-        "get_forward_performance",
-    },
-    "multi-agent-research": {
-        "agent_capabilities",
-        "submit_agent_research",
-        "agent_task_status",
-        "agent_task_result",
-        "cancel_agent_task",
-    },
+    "market-scan": {"run_study", "get_study_report", "provider_health", "framework_matrix",
+                    "scan_market", "rank_opportunities", "research_portfolio", "job_status"},
+    "stock-analysis": {"provider_health", "analyze_stock", "compare_stocks", "research_portfolio",
+                       "job_status"},
+    "portfolio-research": {"provider_health", "framework_matrix", "research_portfolio",
+                           "job_status", "cancel_queued_job"},
+    "strategy-evaluation": {"framework_matrix", "run_backtest", "evaluate_strategy",
+                            "get_signal_history", "get_forward_performance"},
+    "multi-agent-research": {"agent_capabilities", "submit_agent_research", "agent_task_status",
+                             "agent_task_result", "cancel_agent_task"},
+    "evidence-audit": AUDIT,
+    "experiment-plan": PLANS | {"job_status", "cancel_queued_job"},
+}
+NATIVE = {
+    "alphamosaic": {"research_start", "research_status", "research_evidence",
+                    "research_scenario", "research_recall", "cancel_queued_job"},
+    "alphamosaic-risk": {"verify_study", "research_evidence", "research_status", "research_recall"},
+    "alphamosaic-archive": {"archive_registry", "verify_study", "research_scenario",
+                            "research_evidence", "research_status", "cancel_queued_job"},
+    "alphamosaic-review": {"research_recall", "research_note", "verify_study", "compare_studies"},
+    "alphamosaic-forward": {"forward_calendar", "get_signal_history", "get_forward_performance",
+                            "evaluate_forward"},
+    "alphamosaic-lab": PLANS | {"research_strategies", "research_plans", "lab_job_status",
+                                "cancel_lab_job", "register_study_dataset", "verify_study"},
 }
 
 
-def _mcp_tools() -> set[str]:
-    tree = ast.parse(SERVER.read_text(encoding="utf-8"))
-    return {
-        node.name
-        for node in ast.walk(tree)
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-        and any(
-            isinstance(decorator, ast.Call)
-            and isinstance(decorator.func, ast.Attribute)
-            and decorator.func.attr == "tool"
-            and isinstance(decorator.func.value, ast.Name)
-            and decorator.func.value.id == "server"
-            for decorator in node.decorator_list
-        )
-    }
+def catalogs() -> dict[Profile, set[str]]:
+    sizes: dict[Profile, int] = {"agent": 10, "evidence": 4, "lab": 14, "full": 39}
+    found: dict[Profile, set[str]] = {}
+    with tempfile.TemporaryDirectory() as directory:
+        service = ApplicationService(Path(directory))
+        for profile, count in sizes.items():
+            tools = create_server(service, profile=profile)._tool_manager.list_tools()
+            names = {tool.name for tool in tools}
+            if len(names) != len(tools) or len(names) != count:
+                raise ValueError(f"Unexpected tool list for {profile}")
+            found[profile] = names
+    if len(found["agent"] | found["evidence"] | found["lab"]) != 28:
+        raise ValueError("Native server names overlap")
+    if found["full"] & found["evidence"]:
+        raise ValueError("Portable server names overlap")
+    return found
+
+
+def check(root: Path, specs: dict[str, set[str]], available: set[str], known: set[str]) -> None:
+    if {p.parent.name for p in root.glob("*/SKILL.md")} != set(specs):
+        raise ValueError(f"Unexpected Skills in {root}")
+    for name, required in specs.items():
+        folder = root / name
+        content = (folder / "SKILL.md").read_text("utf-8")
+        header = re.match(r"\A---\s*\n(.*?)\n---", content, re.DOTALL)
+        if not header or f"name: {name}" not in header[1].splitlines() or "description: " not in header[1]:
+            raise ValueError(f"{name} needs name and description")
+        refs = set(re.findall(r"`([a-z][a-z_]+)(?:\(|`)", content))
+        if missing := required - (refs & available):
+            raise ValueError(f"{name} lacks required tools: {sorted(missing)}")
+        if wrong := (refs & known) - available:
+            raise ValueError(f"{name} references another interface: {sorted(wrong)}")
+        if name in NATIVE:
+            interface = (folder / "agents/openai.yaml").read_text("utf-8")
+            if f"${name} " not in interface:
+                raise ValueError(f"Missing explicit prompt for {name}")
+        elif name not in {"strategy-evaluation", "evidence-audit"}:
+            if "15 minutes" not in content or (name != "multi-agent-research" and "READY" not in content):
+                raise ValueError(f"{name} needs bounded polling and terminal states")
 
 
 def main() -> int:
-    manifest = json.loads((PLUGIN / "plugin.json").read_text(encoding="utf-8-sig"))
-    connection = json.loads((PLUGIN / "mcp.json").read_text(encoding="utf-8-sig"))
-    if manifest.get("name") != "alphamosaic":
-        raise ValueError("plugin manifest name must be alphamosaic")
-    server = connection.get("mcpServers", {}).get("alphamosaic-local", {})
-    if server.get("type") != "stdio" or server.get("command") != "alphamosaic":
-        raise ValueError("expected the local alphamosaic stdio MCP configuration")
-
-    tools = _mcp_tools()
-    results = []
-    for skill, required in SKILLS.items():
-        path = PLUGIN / "skills" / skill / "SKILL.md"
-        content = path.read_text(encoding="utf-8-sig")
-        frontmatter = re.match(r"\A---\s*\n(.*?)\n---", content, re.DOTALL)
-        name = re.search(r"(?m)^name:\s*([a-z0-9-]+)\s*$", frontmatter.group(1)) if frontmatter else None
-        if not name or name.group(1) != skill:
-            raise ValueError(f"{path} has missing or mismatched Skill frontmatter")
-        if missing := required - tools:
-            raise ValueError(f"{path} references MCP tools not exposed by server.py: {sorted(missing)}")
-        if missing_text := {tool for tool in required if f"`{tool}`" not in content}:
-            raise ValueError(f"{path} does not mention required tools: {sorted(missing_text)}")
-        if skill != "strategy-evaluation" and "15 minutes" not in content:
-            raise ValueError(f"{path} must bound async polling")
-        if skill != "strategy-evaluation" and skill != "multi-agent-research" and "READY" not in content:
-            raise ValueError(f"{path} must document the READY success state")
-        results.append({"skill": skill, "tools": sorted(required), "status": "READY"})
-
-    print(json.dumps({
-        "status": "READY",
-        "local_mcp": "READY",
-        "chatgpt_remote": "NOT_VERIFIED",
-        "skills": results,
-    }, indent=2))
+    tools = catalogs()
+    native = tools["agent"] | tools["evidence"] | tools["lab"]
+    portable = tools["full"] | tools["evidence"]
+    check(ROOT / "skills", NATIVE, native, native | portable)
+    check(PLUGIN / "skills", SKILLS, portable, native | portable)
+    print(json.dumps({"status": "READY", "native_skills": sorted(NATIVE),
+                      "portable_skills": sorted(SKILLS), "chatgpt_remote": "NOT_VERIFIED",
+                      "tool_counts": {k: len(v) for k, v in tools.items()}}))
     return 0
 
 

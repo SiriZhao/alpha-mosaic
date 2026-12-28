@@ -2,10 +2,20 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 from datetime import date
 from importlib.metadata import PackageNotFoundError, version
 from typing import Any
+
+
+def _finite_number(value: object) -> bool:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
 
 
 class PyPortfolioOptAdapter:
@@ -27,7 +37,9 @@ class PyPortfolioOptAdapter:
             "status": "INSTALLED" if installed else "ADAPTER_PRESENT",
             "license": "MIT",
             "capabilities": ["COVARIANCE", "MIN_VOLATILITY", "BOUNDED_WEIGHTS", "RISK_ESTIMATE"],
-            "diagnostics": [] if installed else ["optional dependency is not installed; no optimization call made"],
+            "diagnostics": []
+            if installed
+            else ["optional dependency is not installed; no optimization call made"],
         }
 
     def optimize_min_volatility(
@@ -40,16 +52,28 @@ class PyPortfolioOptAdapter:
         data_quality: str = "MISSING",
         source_references: dict[str, str] | None = None,
     ) -> dict[str, Any]:
-        if not 0 <= lower_bound <= upper_bound <= 1:
+        if not (
+            _finite_number(lower_bound)
+            and _finite_number(upper_bound)
+            and 0 <= lower_bound <= upper_bound <= 1
+        ):
             raise ValueError("weight bounds must satisfy 0 <= lower <= upper <= 1")
         assets = tuple(prices)
         if len(assets) < 2 or len(set(assets)) != len(assets):
             raise ValueError("at least two distinct assets in fixed order are required")
+        if len(assets) * lower_bound > 1 + 1e-12 or len(assets) * upper_bound < 1 - 1e-12:
+            raise ValueError("infeasible weight bounds for a fully invested portfolio")
         rows = [list(prices[asset]) for asset in assets]
-        if not dates or any(len(row) != len(dates) for row in rows) or len(dates) < 3:
-            raise ValueError("each asset needs the same dated price history with at least three observations")
+        if len(dates) < 3 or any(len(row) != len(dates) for row in rows):
+            raise ValueError(
+                "each asset needs the same dated price history with at least three observations"
+            )
+        if any(type(day) is not date for day in dates) or any(
+            right <= left for left, right in zip(dates[:-1], dates[1:], strict=True)
+        ):
+            raise ValueError("dates must be unique and ordered calendar dates")
         for row in rows:
-            if any(not isinstance(value, (int, float)) or value <= 0 for value in row):
+            if any(not _finite_number(value) or value <= 0 for value in row):
                 raise ValueError("prices must be finite positive numeric observations")
         try:
             import pandas as pd
@@ -59,17 +83,35 @@ class PyPortfolioOptAdapter:
                 "status": "NOT_INSTALLED",
                 "acceptance": "NOT_COMPUTED",
                 "assets": list(assets),
-                "diagnostics": ["PyPortfolioOpt is an optional dependency; install the portfolio extra to compute"],
+                "diagnostics": [
+                    "PyPortfolioOpt is an optional dependency; install the portfolio extra to compute"
+                ],
             }
-        frame = pd.DataFrame({asset: row for asset, row in zip(assets, rows, strict=True)}, index=pd.to_datetime(list(dates)))
-        if frame.index.has_duplicates or not frame.index.is_monotonic_increasing:
-            raise ValueError("dates must be unique and ordered")
+        frame = pd.DataFrame(
+            {asset: row for asset, row in zip(assets, rows, strict=True)},
+            index=pd.to_datetime(list(dates)),
+        )
         mu: Any = expected_returns.mean_historical_return(frame)
         covariance: Any = risk_models.sample_cov(frame)
+        if not all(math.isfinite(v) for v in mu) or not all(
+            math.isfinite(v) for v in covariance.to_numpy().flat
+        ):
+            raise ValueError("nonfinite estimated returns or covariance")
         optimizer = EfficientFrontier(mu, covariance, weight_bounds=(lower_bound, upper_bound))
         optimizer.min_volatility()
-        weights: Any = optimizer.clean_weights()
+        # Default clean_weights rounds to five decimals and zeros small positions.
+        # Preserve narrow positive bounds and reject infeasible solver output.
+        weights: Any = optimizer.clean_weights(cutoff=1e-12, rounding=12)
+        if (
+            set(weights) != set(assets)
+            or any(not lower_bound - 1e-9 <= w <= upper_bound + 1e-9 for w in weights.values())
+            or abs(sum(weights.values()) - 1.0) > 1e-8
+        ):
+            raise ValueError("optimizer weights violate bounds or budget")
         performance: Any = optimizer.portfolio_performance(risk_free_rate=0.0)
+        if not all(math.isfinite(v) for v in performance[:2]):
+            raise ValueError("nonfinite portfolio return or volatility")
+        sharpe = float(performance[2]) if math.isfinite(performance[2]) else None
         return {
             "status": "COMPUTED",
             "acceptance": data_quality,
@@ -79,7 +121,7 @@ class PyPortfolioOptAdapter:
             "date_start": dates[0].isoformat(),
             "date_end": dates[-1].isoformat(),
             "observation_count": len(dates),
-            "weights": {asset: float(weights.get(asset, 0.0)) for asset in assets},
+            "weights": {asset: float(weights[asset]) for asset in assets},
             "covariance": {
                 left: {right: float(covariance.loc[left, right]) for right in assets}
                 for left in assets
@@ -87,7 +129,7 @@ class PyPortfolioOptAdapter:
             "portfolio_performance": {
                 "expected_return": float(performance[0]),
                 "volatility": float(performance[1]),
-                "sharpe_ratio": float(performance[2]),
+                "sharpe_ratio": sharpe,
             },
             "data_quality": data_quality,
             "source_references": source_references or {},

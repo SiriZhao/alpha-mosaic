@@ -1,0 +1,4 @@
+interface:
+  display_name: "AlphaMosaic · 前向观察"
+  short_description: "区分纸面信号、冻结选股篮子和历史策略的独立前向观察日历"
+  default_prompt: "使用 $alphamosaic-forward 读取历史策略的前向观察日历，区分待到期与尚未验证。"

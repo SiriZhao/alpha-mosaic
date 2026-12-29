@@ -117,6 +117,21 @@ $live = @('--real','--confirm-subscription-only','--timing',$timing)
 
 退出码 `0` 表示命令完成，须另读 `status`、`gate`、`errors` 与覆盖数。`1` 表示基础设施异常，`2` 为参数错误，`3` 表示校验、资源、互斥、认证等条件阻止继续，`130` 为中断。错误输出不打印宿主原始响应。`score` 仅重算，输出总是新目录。运行已断开时仍可重算。
 
+### 独立核验已保存的成绩
+
+用之前两次 `score` 回执中的 `id` 标明要核对的批次。也可以在没有项目依赖的机器上，用 Python 3.12 和 [独立核验脚本](../check_codex_scores.py) 读取私有副本。按原层级保留两个运行各自的 `manifest.json`、`manifest-receipt.json`、`bank.json`、`scores/<id>`、`attempts/` 和 `cells/<id>/events/`。不需要登录文件、会话目录、技能、业务库或仓库历史。
+
+```powershell
+$originalScore = Join-Path $initial "scores/$originalId"
+$candidateScore = Join-Path $after "scores/$candidateId"
+& $py -I -S -B scripts/check_codex_scores.py "$originalScore"
+& $py -I -S -B scripts/check_codex_scores.py "$candidateScore" --baseline "$originalScore"
+```
+
+两个路径都须为绝对路径。重算不覆盖早期快照，配对时选用复验时对应的初测快照。若已在独立位置保存成绩目录中 `receipt.json` 的文件 SHA-256，可加 `--receipt-sha256` 和 `--baseline-sha256`，传入小写摘要。核验只读取约定文件，拒绝重复字段、越界路径、缺失回执、混合来源、重复槽位和计数不一致。退出码 `0` 与 `CONSISTENT` 表示证据内部一致，`3` 与 `REJECTED` 表示拒绝，`2` 为参数错误。内部摘要无法独立证明来源。核验器不重新评价自然语言或代替业务库复查，`gate` 保持 `HOLD`。
+
+### 撤销本次配置
+
 ```powershell
 & $py -m scripts.codex_eval disconnect --run "$after"
 & $py -m scripts.codex_eval disconnect --run "$initial"

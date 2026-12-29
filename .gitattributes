@@ -5,6 +5,13 @@ site/index.html text eol=lf
 src/alphamosaic/enhanced/*.json text eol=lf
 windows/AlphaMosaic.cmd text eol=crlf
 
+# Frozen evaluation manifests hash the checked-out scorer and host scripts byte for byte.
+scripts/codex_eval/*.py text eol=lf
+scripts/check_codex_scores.py text eol=lf
+scripts/check_eval_hosts.py text eol=lf
+scripts/export_codex_scores.py text eol=lf
+scripts/opencode_probe.py text eol=lf
+
 # Preserve pytest's original diagnostic whitespace in archived evidence.
 docs/evidence/dividend-payment-20261025/*.xml whitespace=-blank-at-eol
 docs/evidence/research-dispatch-20261025/*before.xml whitespace=-blank-at-eol

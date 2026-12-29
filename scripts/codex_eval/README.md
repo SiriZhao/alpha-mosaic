@@ -97,6 +97,15 @@ $manifestPin = (Get-Content -LiteralPath "$after\manifest-receipt.json" -Raw | C
 
 ## 真实宿主入口
 
+先在空项目运行[无试次预检](../check_eval_hosts.py)，不需要传入历史运行目录。仅使用隔离的临时 HOME。默认只检查本机 Codex 版本和登录类型。`--check-quota` 允许在隔离环境已经保留 ChatGPT 登录时，通过宿主读取订阅、内含额度和模型清单。可选的 `--include-opencode` 单独检查 OpenCode 的本机提供方与凭据状态，不发送问题。
+
+```powershell
+& $py -B -m scripts.check_eval_hosts --out "$lab\readiness-01" --check-quota --include-opencode
+if ($LASTEXITCODE) { throw 'Stop before reserving a real slot' }
+```
+
+输出只含 `result.json` 和 `receipt.json`。退出码 `0` 表示当时的 Codex 元数据符合条件，`3` 表示缺少确认，`2` 表示参数或运行错误。三者均不创建受测线程、不预留试次。OpenCode 即使列出模型也不能证明用量来自内含订阅。若有外部条件变化，换新目录重新预检。该结果不能跳过真实入口逐轮执行的检查，不能保证下一次登录仍然有效。
+
 仅在订阅已确认且允许使用该额度时运行本节。两项开关表示只接受订阅内含用量。它们不能代替元数据检查。每个受测线程使用新建的 HOME、CODEX_HOME、只读项目和一次性合成业务目录。入口不导入或迁移个人会话。隔离后无法保持合法登录时保留 `MODEL_NOT_RUN`。不要把个人配置、认证文件、环境密钥或实际研究目录放入实验目录。
 
 本入口依据 [Codex App Server](https://learn.chatgpt.com/docs/app-server)、[认证说明](https://learn.chatgpt.com/docs/auth) 和本机 0.180.0 生成的协议定义。强制 ChatGPT 登录，核对个人订阅类型、`ordinaryUsageAllowed=true`、两档已用比例均低于 90%、无可用付费积分和消费限制。每轮前后复查。缺少证明或出现改道、未知工具请求和权限变更则停止。只接收 `gpt-6.3-astra`、`max`、无额外速度档、不可回落的空白线程。关闭代理委派、命令执行、插件、网络搜索和继承的 MCP 服务。

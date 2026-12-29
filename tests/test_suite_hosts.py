@@ -1,8 +1,10 @@
 """Offline checks of the host verifier itself. No CLI, model, market or broker calls."""
 
+import asyncio
 import hashlib
 import io
 import json
+import sys
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -42,6 +44,42 @@ def project_files(
     for host, file in (("opencode", "opencode.json"), ("claude", ".mcp.json")):
         (project / file).write_text(install.json_config("", host, commands, version), "utf-8")
     return project, home, commands
+
+
+def test_smoke_default_keeps_sdk_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("UV_OFFLINE", raising=False)
+    monkeypatch.setenv("UV_CACHE_DIR", "unrelated")
+    params = agent_smoke.server_parameters(tmp_path, {"command": "uv", "args": ["run"]})
+    assert params.env is None
+
+
+async def test_smoke_offline_settings_reach_stdio_child_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    expected = {
+        "UV_OFFLINE": "1", "UV_CACHE_DIR": str(tmp_path / "缓存 space"),
+        "UV_PYTHON_INSTALL_DIR": str(tmp_path / "py"), "UV_PYTHON_DOWNLOADS": "never",
+        "UV_LINK_MODE": "copy",
+    }
+    for key, value in expected.items():
+        monkeypatch.setenv(key, value)
+    excluded = ("UV_INDEX_URL", "UV_INDEX_PRIVATE_PASSWORD", "ALPHAMOSAIC_ARCHIVE", "OPENAI_API_KEY")
+    for key in excluded:
+        monkeypatch.setenv(key, "must-not-be-inherited")
+    probe = (
+        "import json, os, pathlib, sys\n"
+        "settings = {k:os.environ[k] for k in sys.argv[1:] if k in os.environ}\n"
+        "pathlib.Path('child.json').write_text(json.dumps(settings), encoding='utf-8')\n"
+        "print(json.dumps({'jsonrpc':'2.0','method':'notifications/initialized'}), flush=True)\n"
+        "sys.stdin.readline()"
+    )
+    server = {"command": sys.executable, "args": ["-I", "-S", "-c", probe, *expected, *excluded]}
+    params = agent_smoke.server_parameters(tmp_path, server)
+    assert params.env == expected
+    async with asyncio.timeout(20), agent_smoke.stdio_client(params) as streams:
+        message = await streams[0].receive()
+        assert not isinstance(message, Exception)
+    assert json.loads((tmp_path / "child.json").read_bytes()) == expected
 
 
 def test_distinct_profile_contracts_and_old_catalog() -> None:

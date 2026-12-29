@@ -4,6 +4,7 @@ import argparse
 import asyncio
 import hashlib
 import json
+import os
 import time
 import tomllib
 from pathlib import Path
@@ -17,6 +18,15 @@ TOOLS = {
     "research_recall", "get_signal_history", "get_forward_performance", "evaluate_forward",
     "cancel_queued_job",
 }
+
+
+def server_parameters(project: Path, server: dict[str, Any]) -> StdioServerParameters:
+    # The SDK's default environment drops UV_OFFLINE. Never pass the entire parent environment.
+    env = None
+    if "UV_OFFLINE" in os.environ:
+        keys = ("UV_OFFLINE", "UV_CACHE_DIR", "UV_PYTHON_INSTALL_DIR", "UV_PYTHON_DOWNLOADS", "UV_LINK_MODE")
+        env = {key: os.environ[key] for key in keys if key in os.environ}
+    return StdioServerParameters(command=server["command"], args=server["args"], cwd=str(project), env=env)
 
 
 async def call(client: ClientSession, tool: str, **arguments: Any) -> dict[str, Any]:
@@ -34,7 +44,7 @@ async def check_peers(project: Path, config: dict, run_id: str | None = None) ->
         base = servers["alphamosaic"]
         assert server["args"] == [*base["args"], "--profile", profile]
         assert server["command"] == base["command"]
-        params = StdioServerParameters(command=server["command"], args=server["args"], cwd=str(project))
+        params = server_parameters(project, server)
         async with stdio_client(params) as streams, ClientSession(*streams, read_timeout_seconds=90) as client:
             await client.initialize()
             tools = (await client.list_tools()).tools
@@ -61,7 +71,7 @@ async def verify(project: Path, live: bool, extended: bool, compact: bool = Fals
         assert not {"alphamosaic-lab", "alphamosaic-evidence"} & config["mcp_servers"].keys()
     server = config["mcp_servers"]["alphamosaic"]
     assert server["args"][-3:-1] == ["alphamosaic.mcp.agent", "--home"]
-    params = StdioServerParameters(command=server["command"], args=server["args"], cwd=str(project))
+    params = server_parameters(project, server)
     before = time.monotonic()
     output: dict[str, Any] = {"model_turns": "NOT_RUN", "live": live, "extended": extended}
     async with stdio_client(params) as streams, ClientSession(*streams, read_timeout_seconds=90) as client:

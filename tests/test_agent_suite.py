@@ -32,6 +32,13 @@ async def test_new_servers_have_disjoint_catalogs_and_no_external_model_tools(tm
                     assert not tool.annotations.open_world_hint
                 assert not set(tool.input_schema["properties"]) & {"path", "command", "token", "credentials"}
             if profile == "lab":
+                by_name = {item.name: item for item in tools}
+                save = by_name["plan_research"]
+                execute = by_name["run_research_plan"]
+                assert save.annotations and execute.annotations and save.description and execute.description
+                assert not save.annotations.read_only_hint and not execute.annotations.read_only_hint
+                assert "new plan_id" in save.description and "design-only" in save.description
+                assert "existing plan_id" in execute.description and "lab_job_status" in execute.description
                 assert (await call(client, "research_plans"))["plans"] == []
                 assert (await call(client, "research_strategies"))["strategies"]
                 assert not (await client.call_tool("research_datasets", {})).is_error
@@ -86,8 +93,16 @@ async def test_three_servers_reuse_saved_snapshot_and_isolated_job_receipts(tmp_
         plan = await call(client, "plan_research", config=cfg)
         assert plan["frozen"] and not plan["automatic_promotion"]
         pid = plan["plan_id"]
+        frozen = await call(client, "research_plan_status", plan_id=pid)
+        assert frozen["status"] == "FROZEN" and frozen["events"] == []
+        assert frozen["plan"]["plan_id"] == pid
+        assert frozen["plan"]["request"]["dataset_id"] == registered["dataset_id"]
+        plans = (await call(client, "research_plans"))["plans"]
+        assert [item["plan_id"] for item in plans] == [pid]
         started = await call(client, "run_research_plan", plan_id=pid)
         assert started["status"] == "READY" and "lab_job_status" in started["message"]
+        assert started["job_id"] not in {market_job, key, pid}
+        assert "result" not in started
         async with asyncio.timeout(75):
             while True:
                 state = await call(client, "lab_job_status", job_id=started["job_id"])
@@ -95,7 +110,12 @@ async def test_three_servers_reuse_saved_snapshot_and_isolated_job_receipts(tmp_
                     break
                 await asyncio.sleep(0.08)
         assert state["status"] == "READY", state.get("diagnostics")
+        assert state["job_id"] == started["job_id"]
+        assert state["result"]["status"] == "COMPLETED"
+        assert state["result"]["plan"]["plan_id"] == pid
         result = await call(client, "research_plan_report", plan_id=pid)
+        assert result["plan_id"] == pid and result["trials_dispatched"] == 1
+        assert (await call(client, "research_plans"))["plans"] == plans
         assert result["status"] == "COMPLETED" and result["trials_attempted"] == 1
         assert not result["automatic_promotion"] and not result["broker_enabled"]
     async with connection(create_server(ApplicationService(tmp_path, provider), profile="lab")) as client:

@@ -113,10 +113,16 @@ def create_server(
 
         @server.tool(annotations=_local_write())
         def plan_research(config: ResearchPlanRequest) -> dict[str, Any]:
-            """Validate and persist a bounded, immutable research plan from a registered dataset."""
+            """Persist a new frozen plan from a registered dataset only when saving is authorized.
+
+            This writes a new plan_id. Skip for design-only requests and for running a saved plan.
+            """
             return application.plan_research(config.model_dump(mode="json"))
 
-        @server.tool(annotations=_external_write(), description=f"Queue a saved plan once. Retain job_id and poll {status_tool}.")
+        @server.tool(annotations=_external_write(), description=(
+            "Only with execution approval, queue an unstarted frozen plan once using its existing plan_id. "
+            f"READY acknowledges submission. Retain job_id and poll {status_tool} for the result."
+        ))
         def run_research_plan(plan_id: str) -> dict[str, Any]:
             """Queue execution for a saved plan."""
             application.research_plan(plan_id)

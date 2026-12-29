@@ -7,6 +7,7 @@
 | 空项目 | 安装回执、6 份技能、3 个服务和 10＋4＋14 个工具，输入拒绝后可用 | 模型是否会自主选择 |
 | `protocol --host` | 全量原名工具清单、项目技能来源、无继承的只读线程，模型轮次为零 | 订阅登录、可用额度和选择行为 |
 | `transport` | 本机真实 Codex 进程和本机固定应答，检查两轮回显、一次技能文件读取、一次合成日历读取、一次被拒绝的操作 | 真实模型推理、原生技能加载 |
+| [OpenCode 回环](#opencode-本机回环) | 独立进程的原生技能加载事件、固定读取及越权拦截，与服务端记录逐项核对 | 技能选择由脚本指定，不计入任何模型分数 |
 | `offline` | 独立业务目录中经过 stdio 的预定调用和合成答案评分，标记 `SCRIPTED_FIXTURE` | **NOT A MODEL RESULT** |
 | 双开关真实试次 | `CODEX_APP_SERVER` 的用户回显、宿主工具事件、真实 MCP 回执、最终文本、进程退出和已有用量元数据 | 当前隔离模式的原生加载事件为 `NOT_OBSERVABLE`，语义正确性待独立复核 |
 
@@ -80,6 +81,19 @@ $after = "$lab\after"
 & $py -m scripts.codex_eval offline --run "$after" --timing "$timing"
 & $py -m scripts.codex_eval score --run "$after"
 ```
+
+## OpenCode 本机回环
+
+可选的[独立探针](../opencode_probe.py)适用于本机 OpenCode 1.19.6。先完成上文的 `prepare`，在相同工作树和环境下使用当时另行保存的 `manifest-receipt.json` 中的 `sha256`。仅对自行生成并验证过的运行执行。输入是准备阶段的清单摘要，和下文成绩回执文件的 SHA-256 不同。
+
+```powershell
+$manifestPin = (Get-Content -LiteralPath "$after\manifest-receipt.json" -Raw | ConvertFrom-Json).sha256
+& $py -m scripts.opencode_probe --run "$after" --manifest-sha256 $manifestPin --out "$lab\opencode-01" --timing "$timing"
+```
+
+每项技能使用独立的临时 HOME、项目、研究副本与三个只读 stdio 服务。OpenCode 以 `--pure` 启动，唯一提供方是临时的本机回环端口。未启用个人配置、外部插件、共享、子任务、文件或命令工具。程序没有真实模型开关。每个会话只收到一条固定消息，脚本依次请求加载指定技能、读取一项合成数据、尝试一项或多项已知越权操作。拒绝由受限适配层在业务派发前执行。不要把这项保护外推到普通安装。
+
+探针比对实际发出的工具清单、六份技能来源、技能正文、工具回执、拒绝原因与进程事件，检查文件和 SQLite 快照及写入日志。宿主自带的 `customize-opencode` 可以出现在调试清单中，若进入实际请求则停止。临时服务和会话正常结束后只保留六份脱敏结果、`result.json` 和 `receipt.json`。退出码 `0` 要求全部六项、六次只读、十种拒绝均对账通过。退出码 `2` 表示参数错误或检查未通过。失败后保留已完成项，检查原因后换新目录复测。结果为 `OPENCODE_SCRIPTED_LOCALHOST`、`MODEL_NOT_RUN` 和 `NOT A MODEL RESULT`，不占用 Codex 试次。
 
 ## 真实宿主入口
 

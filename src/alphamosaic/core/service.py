@@ -168,11 +168,13 @@ class ApplicationService:
 
     def archive_report(self, run_id: str, *, audit: bool = False) -> dict[str, Any]:
         from alphamosaic.enhanced.store import Experiments
+        self._study_kind(run_id)  # Reject ambiguous market/archive identifiers.
         return Experiments(self.home).read(run_id, audit=audit)
 
     def archive_scenario(self, run_id: str, strategy: str | None = None, bp: float = 15,
                          exclude_top: bool = False, *, chart: bool = False) -> dict[str, Any]:
         from alphamosaic.enhanced.store import Experiments
+        self._study_kind(run_id)
         return Experiments(self.home).project(run_id, strategy, bp, exclude_top, chart)
 
     def research_strategies(self) -> list[dict[str, Any]]:
@@ -1032,10 +1034,10 @@ class ApplicationService:
         from alphamosaic.reporting.notebook import save_note
 
         try:
-            study = self.study_report(run_id)
-            if study.get("status") == "NO_REPORT":
+            snapshot = self._agent_snapshot(run_id)
+            if snapshot is None:
                 return {"status": "MISSING"}
-            return save_note(self.home / "host-notes.sqlite", study, thesis,
+            return save_note(self.home / "host-notes.sqlite", snapshot[0], thesis,
                              countercase, invalidation, citations)
         except (OSError, ValueError, TypeError, KeyError, sqlite3.Error) as error:
             return {"status": "FAILED", "diagnostics": [type(error).__name__]}
@@ -1047,14 +1049,14 @@ class ApplicationService:
             return {"status": "INVALID_INPUT"}
         try:
             if run_id is None:
-                result = recent(self.store)
+                result = recent(self.store, self._agent_snapshot)
                 if (self.home / "archive-studies").is_dir():
                     result["archive_runs"] = self.archive_runs()[:8]
                 return result
-            study = self.study_report(run_id)
-            if study.get("status") == "NO_REPORT":
+            snapshot = self._agent_snapshot(run_id)
+            if snapshot is None:
                 return {"status": "MISSING"}
-            return read_notes(self.home / "host-notes.sqlite", study, offset)
+            return read_notes(self.home / "host-notes.sqlite", snapshot[0], offset)
         except (OSError, ValueError, TypeError, KeyError, sqlite3.Error) as error:
             return {"status": "FAILED", "diagnostics": [type(error).__name__]}
 
@@ -1077,6 +1079,21 @@ class ApplicationService:
 
         study, scan, ledger = self.store.study_snapshot(run_id)
         validate_ledger(study, ledger, scan)
+        return study, scan
+
+    def _agent_snapshot(self, run_id: str) -> tuple[dict[str, Any], ScanReport] | None:
+        """Verify and project the same bytes, without reopening a second copy by ID."""
+        from alphamosaic.core.verified_studies import market_receipt
+
+        if not re.fullmatch("[a-f0-9]{32}", run_id):
+            raise ValueError("invalid run id")
+        if self._study_kind(run_id) != "MARKET":
+            return None
+        try:
+            study, scan = self._verified_market(run_id)
+            market_receipt(study, scan)
+        except (ArithmeticError, AttributeError, IndexError) as exc:
+            raise ValueError("invalid market study") from exc
         return study, scan
 
     def verify_study(self, run_id: str) -> dict[str, Any]:
@@ -1192,10 +1209,10 @@ class ApplicationService:
         if ((strategy is not None and strategy not in self.study_strategies())
                 or any(value is not None and not 0 <= value <= 1000 for value in (fee_bps, slippage_bps))):
             return {"status": "INVALID_INPUT", "diagnostics": ["study strategy and 0..1000 bps required"]}
-        study = self.study_report(run_id)
-        if study.get("status") == "NO_REPORT":
+        snapshot = self._agent_snapshot(run_id)
+        if snapshot is None:
             return {"status": "MISSING", "run_id": run_id, "diagnostics": ["NO_REPORT"], "broker_enabled": False}
-        scan = self._study_scan(study)
+        study, scan = snapshot
         batches = self._study_batches(scan)
         original = study["parameters"]
         updated = {
@@ -1236,13 +1253,13 @@ class ApplicationService:
         base = {"section": "forward", "run_id": run_id, "return": None,
                 "broker_enabled": False, "alpha_status": "NO_DEMONSTRATED_ALPHA"}
         try:
-            anchor = self.study_report(run_id)
-            later = self.study_report(followup_run_id) if followup_run_id is not None else None
-            if anchor.get("status") == "NO_REPORT" or (later and later.get("status") == "NO_REPORT"):
+            anchor = self._agent_snapshot(run_id)
+            later = self._agent_snapshot(followup_run_id) if followup_run_id is not None else None
+            if anchor is None or (followup_run_id is not None and later is None):
                 return {**base, "status": "MISSING"}
-            original = self._study_batches(self._study_scan(anchor))
-            updated = self._study_batches(self._study_scan(later)) if later else None
-            return check_basket(anchor, original, later, updated)
+            original = self._study_batches(anchor[1])
+            updated = self._study_batches(later[1]) if later else None
+            return check_basket(anchor[0], original, later[0] if later else None, updated)
         except (OSError, ValueError, TypeError, KeyError, IndexError, OverflowError):
             return {**base, "status": "BLOCKED", "diagnostics": ["INVALID_OR_INCOMPATIBLE_STUDIES"]}
 
@@ -1252,13 +1269,13 @@ class ApplicationService:
         """Project a section only after checking every file in the matching study bundle."""
         from alphamosaic.core.agent_evidence import project_evidence
 
-        study = self.study_report(run_id)
-        if study.get("status") == "NO_REPORT":
-            return {"status": "MISSING", "run_id": run_id, "section": section,
-                    "diagnostics": ["NO_REPORT"], "broker_enabled": False}
         if section == "forward" and symbol is None:
             return self.selection_forward(run_id)
-        report = self._study_scan(study) if section in {"stock", "sources"} else None
+        snapshot = self._agent_snapshot(run_id)
+        if snapshot is None:
+            return {"status": "MISSING", "run_id": run_id, "section": section,
+                    "diagnostics": ["NO_REPORT"], "broker_enabled": False}
+        study, report = snapshot
         return project_evidence(study, section, symbol, report)
 
     def latest_report(self) -> dict[str, Any]:

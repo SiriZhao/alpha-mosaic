@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import sqlite3
+from collections.abc import Callable
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
@@ -17,7 +18,9 @@ def _hash(value: dict[str, Any]) -> str:
     return hashlib.sha256(data.encode()).hexdigest()
 
 
-def recent(store: ReportStore) -> dict[str, Any]:
+def recent(
+    store: ReportStore, verified: Callable[[str], tuple[dict[str, Any], Any] | None],
+) -> dict[str, Any]:
     """List verified studies only. A damaged bundle cannot hide the rest of the history."""
     studies = []
     skipped = []
@@ -30,7 +33,11 @@ def recent(store: ReportStore) -> dict[str, Any]:
     ]
     for _, run_id in sorted(available, reverse=True)[:24]:
         try:
-            record = store.study(run_id)
+            snapshot = verified(run_id)
+            if snapshot is None:
+                skipped.append(run_id)
+                continue
+            record = snapshot[0]
             studies.append({
                 "run_id": run_id, "cutoff": record["cutoff"], "universe": record["universe"],
                 "acceptance": record["acceptance"], "study_status": record["status"],

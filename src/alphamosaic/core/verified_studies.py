@@ -12,6 +12,7 @@ from alphamosaic.data.datasets import content_hash
 from alphamosaic.data.validation import validate_batch
 from alphamosaic.evaluation.analytics import returns_metrics
 from alphamosaic.evaluation.validation import returns_of
+from alphamosaic.portfolio.risk import portfolio_snapshot
 
 Record = dict[str, Any]
 
@@ -32,6 +33,19 @@ def _agrees(saved: float | None, computed: float | None) -> bool:
     if saved is None or computed is None:
         return saved is computed
     return type(saved) in (int, float) and math.isclose(saved, computed, rel_tol=1e-10, abs_tol=1e-12)
+
+
+def _same_projection(saved: Any, expected: Any) -> bool:
+    """Compare calculated numbers with rounding tolerance, preserving nulls, keys and types."""
+    if isinstance(expected, dict):
+        return (isinstance(saved, dict) and saved.keys() == expected.keys()
+                and all(_same_projection(saved[k], v) for k, v in expected.items()))
+    if isinstance(expected, list):
+        return (isinstance(saved, list) and len(saved) == len(expected)
+                and all(_same_projection(x, y) for x, y in zip(saved, expected, strict=True)))
+    if isinstance(expected, float):
+        return _agrees(saved, expected)
+    return type(saved) is type(expected) and saved == expected
 
 
 def _check_prices(
@@ -129,6 +143,16 @@ def market_receipt(
         or study["acceptance"] not in (scan.acceptance, "MISSING")
     ):
         raise ValueError("Inconsistent market study identity or acceptance")
+    # The portfolio is a separate diagnostic. Its claims are not covered by the
+    # strategy ledger, even when all file checksums and the strategy reconcile.
+    holdings = {
+        symbol: batches[symbol] if batches is not None else DataBatch.model_validate(
+            scan.source_batches[symbol]
+        )
+        for symbol in scan.universe_symbols
+    }
+    if not _same_projection(study["portfolio"], portfolio_snapshot(holdings, scan.cutoff)):
+        raise ValueError("Portfolio attribution differs from the original study inputs")
     runtime = scan.runtime_manifest
     source = runtime.get("source_sha256")
     if not isinstance(source, str) or not re.fullmatch("[0-9a-f]{64}", source):

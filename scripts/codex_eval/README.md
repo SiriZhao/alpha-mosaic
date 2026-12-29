@@ -150,6 +150,23 @@ $candidateScore = Join-Path $after "scores/$candidateId"
 
 核验只读取约定文件，拒绝重复字段、越界路径、缺失回执、混合来源、重复槽位和计数不一致。退出码 `0` 与 `CONSISTENT` 表示证据内部一致，`3` 与 `REJECTED` 表示拒绝，`2` 为参数错误。内部摘要无法独立证明来源。核验器不重新评价自然语言或代替业务库复查，`gate` 保持 `HOLD`。
 
+### 私有离线核验包
+
+如果两次成绩均为 `MODEL_NOT_RUN`，可用[导出工具](../export_codex_scores.py)按白名单整理核验副本。保留原始实验目录以备续跑。封存时将两个 `receipt.json` 文件的 SHA-256 单独保存。以下示例在可信的原始分数目录中取值，复核时使用此前独立留存的值。
+
+```powershell
+$pin1 = (Get-FileHash "$originalScore\receipt.json" -Algorithm SHA256).Hash.ToLowerInvariant()
+$pin2 = (Get-FileHash "$candidateScore\receipt.json" -Algorithm SHA256).Hash.ToLowerInvariant()
+& $py -B -S -m scripts.export_codex_scores pack --initial "$originalScore" --initial-sha256 $pin1 --candidate "$candidateScore" --candidate-sha256 $pin2 --out "$lab\copy-01"
+if ($LASTEXITCODE) { throw 'export rejected' }
+$archivePin = (Get-FileHash "$lab\copy-01\evidence.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+& $py -B -S -m scripts.export_codex_scores verify --archive "$lab\copy-01\evidence.zip" --archive-sha256 $archivePin
+```
+
+仅有首测时省去两个 `--candidate` 参数。输出为新目录中的 `evidence.zip` 和 `verification.json`。导出器先验证源数据，再用本地可信核验器复查临时解压副本，验证不会执行包内代码。独立保存压缩包摘要，跨机器复核使用相同提交的工具。退出码同上。脚本拒绝模型作答、未确认发送和额外试次日志，允许记录未发题就停止的预检。空事件目录必须保留。摘要报告、项目、宿主配置、会话目录和业务库不打包。
+
+**压缩包仅限私下核验。** 清单、题库、评测依据及合成回执保留原文以便校验，可能含本机路径。凭据模式检查无法保证完全脱敏。不要将压缩包、独立摘要或运行目录加入 Git、发行包或公开附件。
+
 ### 撤销本次配置
 
 ```powershell

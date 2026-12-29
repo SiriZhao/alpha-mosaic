@@ -1,8 +1,12 @@
 # Security
 
-## 0.8.0 dependency notice · 2026-12-28
+## 0.8.0 dependency notice · 2026-12-29
 
-The base wheel and IDE connector do not require Pillow. The terminal, analytics and OpenBB dependencies resolve to Pillow 13.0.0. The full locked audit flags [GHSA-rr9w-vmjp-9cg9](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9). The advisory identifies 13.1.0 as patched. The [package index](https://pypi.org/project/pillow/) had no such distribution at verification. AlphaMosaic has no ImageMath processing or image-upload feature. Keep the terminal on loopback and use the base CLI for work that requires a clean dependency audit. Preserve the failing audit until a supported fix is locked, rebuilt and retested. No advisory was suppressed.
+The [full dependency audit](https://github.com/SiriZhao/alpha-mosaic/actions/runs/52234592622/job/161529918479) failed on Pillow 13.0.0 (CVE-2026-137940). Separate local checks of the locked dependencies found no advisory in the base set (51 packages). Both the terminal set (67) and the full set including development dependencies (152) reported this one advisory. No package was skipped and no advisory was suppressed.
+
+The [Pillow maintainer advisory](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9) names 13.1.0 as the patch. The [advisory database](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9) listed no patched version and [PyPI](https://pypi.org/project/pillow/) still offered 13.0.0 as the latest release when checked. The existing optional dependency range allows 13.1.0. Keep the audit open until an available fix is locked, rebuilt and retested.
+
+The base wheel and IDE connector do not require Pillow. The terminal, analytics and OpenBB dependencies resolve to the affected version. AlphaMosaic has no ImageMath processing or image-upload feature. Keep the terminal on loopback and use the base CLI for work that requires a clean dependency audit.
 
 ## Report a vulnerability privately
 

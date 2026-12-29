@@ -29,6 +29,36 @@ def setup(tmp_path, monkeypatch):
     return project, store, command, skill
 
 
+@pytest.mark.parametrize("launcher", ["uv", "uv.EXE"])
+@pytest.mark.parametrize("compact", [False, True])
+def test_codex_relays_only_uv_runtime_controls_by_name(tmp_path, monkeypatch, launcher, compact):
+    command = [str(tmp_path / "工具 space" / launcher), "run", "--isolated", "python", "-I"]
+    commands = connector.endpoints(command, compact)
+    original = '[mcp_servers.other]\ncommand = "acme"\nenv_vars = ["UNRELATED"]\n'
+    keys = ["UV_OFFLINE", "UV_CACHE_DIR", "UV_PYTHON_INSTALL_DIR", "UV_PYTHON_DOWNLOADS", "UV_LINK_MODE"]
+    for key in keys:
+        monkeypatch.delenv(key, raising=False)
+    rendered = connector.codex_config(original, commands)
+    for key in (*keys, "UV_INDEX", "UV_INDEX_URL", "UV_PYTHON", "UV_EXTRA_INDEX_URL",
+                "OPENAI_API_KEY", "ALPHAMOSAIC_ARCHIVE"):
+        monkeypatch.setenv(key, "never-serialize-this-value")
+    assert connector.codex_config(original, commands) == rendered
+    assert "never-serialize-this-value" not in rendered
+    servers = tomllib.loads(rendered)["mcp_servers"]
+    assert servers["other"] == {"command": "acme", "env_vars": ["UNRELATED"]}
+    assert len(servers) == (2 if compact else 4)
+    for name, argv in commands.items():
+        item = servers[name]
+        assert item["env_vars"] == keys and "env" not in item
+        assert [item["command"], *item["args"]] == argv
+
+
+def test_evaluation_bridge_has_no_uv_environment_forwarding():
+    commands = connector.endpoints(["python", "-I", "-B", "bridge.py"], compact=False)
+    servers = tomllib.loads(connector.codex_config("", commands))["mcp_servers"]
+    assert all(not ({"env_vars", "env"} & server.keys()) for server in servers.values())
+
+
 def test_project_round_trip_preserves_comments_servers_and_sharing(setup):
     project, vault, command, skill = setup
     files = {

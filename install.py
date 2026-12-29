@@ -28,6 +28,9 @@ SKILLS = "alphamosaic/native_skills/"
 NATIVE = (NAME, "alphamosaic-archive", "alphamosaic-risk", "alphamosaic-review",
           "alphamosaic-lab", "alphamosaic-forward")
 PROFILES = {NAME: "agent", "alphamosaic-evidence": "evidence", "alphamosaic-lab": "lab"}
+# Codex filters the MCP child environment. Forward only uv's local runtime controls,
+# by name, so an offline host can use its own cache without storing its paths.
+CODEX_UV_ENV = ("UV_OFFLINE", "UV_CACHE_DIR", "UV_PYTHON_INSTALL_DIR", "UV_PYTHON_DOWNLOADS", "UV_LINK_MODE")
 
 
 def endpoints(command: list[str], compact: bool) -> dict[str, list[str]]:
@@ -145,14 +148,19 @@ def codex_config(text: str, commands: dict[str, list[str]]) -> str:
     for name in commands:
         if name in config.get("mcp_servers", {}):
             raise ValueError(f"Unmanaged [mcp_servers.{name}] already exists")
-    block = "\n".join(
-        f"[mcp_servers.{name}]\n"
-        f"command = {json.dumps(command[0], ensure_ascii=False)}\n"
-        f"args = {json.dumps(command[1:], ensure_ascii=False)}\n"
-        "startup_timeout_sec = 90\n"
-        "tool_timeout_sec = 120\n"
-        for name, command in commands.items()
-    )
+    blocks = []
+    for name, command in commands.items():
+        use_uv = Path(command[0]).stem.lower() == "uv"
+        forwarding = f"env_vars = {json.dumps(CODEX_UV_ENV)}\n" if use_uv else ""
+        blocks.append(
+            f"[mcp_servers.{name}]\n"
+            f"command = {json.dumps(command[0], ensure_ascii=False)}\n"
+            f"args = {json.dumps(command[1:], ensure_ascii=False)}\n"
+            f"{forwarding}"
+            "startup_timeout_sec = 90\n"
+            "tool_timeout_sec = 120\n"
+        )
+    block = "\n".join(blocks)
     result = text + ("\n" if text else "") + block
     config = tomllib.loads(result)["mcp_servers"]
     for name, command in commands.items():

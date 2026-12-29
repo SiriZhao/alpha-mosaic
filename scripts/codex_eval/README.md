@@ -50,7 +50,7 @@ $env:UV_OFFLINE = '1'
 
 逐步核对退出码和 JSON。安装器会执行自己的 `--probe`。安装时如果需要填充缓存，应在同一私有 HOME 的新空项目中完成。`agent_smoke.py` 只指向这次安装项目。确认 `research_home`、三条命令各自的 `--home` 和技能来源同属这次安装，再使用。`verify_agent_hosts.py` 单独读取 `result.json` 中的 `hosts.codex`，其他宿主可能缺失。旧探针使用自己的空目录和回环设置，永远不送题。
 
-在 `e731dd2` 及之后的工作树运行空项目检查。MCP SDK 默认不会把 `UV_OFFLINE` 传给子进程。新版 `agent_smoke.py` 会把显式的离线设置及本地 uv 缓存、解释器目录、下载策略和链接模式传给三个服务，不转发私有索引或账户变量。缺缓存时先停下，回到准备阶段。不要从冻结旧版的工作树重新启动空项目检查。旧版已准备好的独立评测试次使用自己的受限通道。
+使用含两项离线修复的工作树运行空项目检查。MCP SDK 和 Codex 原生 stdio 启动的子进程各自过滤环境。`agent_smoke.py` 会传递显式的离线设置。新版 `install.py` 在 uv 服务中生成 `env_vars`，只列出 `UV_OFFLINE`、`UV_CACHE_DIR`、`UV_PYTHON_INSTALL_DIR`、`UV_PYTHON_DOWNLOADS` 和 `UV_LINK_MODE`。启动 Codex 的进程须持有这些设置，无须把本机变量值写进项目。缺缓存时先停下，回到准备阶段。旧版已准备好的独立评测试次使用自己的受限 Python 通道，保留原工作树和清单。不要用新安装器覆盖已冻结的项目。
 
 ## 预注册和离线运行
 

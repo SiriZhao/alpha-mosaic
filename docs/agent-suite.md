@@ -35,6 +35,10 @@ From a source checkout, point the [protocol check](../scripts/agent_smoke.py) at
 uv run --locked --no-dev python scripts/agent_smoke.py --project "/path/to/your/research-project"
 ```
 
+For an offline Codex check, prepare Python 3.12 and the locked packages in a private uv cache first. Launch the host with `UV_OFFLINE=1` and the same `UV_CACHE_DIR`. The updated source connector uses [Codex stdio configuration](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) to forward five variable names. It does not save their values. Missing dependencies should stop the check. This setting controls uv dependency resolution only.
+
+离线验证前，先在私有环境准备 Python 3.12 和锁定依赖。启动 Codex 的进程要设置 `UV_OFFLINE=1` 并指向已准备的 `UV_CACHE_DIR`。新版源码安装器只在 uv 服务中列出 `UV_OFFLINE`、`UV_CACHE_DIR`、`UV_PYTHON_INSTALL_DIR`、`UV_PYTHON_DOWNLOADS` 和 `UV_LINK_MODE`，不保存变量值。该设置只约束 uv 获取依赖，不能代替宿主隔离。已发布的旧安装包不会自动获得此变更。
+
 Observed on Windows with the 0.8.0 connector, omitting machine-dependent startup time / Windows 实测，省略本机启动耗时
 
 ```json
